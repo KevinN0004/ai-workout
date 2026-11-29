@@ -333,17 +333,19 @@ describe("usePreviewDerivedData", () => {
       trainingDays: ["Wednesday", "Friday"]
     };
 
-    test.each([
-      ["age", "29"],
-      ["sex", "Female"],
-      ["activity", "High"],
-      ["sleep", "6 - 7 hours"],
-      ["timeline", "8 weeks"],
-      ["experience", "Advanced"],
-      ["nutrition", "Balanced"],
-      ["cardio", "Low"],
-      ["notes", "Right shoulder impingement."]
-    ])("%s", (field, expected) => {
+    test.each(
+      /** @type {const} */ ([
+        ["age", "29"],
+        ["sex", "Female"],
+        ["activity", "High"],
+        ["sleep", "6 - 7 hours"],
+        ["timeline", "8 weeks"],
+        ["experience", "Advanced"],
+        ["nutrition", "Balanced"],
+        ["cardio", "Low"],
+        ["notes", "Right shoulder impingement."]
+      ])
+    )("%s", (field, expected) => {
       const { activePreviewProfile } = render({ personal: FILLED });
       expect(activePreviewProfile[field]).toBe(expected);
     });
@@ -358,11 +360,13 @@ describe("usePreviewDerivedData", () => {
       expect(activePreviewProfile.name).toBe(JOHN_DOE.name);
     });
 
-    test.each([
-      ["goal", "Lose fat", "goal"],
-      ["duration", "35", "duration"],
-      ["environment", "Home", "environment"]
-    ])("the form's %s carries through", (field, value, key) => {
+    test.each(
+      /** @type {const} */ ([
+        ["goal", "Lose fat", "goal"],
+        ["duration", "35", "duration"],
+        ["environment", "Home", "environment"]
+      ])
+    )("the form's %s carries through", (field, value, key) => {
       const { activePreviewProfile } = render({ form: { [field]: value } });
       expect(activePreviewProfile[key]).toBe(value);
     });
@@ -1074,6 +1078,7 @@ describe("usePreviewDerivedData", () => {
     // further down this file re-apply the identical `|| JOHN_DOE.x` fallback to
     // the same fields. Those second guards can never fire. If this test ever
     // fails, they stop being dead and start being load-bearing.
+    /** @type {Array<keyof ReturnType<typeof render>["activePreviewProfile"]>} */
     const GUARANTEED_TEXT = [
       "name",
       "age",
@@ -1090,6 +1095,7 @@ describe("usePreviewDerivedData", () => {
       "duration",
       "environment"
     ];
+    /** @type {Array<"trainingDays" | "equipment" | "focuses">} */
     const GUARANTEED_LISTS = ["trainingDays", "equipment", "focuses"];
 
     test.each([

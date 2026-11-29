@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 // A fresh module per test, so no state carries from one test to the next. Its
 // subscribe is wrapped so every subscription ends with the test: a copy left
 // subscribed would keep its window listeners and answer later tests' events.
+/** @type {Array<() => void>} */
 let leaves = [];
 const loadStore = async () => {
   vi.resetModules();

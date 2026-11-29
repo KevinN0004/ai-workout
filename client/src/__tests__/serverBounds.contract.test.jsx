@@ -398,12 +398,31 @@ describe("client input bounds match the server's", () => {
 
   // Settings declares its bounds as data, so they are read rather than
   // rendered. These are the metric ones; the unit conversions are pinned in
-  // settingsFields.test.js.
+  // settingsFields.test.js. Each row knows the kind of field it names, so it
+  // casts the field to that kind to read its bounds.
   test.each([
-    ["age", (field) => field.bounds, profileBodySchema.shape.age],
-    ["bodyFat", (field) => field.bounds, profileBodySchema.shape.bodyFat],
-    ["heightCm", (field) => field.bounds.cm, profileBodySchema.shape.heightCm],
-    ["weight", (field) => field.bounds.kg, profileBodySchema.shape.weightKg]
+    [
+      "age",
+      (/** @type {unknown} */ field) => /** @type {{ bounds: [number, number] }} */ (field).bounds,
+      profileBodySchema.shape.age
+    ],
+    [
+      "bodyFat",
+      (/** @type {unknown} */ field) => /** @type {{ bounds: [number, number] }} */ (field).bounds,
+      profileBodySchema.shape.bodyFat
+    ],
+    [
+      "heightCm",
+      (/** @type {unknown} */ field) =>
+        /** @type {{ bounds: { cm: [number, number] } }} */ (field).bounds.cm,
+      profileBodySchema.shape.heightCm
+    ],
+    [
+      "weight",
+      (/** @type {unknown} */ field) =>
+        /** @type {{ bounds: { kg: [number, number] } }} */ (field).bounds.kg,
+      profileBodySchema.shape.weightKg
+    ]
   ])("Settings: %s", (name, boundsOf, field) => {
     const [min, max] = boundsOf(fieldsForTab("profile").find((entry) => entry.name === name));
 

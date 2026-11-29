@@ -35,7 +35,7 @@ vi.mock("animejs", async (importOriginal) => {
   const actual = /** @type {typeof import("animejs")} */ (await importOriginal());
   return {
     ...actual,
-    createTimeline: (options) => {
+    createTimeline: (/** @type {{ onComplete: () => void }} */ options) => {
       timelines.options.push(options);
       return actual.createTimeline(options);
     }

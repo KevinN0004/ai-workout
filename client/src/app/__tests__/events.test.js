@@ -23,7 +23,7 @@ const jsPDF = vi.fn(() => pdfDoc);
 // before the spy is ever reached. A function expression delegates to the spy
 // and, by returning an object, makes `new` yield pdfDoc.
 vi.mock("jspdf", () => ({
-  jsPDF: function jsPDFMock(...args) {
+  jsPDF: function jsPDFMock(/** @type {Parameters<typeof jsPDF>} */ ...args) {
     return jsPDF(...args);
   }
 }));
@@ -1016,11 +1016,28 @@ describe("an answer that arrives after the account signed out", () => {
   };
 
   test.each([
-    ["submitGoals", (handlers) => handlers.submitGoals(submitEvent())],
-    ["submitProgressMetric", (handlers) => handlers.submitProgressMetric(submitEvent())],
-    ["saveExerciseToPlan", (handlers) => handlers.saveExerciseToPlan({ name: "Row" })],
-    ["removeSavedExercise", (handlers) => handlers.removeSavedExercise("s1")],
-    ["deleteImportedWorkout", (handlers) => handlers.deleteImportedWorkout("w1")]
+    [
+      "submitGoals",
+      (/** @type {ReturnType<typeof build>} */ handlers) => handlers.submitGoals(submitEvent())
+    ],
+    [
+      "submitProgressMetric",
+      (/** @type {ReturnType<typeof build>} */ handlers) =>
+        handlers.submitProgressMetric(submitEvent())
+    ],
+    [
+      "saveExerciseToPlan",
+      (/** @type {ReturnType<typeof build>} */ handlers) =>
+        handlers.saveExerciseToPlan({ name: "Row" })
+    ],
+    [
+      "removeSavedExercise",
+      (/** @type {ReturnType<typeof build>} */ handlers) => handlers.removeSavedExercise("s1")
+    ],
+    [
+      "deleteImportedWorkout",
+      (/** @type {ReturnType<typeof build>} */ handlers) => handlers.deleteImportedWorkout("w1")
+    ]
   ])("%s leaves the dashboard and the toast alone", async (_name, run) => {
     await run(build(signedOutMidRequest({ dashboard: { goals: {} } })));
 
@@ -1029,9 +1046,19 @@ describe("an answer that arrives after the account signed out", () => {
   });
 
   test.each([
-    ["saveExerciseToPlan", (handlers) => handlers.saveExerciseToPlan({ name: "Row" })],
-    ["removeSavedExercise", (handlers) => handlers.removeSavedExercise("s1")],
-    ["deleteImportedWorkout", (handlers) => handlers.deleteImportedWorkout("w1")]
+    [
+      "saveExerciseToPlan",
+      (/** @type {ReturnType<typeof build>} */ handlers) =>
+        handlers.saveExerciseToPlan({ name: "Row" })
+    ],
+    [
+      "removeSavedExercise",
+      (/** @type {ReturnType<typeof build>} */ handlers) => handlers.removeSavedExercise("s1")
+    ],
+    [
+      "deleteImportedWorkout",
+      (/** @type {ReturnType<typeof build>} */ handlers) => handlers.deleteImportedWorkout("w1")
+    ]
   ])("%s still tells its caller the write went through", async (_name, run) => {
     const result = await run(build(signedOutMidRequest({ dashboard: { goals: {} } })));
 

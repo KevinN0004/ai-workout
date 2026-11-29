@@ -90,7 +90,14 @@ describe("buildPhysiquePalette", () => {
   test("derives every hue-driven token from the same hue", () => {
     const palette = buildPhysiquePalette({ fillHue: 123 }, fallback);
 
-    ["major", "minor", "glow", "anchorSurface", "outline", "outlineGlow"].forEach((token) => {
+    /** @type {const} */ ([
+      "major",
+      "minor",
+      "glow",
+      "anchorSurface",
+      "outline",
+      "outlineGlow"
+    ]).forEach((token) => {
       expect(hsla(palette[token]).h).toBe(123);
     });
   });

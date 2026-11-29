@@ -137,12 +137,15 @@ describe("WorkoutsView", () => {
       expect(workouts.map((item) => item.date)).toEqual(["2026-01-01", "2026-03-05"]);
     });
 
-    test.each(["calories", "meals", "progress"])("%s are sorted the same way", (name) => {
-      const prop = { calories: "calories", meals: "mealLogs", progress: "progressMetrics" }[name];
-      renderView({ [prop]: [dated("2026-01-01"), dated("2026-03-05")] });
+    test.each(/** @type {const} */ (["calories", "meals", "progress"]))(
+      "%s are sorted the same way",
+      (name) => {
+        const prop = { calories: "calories", meals: "mealLogs", progress: "progressMetrics" }[name];
+        renderView({ [prop]: [dated("2026-01-01"), dated("2026-03-05")] });
 
-      expect(datesIn(name)).toEqual(["2026-03-05", "2026-01-01"]);
-    });
+        expect(datesIn(name)).toEqual(["2026-03-05", "2026-01-01"]);
+      }
+    );
   });
 
   describe("empty states", () => {
@@ -169,7 +172,7 @@ describe("WorkoutsView", () => {
     ];
 
     test.each(
-      /** @type {Array<[string, string, unknown]>} */ (
+      /** @type {Array<["workouts" | "calories" | "mealLogs" | "progressMetrics", string, unknown]>} */ (
         ["workouts", "calories", "mealLogs", "progressMetrics"].flatMap((prop) =>
           NOT_ARRAYS.map(([label, value]) => [prop, label, value])
         )

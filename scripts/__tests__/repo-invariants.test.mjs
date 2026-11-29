@@ -944,10 +944,10 @@ describe("type-checked files", () => {
     expect(marked, "remove the pragma: checkJs checks the file already").toEqual([]);
   });
 
-  // D1 phase 5: the test program has noImplicitAny off, which leaves a `let` with
-  // no initializer as any, so nothing done with it is checked. Each one in a
-  // test file names its type on the line above
-  // (docs/specs/2026-11-19-pages-tests-and-checkjs-design.md, "Tests").
+  // D1 phase 5: each `let` with no initializer in a test file names its type on
+  // the line above, so a reader sees it where it is declared
+  // (docs/specs/2026-11-19-pages-tests-and-checkjs-design.md, "Tests"; decision
+  // record 0017 has why it began while noImplicitAny was off).
   test("every uninitialized let in a test file names its type", () => {
     const tests = sources.filter(({ file }) => isTest(file));
     expect(tests.length, "the sweep found too few tests").toBeGreaterThanOrEqual(53);
@@ -962,8 +962,8 @@ describe("type-checked files", () => {
     expect(untyped, "put /** @type {T} */ on the line above each").toEqual([]);
   });
 
-  // D1 phase 5: a named helper's untyped parameter is any in the test program, so
-  // nothing passed to it is checked (decided 2026-11-23). Each helper with
+  // D1 phase 5: a named helper's parameters are typed where it is declared, so a
+  // reader sees what it takes (decided 2026-11-23). Each helper with
   // parameters, `const name = (...) =>` or `function name(...)` at any depth, names
   // each one in a @param, or types itself with @type, in the JSDoc block directly
   // above it. Inline callbacks and object methods are left any.
@@ -1056,16 +1056,16 @@ describe("type-checked files", () => {
     expect(bad, "cast each answer to Wire<XResponse> and each refusal to ErrorBody").toEqual([]);
   });
 
-  // Tests are checked as strictly as source, except that a mock's untyped parameter
-  // may stay any: the test program differs from the source program by that one option.
+  // Tests are checked exactly as strictly as source: the test program takes the
+  // source program's options and sets none of its own.
   test.each(WORKSPACES)(
-    "%s/tsconfig.test.json is the source program, implicit any allowed",
+    "%s/tsconfig.test.json is the source program over the tests",
     (workspace) => {
       const file = path.join(repoRoot, workspace, "tsconfig.test.json");
       expect(existsSync(file), `${workspace}/tsconfig.test.json is missing`).toBe(true);
       const config = JSON.parse(stripJsonComments(readFileSync(file, "utf8")));
       expect(config.extends).toBe("./tsconfig.json");
-      expect(config.compilerOptions).toEqual({ noImplicitAny: false });
+      expect(config.compilerOptions, "the test program sets no option of its own").toBeUndefined();
       expect(config.exclude, "an inherited exclude would drop every test").toEqual([]);
       const pkg = JSON.parse(readFileSync(path.join(repoRoot, workspace, "package.json"), "utf8"));
       expect(pkg.scripts.typecheck).toBe("tsc -p tsconfig.json && tsc -p tsconfig.test.json");

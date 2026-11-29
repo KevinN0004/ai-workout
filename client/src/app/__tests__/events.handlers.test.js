@@ -371,16 +371,18 @@ describe("the optimistic log requests", () => {
     notes: "post-workout"
   };
 
-  describe.each([
-    ["calories", "submitCalories", "/api/dashboard/calories", "Unable to save calories.", {}],
-    [
-      "meal log",
-      "submitMealLog",
-      "/api/dashboard/meal-logs",
-      "Unable to save meal log.",
-      { mealLogForm: mealForm, setMealLogForm: () => {} }
-    ]
-  ])("%s", (_label, method, path, fallbackMessage, extraDeps) => {
+  describe.each(
+    /** @type {const} */ ([
+      ["calories", "submitCalories", "/api/dashboard/calories", "Unable to save calories.", {}],
+      [
+        "meal log",
+        "submitMealLog",
+        "/api/dashboard/meal-logs",
+        "Unable to save meal log.",
+        { mealLogForm: mealForm, setMealLogForm: () => {} }
+      ]
+    ])
+  )("%s", (_label, method, path, fallbackMessage, extraDeps) => {
     test("posts to its own endpoint", async () => {
       const { deps, handlers } = buildDeps(extraDeps);
       await handlers[method](submitEvent());
@@ -520,18 +522,25 @@ describe("each log's replay key", () => {
     return JSON.parse(deps.apiFetch.mock.calls[call][1].body);
   };
 
-  describe.each([
-    ["a workout", "submitWorkout", {}],
-    ["calories", "submitCalories", {}],
-    [
-      "a meal",
-      "submitMealLog",
-      {
-        mealLogForm: { date: "2026-03-01", mealType: "lunch", name: "Rice bowl", calories: "600" },
-        setMealLogForm: () => {}
-      }
-    ]
-  ])("%s", (_label, method, extraDeps) => {
+  describe.each(
+    /** @type {const} */ ([
+      ["a workout", "submitWorkout", {}],
+      ["calories", "submitCalories", {}],
+      [
+        "a meal",
+        "submitMealLog",
+        {
+          mealLogForm: {
+            date: "2026-03-01",
+            mealType: "lunch",
+            name: "Rice bowl",
+            calories: "600"
+          },
+          setMealLogForm: () => {}
+        }
+      ]
+    ])
+  )("%s", (_label, method, extraDeps) => {
     test("is sent as the body's id, a fresh UUID on every submit", async () => {
       const { deps, handlers } = buildDeps(extraDeps);
       await handlers[method](submitEvent());
@@ -561,7 +570,8 @@ describe("the direct write actions' fallback messages", () => {
   const goalForm = { targetWeight: "170", targetCalories: "2200", weeklyWorkouts: "4" };
   const progressForm = { date: "2026-03-01", weightLb: "170" };
 
-  /** @type {[string, string, Record<string, unknown>, unknown[]][]} */
+  // Each row holds the arguments its own method takes, so the call is cast to take them.
+  /** @type {[keyof ReturnType<typeof createAppEventHandlers>, string, Record<string, unknown>, unknown[]][]} */
   const cases = [
     ["submitGoals", "Unable to save goals.", { goalForm, setGoalForm: () => {} }, [submitEvent()]],
     [
@@ -583,7 +593,7 @@ describe("the direct write actions' fallback messages", () => {
         apiFetch: vi.fn(async () => jsonResponse({}, false))
       });
 
-      await handlers[method](...args);
+      await /** @type {(...args: unknown[]) => unknown} */ (handlers[method])(...args);
 
       expect(deps.showDashboardToast).toHaveBeenCalledWith(fallbackMessage, "error");
       expect(deps.setDashError).toHaveBeenCalledWith(fallbackMessage);
@@ -603,7 +613,7 @@ describe("the direct write actions' fallback messages", () => {
         }))
       });
 
-      await handlers[method](...args);
+      await /** @type {(...args: unknown[]) => unknown} */ (handlers[method])(...args);
 
       expect(deps.showDashboardToast).toHaveBeenCalledWith(fallbackMessage, "error");
     }
@@ -621,7 +631,7 @@ describe("the direct write actions' fallback messages", () => {
         })
       });
 
-      await handlers[method](...args);
+      await /** @type {(...args: unknown[]) => unknown} */ (handlers[method])(...args);
 
       expect(deps.showDashboardToast).toHaveBeenCalledWith(fallbackMessage, "error");
     }
@@ -1138,19 +1148,26 @@ describe("deleteAccount", () => {
 // Each log says how to send it again, so a failed send can be kept on the
 // device (docs/specs/2026-11-06-offline-ready-pwa-design.md).
 describe("each log's outbox", () => {
-  describe.each([
-    ["a workout", "submitWorkout", "/api/dashboard/workout-sessions", {}],
-    ["calories", "submitCalories", "/api/dashboard/calories", {}],
-    [
-      "a meal",
-      "submitMealLog",
-      "/api/dashboard/meal-logs",
-      {
-        mealLogForm: { date: "2026-03-01", mealType: "lunch", name: "Rice bowl", calories: "600" },
-        setMealLogForm: () => {}
-      }
-    ]
-  ])("%s", (_label, method, url, extraDeps) => {
+  describe.each(
+    /** @type {const} */ ([
+      ["a workout", "submitWorkout", "/api/dashboard/workout-sessions", {}],
+      ["calories", "submitCalories", "/api/dashboard/calories", {}],
+      [
+        "a meal",
+        "submitMealLog",
+        "/api/dashboard/meal-logs",
+        {
+          mealLogForm: {
+            date: "2026-03-01",
+            mealType: "lunch",
+            name: "Rice bowl",
+            calories: "600"
+          },
+          setMealLogForm: () => {}
+        }
+      ]
+    ])
+  )("%s", (_label, method, url, extraDeps) => {
     test("names its replay key, its path and the body it sends", async () => {
       const { deps, handlers } = buildDeps(extraDeps);
       await handlers[method](submitEvent());
@@ -1178,6 +1195,7 @@ describe("signing out with entries not yet sent", () => {
       item: { id: `op-${clientId}` },
       queuedAt: 1
     });
+  /** @returns {{ [K in keyof AppEventDeps]?: unknown }} */
   const signOutDeps = () => ({
     user,
     go: vi.fn(),

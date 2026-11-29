@@ -16,6 +16,7 @@ class FakeAudioContext {
   state = "running";
   currentTime = 10;
   destination = { node: "destination" };
+  /** @type {Array<{ frequency: { value: number }, connect: import("vitest").Mock, start: import("vitest").Mock, stop: import("vitest").Mock }>} */
   oscillators = [];
   resume = vi.fn(() => Promise.resolve());
 

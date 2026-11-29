@@ -22,18 +22,25 @@ vi.mock("animejs", async (importOriginal) => {
   return {
     ...actual,
     // The visualizer's pulse is a lone animate call, recorded the same way.
-    animate: (target, params) => {
+    animate: (
+      /** @type {Parameters<typeof actual.animate>[0]} */ target,
+      /** @type {Parameters<typeof actual.animate>[1]} */ params
+    ) => {
       anime.animates.push({ target, params });
       return actual.animate(target, params);
     },
-    createTimeline: (...args) => {
+    createTimeline: (/** @type {Parameters<typeof actual.createTimeline>} */ ...args) => {
       const timeline = actual.createTimeline(...args);
       const add = timeline.add.bind(timeline);
       // add is overloaded; the recorder takes its widest form and passes each
       // call on as it came.
       timeline.add = /** @type {typeof timeline.add} */ (
         /** @type {unknown} */ (
-          (target, params, position) => {
+          (
+            /** @type {Parameters<typeof actual.animate>[0]} */ target,
+            /** @type {Parameters<typeof actual.animate>[1]} */ params,
+            /** @type {import("animejs").TimelinePosition} */ position
+          ) => {
             anime.adds.push({ target, params });
             return add(target, params, position);
           }
@@ -477,11 +484,12 @@ describe("useHomeStageFlow", () => {
       return el;
     };
 
+    /** @type {HTMLElement[]} */
     const attached = [];
 
     /**
      * @param {FlowResult} result
-     * @param {string} refName
+     * @param {"visualPanelRef" | "introPanelRef" | "introTitleRef" | "introButtonRef" | "personalPanelRef" | "workoutPanelRef" | "workoutShellRef" | "workoutMeasureShellRef"} refName
      * @param {{ left?: number, top?: number, width?: number, height?: number } | null} [rect]
      */
     const attach = (result, refName, rect) => {
@@ -520,7 +528,7 @@ describe("useHomeStageFlow", () => {
 
     /**
      * @param {FlowResult} result
-     * @param {{ from?: HomeStage, to?: HomeStage, sourceRect?: { left?: number, top?: number, width?: number, height?: number } | null, targetRect?: { left?: number, top?: number, width?: number, height?: number } | null }} [options]
+     * @param {{ from?: "intro" | "personal" | "workout", to?: "intro" | "personal" | "workout", sourceRect?: { left?: number, top?: number, width?: number, height?: number } | null, targetRect?: { left?: number, top?: number, width?: number, height?: number } | null }} [options]
      */
     const startMorph = (
       result,
@@ -1169,13 +1177,13 @@ describe("useHomeStageFlow", () => {
   test("exposes the refs the home page attaches to its panels", () => {
     const { result } = render();
 
-    [
+    /** @type {const} */ ([
       "visualPanelRef",
       "introPanelRef",
       "personalPanelRef",
       "workoutPanelRef",
       "workoutShellRef"
-    ].forEach((refName) => {
+    ]).forEach((refName) => {
       expect(result.current[refName]).toHaveProperty("current");
     });
   });

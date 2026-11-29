@@ -28,7 +28,10 @@ const stubGeolocation = ({
 } = {}) => {
   vi.stubGlobal("navigator", {
     geolocation: {
-      getCurrentPosition: (onSuccess, onError) => {
+      getCurrentPosition: (
+        /** @type {(position: unknown) => void} */ onSuccess,
+        /** @type {(error: unknown) => void} */ onError
+      ) => {
         if (error) onError(error);
         else onSuccess(position);
       }
@@ -528,10 +531,12 @@ describe("ambient data", () => {
     // The coordinates travel in the query string, which ends up in server and
     // proxy logs. Two decimal places (about 1.1 km) is all the weather grid and
     // the 25 km air-quality station search need, so nothing finer leaves.
-    test.each([
-      ["loadWeatherRecommendation", "/api/weather/recommendation"],
-      ["loadAirQuality", "/api/air-quality/current"]
-    ])("%s sends the coordinates rounded to two decimal places", async (loader, path) => {
+    test.each(
+      /** @type {const} */ ([
+        ["loadWeatherRecommendation", "/api/weather/recommendation"],
+        ["loadAirQuality", "/api/air-quality/current"]
+      ])
+    )("%s sends the coordinates rounded to two decimal places", async (loader, path) => {
       stubGeolocation({ position: { coords: { latitude: 40.712776, longitude: -74.005974 } } });
       /** @type {import("vitest").Mock} */
       const fetchMock = vi.fn(async () => jsonResponse({ summary: {}, recommendation: {} }));
@@ -851,10 +856,12 @@ describe("ambient data", () => {
   // taps refresh twice would otherwise watch the newer reading be replaced by
   // the older.
   describe("overlapping requests", () => {
-    test.each([
-      ["weather", "loadWeatherRecommendation", "/api/weather", "weatherData"],
-      ["air quality", "loadAirQuality", "/api/air-quality", "airQualityData"]
-    ])("a superseded %s response is discarded", async (_label, method, path, key) => {
+    test.each(
+      /** @type {const} */ ([
+        ["weather", "loadWeatherRecommendation", "/api/weather", "weatherData"],
+        ["air quality", "loadAirQuality", "/api/air-quality", "airQualityData"]
+      ])
+    )("a superseded %s response is discarded", async (_label, method, path, key) => {
       stubGeolocation();
       const gates = [deferred(), deferred()];
       let call = 0;
@@ -886,13 +893,18 @@ describe("ambient data", () => {
       });
 
       await waitFor(() => expect(result.current[key]).toBeTruthy());
-      expect(result.current[key].marker).toBe("second");
+      // Each stubbed answer carries a marker naming the request it answers.
+      expect(
+        /** @type {{ marker: string }} */ (/** @type {unknown} */ (result.current[key])).marker
+      ).toBe("second");
     });
 
-    test.each([
-      ["weather", "loadWeatherRecommendation", "/api/weather", "weatherData", "weatherError"],
-      ["air quality", "loadAirQuality", "/api/air-quality", "airQualityData", "airQualityError"]
-    ])(
+    test.each(
+      /** @type {const} */ ([
+        ["weather", "loadWeatherRecommendation", "/api/weather", "weatherData", "weatherError"],
+        ["air quality", "loadAirQuality", "/api/air-quality", "airQualityData", "airQualityError"]
+      ])
+    )(
       "a superseded %s failure does not report over a fresh success",
       async (_label, method, path, dataKey, errorKey) => {
         // The guard in the catch block, not the one in the success path. A
@@ -928,7 +940,10 @@ describe("ambient data", () => {
         });
 
         await waitFor(() => expect(result.current[dataKey]).toBeTruthy());
-        expect(result.current[dataKey].marker).toBe("second");
+        expect(
+          /** @type {{ marker: string }} */ (/** @type {unknown} */ (result.current[dataKey]))
+            .marker
+        ).toBe("second");
         expect(result.current[errorKey]).toBe("");
       }
     );

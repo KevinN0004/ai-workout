@@ -45,7 +45,7 @@ Probed on 7.0.2, the release current on 2026-11-02, in a scratch project:
 - each of the four configs (`tsconfig.json` and `tsconfig.test.json` in each workspace) has
   `strict` and `checkJs` on, and each source config keeps the tests out of its program;
 - no file under either `src` carries a `@ts-check` or `@ts-nocheck` pragma;
-- each test config is its source config with `noImplicitAny: false`, and each workspace's
+- each test config is its source config with no option of its own, and each workspace's
   `typecheck` runs both programs;
 - CI runs `npm run typecheck`, after `prisma generate`.
 
@@ -169,17 +169,18 @@ annotation only by syntax trees identical to `main`'s, a byte-identical client b
 same test counts and coverage, except where a PR says what it changed and why.
 
 - **Two programs per workspace.** `tsconfig.json` is the source program and leaves the tests
-  out. `tsconfig.test.json` extends it, takes the tests in, and turns `noImplicitAny` off, so a
-  mock's untyped parameter may stay `any` while a fixture or a call is still checked against
-  the real types. Full strict would have added about 2,450 annotations, mostly on `vi.fn`
-  callbacks (the owner's choice).
-- **What `noImplicitAny: false` also leaves open, and what holds it.** A `let` with no
-  initializer and a named helper's parameter would be `any`, so each `let` in a test names
-  its type and each helper types its parameters, both held by repo-invariant tests (decided
-  2026-11-23). A field read through a JavaScript function's inferred return type is not
-  checked, so a misspelled one reads as `any`; that stays open.
-- **Source passes both programs.** The test program checks each source file a test imports
-  under its relaxed options, so 21 server declarations gained a type there.
+  out. `tsconfig.test.json` extends it and takes the tests in. Through phase 5 it turned
+  `noImplicitAny` off, so a mock's untyped parameter could stay `any` while a fixture or a
+  call was still checked against the real types. Full strict would then have added about
+  2,450 annotations, mostly on `vi.fn` callbacks (the owner's choice). It is on since
+  2026-11-28; see "noImplicitAny in the tests" below.
+- **What `noImplicitAny: false` left open, and what held it.** A `let` with no initializer
+  and a named helper's parameter were `any`, so each `let` in a test names its type and each
+  helper types its parameters, both held by repo-invariant tests (decided 2026-11-23). Those
+  tests stay. A field read through a JavaScript function's inferred return type was not
+  checked, so a misspelled one read as `any`.
+- **Source passes both programs.** The test program checks each source file a test imports,
+  so 21 server declarations gained a type there while its options were relaxed.
 - **`@types/supertest`** is a server dev dependency, so each `supertest` call and the answer
   it reads are checked.
 - **The client reads each answer through its type.** A success read is cast in place to
@@ -207,3 +208,22 @@ same test counts and coverage, except where a PR says what it changed and why.
 - **What stays out:** `e2e/`, `scripts/`, `server/scripts/` and the config files
   (`vite.config.js`, `vitest.config.js`, `eslint.config.js`, `playwright.config.js`,
   `server/vitest.setup.js`).
+
+## noImplicitAny in the tests (2026-11-28)
+
+Decided by the owner on 2026-11-26, after D1 closed, and applied by #462 (the server's tests)
+and #463 (the client's tests, then the option in both test configs). Turned on in a scratch
+copy of the test configs, it reported 343 errors, 202 on the server and 141 on the client:
+mostly untyped mock and callback parameters, arrays declared empty, and reads by a key
+typed `string`. A probe showed the gap that settled it: with the option off, a misspelled
+field read through a JavaScript function's inferred return type passes; with it on, it is
+TS2551. No such misspelling was hiding in the tests.
+
+- **Annotation only.** Each PR was proved as phase 5's were: syntax trees identical to
+  `main`'s, the same test counts and coverage, and a mutation per file.
+- **A mocked component's props** are typed by the holder that keeps them
+  (`typeof holder.props`), or by the component's own `Parameters`.
+- **A `test.each` table of keys** is a `/** @type {const} */` list, so each key indexes as
+  one of its literals rather than as a `string`.
+- **A stub's answer read for a field its type lacks** is cast through `unknown` at the read,
+  with one comment per file, as pattern P casts a partial fixture.

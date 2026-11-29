@@ -88,17 +88,18 @@ describe("a refused request", () => {
   test.each([
     [
       "the alternatives",
-      (apiFetch) => fetchSwapOptions(apiFetch, "p", "a", null),
+      (/** @type {ApiFetch} */ apiFetch) => fetchSwapOptions(apiFetch, "p", "a", null),
       "Could not load the alternatives. Try again."
     ],
     [
       "a swap",
-      (apiFetch) => swapExercise(apiFetch, "p", { from: "a", to: "b", area: null }),
+      (/** @type {ApiFetch} */ apiFetch) =>
+        swapExercise(apiFetch, "p", { from: "a", to: "b", area: null }),
       "Could not swap that exercise. Try again."
     ],
     [
       "an undo",
-      (apiFetch) => undoExerciseSwap(apiFetch, "p", "a"),
+      (/** @type {ApiFetch} */ apiFetch) => undoExerciseSwap(apiFetch, "p", "a"),
       "Could not undo that swap. Try again."
     ]
   ])("throws a default for %s when the body says nothing", async (_label, run, message) => {

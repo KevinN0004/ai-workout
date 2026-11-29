@@ -194,12 +194,14 @@ afterEach(() => {
 
 describe("MealView", () => {
   describe("the recommendation track it picks", () => {
-    test.each([
-      ["Build lean strength", "lean_strength"],
-      ["Fat loss and conditioning", "fat_loss"],
-      ["Endurance and performance", "endurance"],
-      ["Mobility and recovery", "recovery"]
-    ])("%s selects the %s queries", async (goal, track) => {
+    test.each(
+      /** @type {const} */ ([
+        ["Build lean strength", "lean_strength"],
+        ["Fat loss and conditioning", "fat_loss"],
+        ["Endurance and performance", "endurance"],
+        ["Mobility and recovery", "recovery"]
+      ])
+    )("%s selects the %s queries", async (goal, track) => {
       const fetchMock = stubFetch();
       renderView(
         /** @type {Partial<MealViewProps>} */ (
@@ -208,6 +210,7 @@ describe("MealView", () => {
       );
       await settled(/** @type {keyof typeof MEALDB_RECOMMENDATION_QUERIES} */ (track));
 
+      /** @type {Array<string | null>} */
       const expected = MEALDB_RECOMMENDATION_QUERIES[track].map((entry) => entry.query);
       expect(
         queriesSent(fetchMock)

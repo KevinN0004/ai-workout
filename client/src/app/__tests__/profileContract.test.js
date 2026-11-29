@@ -70,24 +70,26 @@ describe("a filled-in profile survives the whole round trip", () => {
     expect(stored.weightKg).toBe(77);
   });
 
-  test.each([
-    ["name"],
-    ["age"],
-    ["sex"],
-    ["weight"],
-    ["bodyFat"],
-    ["activity"],
-    ["timeline"],
-    ["experience"],
-    ["goal"],
-    ["sleep"],
-    ["nutrition"],
-    ["cardio"],
-    ["notes"],
-    ["trainingDays"],
-    ["heightFeet"],
-    ["heightInches"]
-  ])("%s comes back unchanged", (field) => {
+  test.each(
+    /** @type {const} */ ([
+      ["name"],
+      ["age"],
+      ["sex"],
+      ["weight"],
+      ["bodyFat"],
+      ["activity"],
+      ["timeline"],
+      ["experience"],
+      ["goal"],
+      ["sleep"],
+      ["nutrition"],
+      ["cardio"],
+      ["notes"],
+      ["trainingDays"],
+      ["heightFeet"],
+      ["heightInches"]
+    ])
+  )("%s comes back unchanged", (field) => {
     expect(/** @type {Saved} */ (save(draft, IMPERIAL)).back[field]).toEqual(draft[field]);
   });
 });
