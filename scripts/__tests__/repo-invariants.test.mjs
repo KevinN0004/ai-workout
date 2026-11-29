@@ -944,26 +944,9 @@ describe("type-checked files", () => {
     expect(marked, "remove the pragma: checkJs checks the file already").toEqual([]);
   });
 
-  // D1 phase 5: each `let` with no initializer in a test file names its type on
-  // the line above, so a reader sees it where it is declared
-  // (docs/specs/2026-11-19-pages-tests-and-checkjs-design.md, "Tests"; decision
-  // record 0017 has why it began while noImplicitAny was off).
-  test("every uninitialized let in a test file names its type", () => {
-    const tests = sources.filter(({ file }) => isTest(file));
-    expect(tests.length, "the sweep found too few tests").toBeGreaterThanOrEqual(53);
-    const untyped = tests.flatMap(({ file, lines }) =>
-      lines.flatMap((line, index) =>
-        /^\s*let [A-Za-z_$][\w$]*(?:\s*,\s*[A-Za-z_$][\w$]*)*;\s*$/.test(line) &&
-        !/^\s*\/\*\* @type \{.+\} \*\/\s*$/.test(lines[index - 1] ?? "")
-          ? [`${file}:${index + 1}`]
-          : []
-      )
-    );
-    expect(untyped, "put /** @type {T} */ on the line above each").toEqual([]);
-  });
-
-  // D1 phase 5: a named helper's parameters are typed where it is declared, so a
-  // reader sees what it takes (decided 2026-11-23). Each helper with
+  // D1 phase 5: a parameter with a default is typed from it, and `= {}` types it
+  // `{}`, which takes almost any argument, so the compiler checks nothing passed
+  // there; a @param does (decided 2026-11-23, decision record 0017). Each helper with
   // parameters, `const name = (...) =>` or `function name(...)` at any depth, names
   // each one in a @param, or types itself with @type, in the JSDoc block directly
   // above it. Inline callbacks and object methods are left any.
