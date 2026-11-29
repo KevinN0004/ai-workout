@@ -221,6 +221,12 @@ describe("PlansView", () => {
       expect(tipFor([])).toContain("Recovery day:");
     });
 
+    // The generator gives a rest day lines, so having lines does not make a
+    // training day (isRestDay).
+    test("a rest day with lines gets recovery guidance too", () => {
+      expect(tipFor(["Rest day. Brisk walk 30 minutes."])).toContain("Recovery day:");
+    });
+
     test.each([
       ["push", "Push focus:"],
       ["chest press", "Push focus:"],
@@ -265,12 +271,28 @@ describe("PlansView", () => {
       expect(tipFor(["Mobility flow"])).toContain("Session focus:");
     });
 
-    test("a back squat is read as a pull day, because of the word back", () => {
-      // Pinning what it does, not what it should do. The pull check tests for
-      // "back" and runs before the leg check, so a back squat session is given
-      // pull guidance -- "drive elbows back, match pull volume to push volume"
-      // -- for what is a leg day. Worth knowing before relying on these cues.
-      expect(tipFor(["Back squat 5x5"])).toContain("Pull focus:");
+    // "back" is a whole word in "back squat", which is still a squat.
+    test("a back squat is read as a leg day", () => {
+      expect(tipFor(["Barbell back squat: 3 x 5"])).toContain("Leg focus:");
+      expect(tipFor(["Back squats 5x5"])).toContain("Leg focus:");
+    });
+
+    // A keyword is matched as a whole word, never inside a longer one.
+    test.each([
+      ["crunch", "Bicycle crunch: 3 x 15"],
+      ["throw", "Medicine ball throw: 3 x 8"],
+      ["legacy", "Legacy mobility flow"],
+      ["orchestrated", "Orchestrated breathing drill"]
+    ])("a word holding a keyword (%s) gets the general tip", (_word, line) => {
+      expect(tipFor([line])).toContain("Session focus:");
+    });
+
+    test.each([
+      ["Walking lunges: 3 x 10", "Leg focus:"],
+      ["Bent-over rows: 3 x 8", "Pull focus:"],
+      ["Easy runs, 20 minutes", "Conditioning focus:"]
+    ])("a plural keyword still matches: %s", (line, expected) => {
+      expect(tipFor([line])).toContain(expected);
     });
 
     test("the classifier is case-insensitive", () => {
@@ -323,6 +345,19 @@ describe("PlansView", () => {
       );
 
       expect(screen.getByText(/Keep at least 1 recovery day this week\./)).toBeInTheDocument();
+    });
+
+    test("count a rest day with lines as a recovery day", () => {
+      const plan = Object.fromEntries(
+        FULL_WEEK.map(({ key }, index) => [key, index < 3 ? ["Squat"] : ["Rest day. Easy walk."]])
+      );
+      renderView(
+        /** @type {RenderProps} */ (
+          /** @type {unknown} */ ({ weekDays: FULL_WEEK, latestPlanByWeekday: plan })
+        )
+      );
+
+      expect(screen.getByText(/Keep at least 4 recovery days this week./)).toBeInTheDocument();
     });
 
     test("still ask for one when every day is a training day", () => {

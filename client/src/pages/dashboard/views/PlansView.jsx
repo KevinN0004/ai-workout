@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { buildPlanDayPrefill, buildWeeklyMealPlan } from "../planUtils";
+import { hasWord } from "../wordMatch";
 import { isRestDay, savedPlanDays } from "../../../app/plans";
 import { getLocalDateKey, getPreferredMeasurementSystem } from "../../../app/units";
 import { sessionFromPlanDay } from "../../../app/workoutSession";
@@ -15,6 +16,39 @@ import useConnection from "../../../hooks/useConnection";
 import PlanDaySwaps from "../components/PlanDaySwaps";
 import WeekProgression from "../components/WeekProgression";
 import "./PlansView.css";
+
+// The words each day tip is picked by, matched whole (hasWord), with the
+// plurals a plan writes. The first list that matches wins, in this order.
+const PUSH_WORDS = ["push", "chest", "shoulder", "shoulders", "triceps", "tricep"];
+const PULL_WORDS = ["pull", "pulls", "back", "biceps", "bicep", "row", "rows", "rowing"];
+const LEG_WORDS = [
+  "leg",
+  "legs",
+  "quad",
+  "quads",
+  "hamstring",
+  "hamstrings",
+  "glute",
+  "glutes",
+  "squat",
+  "squats",
+  "deadlift",
+  "deadlifts",
+  "lunge",
+  "lunges"
+];
+const CONDITIONING_WORDS = [
+  "hiit",
+  "conditioning",
+  "cardio",
+  "run",
+  "runs",
+  "running",
+  "cycle",
+  "cycling"
+];
+// A back squat is a squat, though "back" is a pull word.
+const BACK_SQUAT = /\bback squat/g;
 
 /** @typedef {import("../DashboardPage.jsx").DashboardPageProps} DashboardPageProps */
 /** @typedef {import("../DashboardPage.jsx").DashboardMetrics} DashboardMetrics */
@@ -177,73 +211,50 @@ export default function PlansView({
 
   // ---- Tips week ------------------------------------------------------------
   const { trainingDays, recoveryDays, dailyTips, weeklyTips } = useMemo(() => {
-    // A training day is a weekday the plan has lines for; the rest are recovery.
+    // A training day is a weekday whose lines are not a rest day's (isRestDay):
+    // the generator gives rest days lines too. The rest are recovery.
     const trainingDays = weekDays.filter(
-      ({ key }) => (latestPlanByWeekday[key] || []).length > 0
+      ({ key }) => !isRestDay(latestPlanByWeekday[key] || [])
     ).length;
     const recoveryDays = Math.max(weekDays.length - trainingDays, 0);
 
     // One cue per day, picked by keyword from the day's lines.
     const dailyTips = weekDays.map(({ label, key }) => {
       const lines = latestPlanByWeekday[key] || [];
-      const merged = lines.join(" ").toLowerCase();
+      const merged = lines.join(" ").toLowerCase().replace(BACK_SQUAT, "squat");
 
-      // A day without lines gets the recovery cue. Otherwise the first focus
-      // that matches wins, in the order push, pull, legs, conditioning, and a
+      // A rest day gets the recovery cue. Otherwise the first focus that
+      // matches wins, in the order push, pull, legs, conditioning, and a
       // general cue covers a day that matches none.
-      if (!lines.length) {
+      if (isRestDay(lines)) {
         return {
           label,
           text: "Recovery day: keep intensity low, do 15-30 min easy movement, and prioritize sleep and hydration."
         };
       }
 
-      if (
-        merged.includes("push") ||
-        merged.includes("chest") ||
-        merged.includes("shoulder") ||
-        merged.includes("triceps")
-      ) {
+      if (hasWord(merged, PUSH_WORDS)) {
         return {
           label,
           text: "Push focus: keep shoulder blades stable on presses, stop 1-2 reps before failure, and track top-set load."
         };
       }
 
-      if (
-        merged.includes("pull") ||
-        merged.includes("back") ||
-        merged.includes("biceps") ||
-        merged.includes("row")
-      ) {
+      if (hasWord(merged, PULL_WORDS)) {
         return {
           label,
           text: "Pull focus: start reps by driving elbows back, control the eccentric, and match pull volume to push volume."
         };
       }
 
-      if (
-        merged.includes("leg") ||
-        merged.includes("quad") ||
-        merged.includes("hamstring") ||
-        merged.includes("glute") ||
-        merged.includes("squat") ||
-        merged.includes("deadlift") ||
-        merged.includes("lunge")
-      ) {
+      if (hasWord(merged, LEG_WORDS)) {
         return {
           label,
           text: "Leg focus: use longer rest on compounds (2-3 min), keep reps controlled, and avoid adding load if depth breaks down."
         };
       }
 
-      if (
-        merged.includes("hiit") ||
-        merged.includes("conditioning") ||
-        merged.includes("cardio") ||
-        merged.includes("run") ||
-        merged.includes("cycle")
-      ) {
+      if (hasWord(merged, CONDITIONING_WORDS)) {
         return {
           label,
           text: "Conditioning focus: keep effort targets clear, avoid sprinting every interval, and recover fully between hard bouts."
