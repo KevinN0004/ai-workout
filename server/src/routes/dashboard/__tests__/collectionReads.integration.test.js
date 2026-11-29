@@ -80,6 +80,40 @@ describe("dashboard collection reads", () => {
     }
   };
 
+  // The response, not just the read, keeps an app workout that 500 newer imports
+  // would otherwise push out of the list the client's records are built from.
+  test("GET /api/dashboard keeps app workouts beside 500 newer imports", async () => {
+    const user = await prisma.appUser.findFirstOrThrow({
+      where: { email: "collection-reads@example.com" }
+    });
+    await prisma.workoutSession.create({
+      data: {
+        userId: user.id,
+        workoutDate: new Date("2026-01-05T00:00:00Z"),
+        focus: "Lower A",
+        createdAt: new Date("2026-01-05T18:00:00Z")
+      }
+    });
+    await prisma.workoutSession.createMany({
+      data: Array.from({ length: 500 }, (_, index) => ({
+        userId: user.id,
+        source: "strava",
+        externalId: String(30000 + index),
+        sport: "Run",
+        focus: "Run",
+        workoutDate: new Date("2026-02-01T00:00:00Z")
+      }))
+    });
+
+    const response = await agent.get("/api/dashboard");
+
+    expect(response.status).toBe(200);
+    const focuses = response.body.dashboard.workouts.map(
+      (/** @type {{ focus: string }} */ row) => row.focus
+    );
+    expect(focuses).toContain("Lower A");
+  });
+
   test("returns an empty page and a zero total for a new user", async () => {
     const response = await agent.get("/api/dashboard/workout-sessions");
 
