@@ -72,8 +72,13 @@ export const createProgressMetricRepository = ({ prisma }) => {
       loggedAt: metric.loggedAt ? new Date(metric.loggedAt) : new Date()
     };
 
+    // An update keeps the time the metric was first logged, so a resent entry
+    // does not move. Prisma leaves an undefined field untouched.
     const row = existing
-      ? await prisma.progressMetric.update({ where: { id: existing.id }, data })
+      ? await prisma.progressMetric.update({
+          where: { id: existing.id },
+          data: { ...data, loggedAt: undefined }
+        })
       : await prisma.progressMetric.create({ data });
 
     return mapProgressMetric(row);
