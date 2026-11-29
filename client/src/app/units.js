@@ -166,6 +166,49 @@ export const toLb = (value, fromUnit) => {
   return fromUnit === "kg" ? String(Math.round(num / 0.453592)) : String(num);
 };
 
+// Exact by definition, as exerciseSets.js converts loads.
+const KG_PER_LB = 0.45359237;
+
+/**
+ * The unit body weight is shown and typed in: kg, or lb for the imperial
+ * system. It is stored in pounds whatever the region (owner decision, 2026-11-29).
+ * @param {string} measurementSystem
+ * @returns {"kg" | "lb"}
+ */
+export const bodyWeightUnit = (measurementSystem) =>
+  measurementSystem === "imperial" ? "lb" : "kg";
+
+/**
+ * A body weight stored in pounds, or a difference of two, as the region shows
+ * it: in kg to a tenth, or in pounds as stored; null when it is absent or not a
+ * number, guarded before it converts (toNumberOrNull).
+ * @param {unknown} lb
+ * @param {string} measurementSystem
+ * @returns {number | null}
+ */
+export const fromBodyWeightLb = (lb, measurementSystem) => {
+  const pounds = toNumberOrNull(lb);
+  if (pounds === null) return null;
+  if (measurementSystem === "imperial") return pounds;
+  return Math.round(pounds * KG_PER_LB * 10) / 10;
+};
+
+/**
+ * A body weight typed in the region's unit as the pounds the server stores, to
+ * two decimals: "" when it is blank or not a number, so a blank is never sent
+ * as 0. A measured 0 stays "0" for the server to refuse.
+ * @param {unknown} typed
+ * @param {string} measurementSystem
+ * @returns {string}
+ */
+export const toBodyWeightLb = (typed, measurementSystem) => {
+  // toNumberOrNull reads a blank of spaces as 0, as Number(" ") does.
+  const value = typeof typed === "string" && !typed.trim() ? null : toNumberOrNull(typed);
+  if (value === null) return "";
+  if (measurementSystem === "imperial") return String(value);
+  return String(Math.round((value / KG_PER_LB) * 100) / 100);
+};
+
 /**
  * A distance in meters as "5.0 km", or "3.1 mi" for the imperial system, to a
  * tenth; null when it is absent, not a finite number, or not above 0, since

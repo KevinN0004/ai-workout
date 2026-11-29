@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
+  bodyWeightUnit,
+  fromBodyWeightLb,
   getLocalDateKey,
   getPreferredMeasurementSystem,
   getRegionFromLocale,
@@ -7,6 +9,7 @@ import {
   toCmFromFeetInches,
   toFeetInchesFromCm,
   toKg,
+  toBodyWeightLb,
   toKmOrMi,
   toLb
 } from "../units";
@@ -315,6 +318,56 @@ describe("weight conversion", () => {
 });
 
 // An imported workout's distance (roadmap C2), in the visitor's units.
+// Body weight is stored in pounds (goals.targetWeight, progress_metrics.weight_lb)
+// and shown and typed in the region's unit, as lift loads are (owner decision,
+// 2026-11-29).
+describe("body weight in the region's unit", () => {
+  test("is kg, or lb for the imperial system", () => {
+    expect(bodyWeightUnit("metric")).toBe("kg");
+    expect(bodyWeightUnit("imperial")).toBe("lb");
+  });
+
+  test("a stored weight shows in kg to a tenth, and in pounds as stored", () => {
+    expect(fromBodyWeightLb(176.37, "metric")).toBe(80);
+    expect(fromBodyWeightLb(160, "metric")).toBe(72.6);
+    expect(fromBodyWeightLb("160.5", "imperial")).toBe(160.5);
+  });
+
+  test("a stored difference converts the same way", () => {
+    expect(fromBodyWeightLb(-4.4, "metric")).toBe(-2);
+  });
+
+  test.each([null, undefined, "", "heavy"])("shows nothing for %s", (value) => {
+    expect(fromBodyWeightLb(value, "metric")).toBeNull();
+    expect(fromBodyWeightLb(value, "imperial")).toBeNull();
+  });
+
+  test("a weight typed in kg is sent as pounds, to two decimals", () => {
+    expect(toBodyWeightLb("80", "metric")).toBe("176.37");
+    expect(toBodyWeightLb("72.6", "metric")).toBe("160.06");
+  });
+
+  test("a weight typed in pounds is sent as typed", () => {
+    expect(toBodyWeightLb("160", "imperial")).toBe("160");
+  });
+
+  test("a kg weight survives the round trip to a tenth", () => {
+    for (const kg of [37, 62.5, 80, 181]) {
+      expect(fromBodyWeightLb(toBodyWeightLb(String(kg), "metric"), "metric")).toBe(kg);
+    }
+  });
+
+  test.each([null, undefined, "", "  ", "heavy"])("sends %s as blank, never as 0", (value) => {
+    expect(toBodyWeightLb(value, "metric")).toBe("");
+    expect(toBodyWeightLb(value, "imperial")).toBe("");
+  });
+
+  test("keeps a measured 0, which the server then refuses", () => {
+    expect(toBodyWeightLb("0", "metric")).toBe("0");
+    expect(fromBodyWeightLb(0, "metric")).toBe(0);
+  });
+});
+
 describe("toKmOrMi", () => {
   test("shows meters as kilometers, or as miles for the imperial system, to a tenth", () => {
     expect(toKmOrMi(5000, "metric")).toBe("5.0 km");
