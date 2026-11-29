@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { toFiniteNumber } from "../pages/home/components/physique/math";
-import { toKmOrMi, toNumberOrNull } from "../app/units";
+import { fromBodyWeightLb, toBodyWeightLb, toKmOrMi, toNumberOrNull } from "../app/units";
 import { fromLoadKg, toLoadKg } from "../app/exerciseSets";
 import { topOfRange } from "../app/workoutSession";
 import { e1rmOf } from "../pages/dashboard/progress";
@@ -44,6 +44,13 @@ const helpers = [
   {
     name: "toLoadKg (app/exerciseSets)",
     call: (/** @type {unknown} */ value) => toLoadKg(value, "metric"),
+    absent: null
+  },
+  // A stored body weight as the region shows it. Imperial, so a measurement
+  // reads back as stored; the kg conversion is pinned in app/__tests__/units.test.js.
+  {
+    name: "fromBodyWeightLb (app/units)",
+    call: (/** @type {unknown} */ value) => fromBodyWeightLb(value, "imperial"),
     absent: null
   },
   // A target as an in-gym set opens with it: the top of a card's range text.
@@ -166,5 +173,25 @@ describe("toKmOrMi (app/units)", () => {
 
   test("still shows a real distance given as a string", () => {
     expect(toKmOrMi("1000", "metric")).toBe("1.0 km");
+  });
+});
+
+// - `toBodyWeightLb` in app/units.js is a string converter, a weight typed in the
+//   region's unit to the pounds a body sends, so it does not share the table's
+//   shape. Pinned for the same risk: absent, blank or non-numeric input is sent
+//   as "", never as a weight of 0, and a typed 0 stays a 0 the server refuses.
+describe("toBodyWeightLb (app/units)", () => {
+  test.each(ABSENT)("sends %s as blank", (_label, value) => {
+    expect(toBodyWeightLb(value, "metric")).toBe("");
+    expect(toBodyWeightLb(value, "imperial")).toBe("");
+  });
+
+  test("sends a non-numeric string as blank", () => {
+    expect(toBodyWeightLb("not-a-number", "metric")).toBe("");
+  });
+
+  test("keeps a typed 0", () => {
+    expect(toBodyWeightLb("0", "metric")).toBe("0");
+    expect(toBodyWeightLb(0, "imperial")).toBe("0");
   });
 });

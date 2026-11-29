@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import SummaryView from "../SummaryView";
 
 // 535 lines and mostly presentational -- the metrics arrive already computed
@@ -670,6 +670,69 @@ describe("SummaryView", () => {
     const targetBlock = () =>
       /** @type {HTMLElement} */ (screen.getByText(/^Target weight/).closest(".progress-block"));
     const bar = () => targetBlock().querySelector(".progress-bar span");
+
+    // Stored and worked out in pounds, and shown in the region's unit (owner
+    // decision, 2026-11-29).
+    describe("in a metric region", () => {
+      afterEach(() => {
+        vi.restoreAllMocks();
+      });
+      const inMetricRegion = () => {
+        vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-GB"]);
+        vi.spyOn(navigator, "language", "get").mockReturnValue("en-GB");
+      };
+
+      test("shows the target and what is left in kg", () => {
+        inMetricRegion();
+        renderView({
+          weightProgress: {
+            state: "progress",
+            target: 176.37,
+            latest: 191.8,
+            remaining: 15.43,
+            percent: 40
+          }
+        });
+
+        expect(targetBlock()).toHaveTextContent("Target weight: 80 kg, 7 kg to go");
+      });
+
+      test("shows the latest weight and its change in kg", () => {
+        inMetricRegion();
+        renderView(
+          /** @type {Partial<SummaryViewProps>} */ (
+            /** @type {unknown} */ ({ weeklyTrends: { latestWeight: 181.4, weightDelta: -1.2 } })
+          )
+        );
+
+        expect(latestWeightStat()).toHaveTextContent("82.3 kg");
+        expect(latestWeightStat()).toHaveTextContent("-0.5 kg vs last log");
+      });
+
+      test("asks for a weight with the target in kg when none is logged", () => {
+        inMetricRegion();
+        renderView({ weightProgress: { state: "no-weight", target: 176.37 } });
+
+        expect(targetBlock()).toHaveTextContent(
+          "Target weight: 80 kg. Log a weight to see progress."
+        );
+      });
+
+      test("says when the target in kg is reached", () => {
+        inMetricRegion();
+        renderView({
+          weightProgress: {
+            state: "reached",
+            target: 176.37,
+            latest: 176,
+            remaining: 0.4,
+            percent: 100
+          }
+        });
+
+        expect(targetBlock()).toHaveTextContent("Target weight: 80 kg. Target reached.");
+      });
+    });
 
     test("asks for one when none is saved, and opens the goals view", () => {
       const onOpenGoals = vi.fn();

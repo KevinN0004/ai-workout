@@ -348,6 +348,40 @@ describe("plan and dashboard bodies", () => {
     expect(sentBody()).toBe('{"targetWeight":"","targetCalories":"2200","weeklyWorkouts":"3"}');
   });
 
+  // Body weight is typed in the region's unit and stored in pounds.
+  describe("in a metric region", () => {
+    beforeEach(() => {
+      vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-GB"]);
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-GB");
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    test("a target weight typed in kg is sent in pounds", async () => {
+      const goalForm = { targetWeight: "80", targetCalories: "2200", weeklyWorkouts: "3" };
+      await build({ goalForm }).submitGoals(submitEvent());
+
+      expect(sentBody()).toBe(
+        '{"targetWeight":"176.37","targetCalories":"2200","weeklyWorkouts":"3"}'
+      );
+    });
+
+    test("a logged weight typed in kg is sent in pounds", async () => {
+      const progressForm = {
+        date: "2026-11-04",
+        weightLb: "80",
+        bodyFatPct: "",
+        waistCm: "",
+        restingHr: "",
+        notes: ""
+      };
+      await build({ progressForm }).submitProgressMetric(submitEvent());
+
+      expect(JSON.parse(sentBody()).weightLb).toBe("176.37");
+    });
+  });
+
   test("a saved exercise is sent as the view built it, and none as {}", async () => {
     await build().saveExerciseToPlan({ exerciseId: 7, name: "Row" });
     // Nothing at all, which the save sends as {}.

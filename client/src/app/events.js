@@ -20,9 +20,11 @@ import {
   accountDeleteBody,
   blankProgressForm,
   caloriesBody,
+  goalsBody,
   loginBody,
   mealLogBody,
   passwordChangeBody,
+  progressMetricBody,
   signupBody,
   workoutSessionBody
 } from "./requestBodies";
@@ -701,7 +703,7 @@ export const createAppEventHandlers = ({
       const res = await apiFetch("/api/dashboard/goals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(goalForm)
+        body: JSON.stringify(goalsBody(goalForm, getPreferredMeasurementSystem()))
       });
       if (!res.ok) {
         const payload = /** @type {ErrorBody} */ (await res.json().catch(() => ({})));
@@ -906,7 +908,7 @@ export const createAppEventHandlers = ({
       const res = await apiFetch("/api/dashboard/progress-metrics", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(progressForm)
+        body: JSON.stringify(progressMetricBody(progressForm, getPreferredMeasurementSystem()))
       });
       if (!res.ok) {
         const payload = /** @type {ErrorBody} */ (await res.json().catch(() => ({})));

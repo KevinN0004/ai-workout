@@ -4,7 +4,7 @@
  * what its caller sent inline before, key order included.
  */
 import { goalOptions } from "./constants";
-import { toCmFromFeetInches, toKg } from "./units";
+import { toBodyWeightLb, toCmFromFeetInches, toKg } from "./units";
 
 /** @typedef {import("../../../server/src/services/http/apiSchemaService.js").SignupBody} SignupBody */
 /** @typedef {import("../../../server/src/services/http/apiSchemaService.js").LoginBody} LoginBody */
@@ -162,6 +162,18 @@ export const caloriesBody = (calorieForm, id, date) => ({ ...calorieForm, id, da
 export const mealLogBody = (mealLogForm, id) => ({ ...mealLogForm, id });
 
 /**
+ * The progress form as sent: its weight, typed in `system`'s unit (bodyWeightUnit),
+ * in the pounds the server stores, and the rest as typed.
+ * @param {ProgressForm} progressForm
+ * @param {string} system
+ * @returns {ProgressForm}
+ */
+export const progressMetricBody = (progressForm, system) => ({
+  ...progressForm,
+  weightLb: toBodyWeightLb(progressForm.weightLb, system)
+});
+
+/**
  * The progress form as it starts and after each save: the date given, the rest
  * blank. It is submitted whole, so its keys are the body's.
  * @param {string} date
@@ -197,6 +209,18 @@ export const createDefaultPlannerForm = (goal) => ({
   focuses: [],
   environment: "Home",
   health: { condition: false, symptoms: false, supervised: false, pregnant: false }
+});
+
+/**
+ * The goals form as sent: its target weight, typed in `system`'s unit, in the
+ * pounds the server stores, and the rest as typed.
+ * @param {GoalsForm} goalForm
+ * @param {string} system
+ * @returns {GoalsForm}
+ */
+export const goalsBody = (goalForm, system) => ({
+  ...goalForm,
+  targetWeight: toBodyWeightLb(goalForm.targetWeight, system)
 });
 
 /**

@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readJsonCache, writeJsonCache } from "../cache";
 import { fetchWithTimeout } from "../network";
-import { toNumberOrNull } from "../units";
+import { fromBodyWeightLb, getPreferredMeasurementSystem } from "../units";
 
 // The coordinates go to the server as query parameters, which request logs and
 // proxies keep, so no more precision leaves the browser than the readings use.
@@ -37,7 +37,11 @@ const roundCoordinate = (value) => Math.round(value * 100) / 100;
  */
 const applyGoalFormFromDashboard = (dashboardValue, setGoalForm) => {
   if (!dashboardValue?.goals) return;
-  const targetWeight = toNumberOrNull(dashboardValue.goals.targetWeight);
+  // The target is stored in pounds and the form holds the region's unit.
+  const targetWeight = fromBodyWeightLb(
+    dashboardValue.goals.targetWeight,
+    getPreferredMeasurementSystem()
+  );
   setGoalForm({
     targetWeight: targetWeight === null ? "" : String(targetWeight),
     targetCalories: String(dashboardValue.goals.targetCalories || 2200),

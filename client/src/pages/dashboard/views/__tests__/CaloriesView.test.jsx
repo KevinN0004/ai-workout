@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import CaloriesView from "../CaloriesView";
 import { markUnanswered } from "../../../../app/connection";
 
@@ -365,6 +365,60 @@ describe("CaloriesView", () => {
 // Goals and body weight cannot be kept for later, so they wait for a
 // connection; a calorie entry is a log and stays open
 // (docs/specs/2026-11-06-offline-ready-pwa-design.md).
+// Body weight is stored in pounds and shown and typed in the region's unit
+// (owner decision, 2026-11-29). The forms hold the region's unit; events.js
+// converts them as it sends.
+describe("in a metric region", () => {
+  /** @type {import("vitest").MockInstance[]} */
+  let spies = [];
+  beforeEach(() => {
+    spies = [
+      vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-GB"]),
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-GB")
+    ];
+  });
+  afterEach(() => {
+    for (const spy of spies) spy.mockRestore();
+  });
+
+  // Each bound in kg is the server's bound in pounds, rounded inward to a whole kg.
+  test("the target weight is typed in kg, inside the server's 80 to 400 lb", () => {
+    renderView({ goalForm: { targetWeight: "", targetCalories: "2000", weeklyWorkouts: "3" } });
+    const input = screen.getByLabelText("Target weight (kg)");
+
+    expect(input).toHaveAttribute("min", "37");
+    expect(input).toHaveAttribute("max", "181");
+    expect(input).toHaveAttribute("placeholder", "73");
+  });
+
+  test("a logged weight is typed in kg, inside the server's 50 to 700 lb", () => {
+    renderView();
+    const input = screen.getByLabelText("Weight kg");
+
+    expect(input).toHaveAttribute("min", "23");
+    expect(input).toHaveAttribute("max", "317");
+  });
+
+  test("shows the target as the form holds it, in kg", () => {
+    renderView({ goalForm: { targetWeight: "75", targetCalories: "2000", weeklyWorkouts: "3" } });
+
+    expect(screen.getByText("Target weight: 75 kg")).toBeInTheDocument();
+  });
+
+  test("shows each logged weight in kg, and a missing one as such", () => {
+    renderView({
+      progressMetrics: /** @type {CaloriesViewProps["progressMetrics"]} */ ([
+        METRIC,
+        { id: "m2", date: "2026-09-10" }
+      ])
+    });
+    const rows = [...document.querySelectorAll(".goal-list-row")].map((row) => row.textContent);
+
+    expect(rows.some((text) => text?.includes("W 81.6 kg"))).toBe(true);
+    expect(rows.some((text) => text?.includes("W -- kg"))).toBe(true);
+  });
+});
+
 describe("offline", () => {
   test("disables Save goals and Save metric, says why, and leaves the calorie log open", () => {
     markUnanswered();
