@@ -5,7 +5,6 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { buildPlanDayPrefill, buildWeeklyMealPlan } from "../planUtils";
-import { hasWord } from "../wordMatch";
 import { isRestDay, savedPlanDays } from "../../../app/plans";
 import { getLocalDateKey, getPreferredMeasurementSystem } from "../../../app/units";
 import { sessionFromPlanDay } from "../../../app/workoutSession";
@@ -15,6 +14,7 @@ import SwapStep from "../../../components/SwapStep";
 import useConnection from "../../../hooks/useConnection";
 import PlanDaySwaps from "../components/PlanDaySwaps";
 import WeekProgression from "../components/WeekProgression";
+import { hasWord } from "../wordMatch";
 import "./PlansView.css";
 
 // The words each day tip is picked by, matched whole (hasWord), with the
