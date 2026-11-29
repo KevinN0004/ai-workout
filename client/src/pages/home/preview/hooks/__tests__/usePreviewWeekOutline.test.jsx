@@ -282,7 +282,7 @@ describe("usePreviewWeekOutline", () => {
       frame();
 
       const offsets = offsetsFrom(setPreviewWeekLineOffsets);
-      offsets.horizontal.concat(offsets.vertical).forEach((value) => {
+      offsets.horizontal.concat(offsets.vertical).forEach((/** @type {string} */ value) => {
         expect(parseFloat(value)).toBeGreaterThanOrEqual(0);
         expect(parseFloat(value)).toBeLessThanOrEqual(100);
       });
@@ -363,7 +363,9 @@ describe("usePreviewWeekOutline", () => {
       );
       const movedVertical = {
         horizontal: [...first.horizontal],
-        vertical: first.vertical.map((value, index) => (index === 1 ? "99.000%" : value))
+        vertical: first.vertical.map((/** @type {string} */ value, /** @type {number} */ index) =>
+          index === 1 ? "99.000%" : value
+        )
       };
 
       expect(updater(movedVertical)).not.toBe(movedVertical);

@@ -504,9 +504,9 @@ describe("logging a plan day", () => {
 
     const session = onStartSession.mock.calls[0][0];
     expect(session).toMatchObject({ title: "Monday", planId: "plan-1", planDayIndex: 0 });
-    expect(session.exercises.map((exercise) => exercise.name)).toEqual(
-      buildPlanDayPrefill(mondayDay).exerciseSets.map((card) => card.name)
-    );
+    expect(
+      session.exercises.map((/** @type {{ name: string }} */ exercise) => exercise.name)
+    ).toEqual(buildPlanDayPrefill(mondayDay).exerciseSets.map((card) => card.name));
     // The day's details close, so App's question about an open session is the
     // only modal on screen.
     expect(screen.queryByRole("button", { name: "Log this workout" })).toBeNull();
@@ -550,7 +550,9 @@ describe("logging a plan day", () => {
       planDayIndex: 0,
       planDayLabel: "Monday"
     });
-    expect(exerciseSets.map((card) => card.name)).toEqual(expectedCards.map((card) => card.name));
+    expect(exerciseSets.map((/** @type {{ name: string }} */ card) => card.name)).toEqual(
+      expectedCards.map((card) => card.name)
+    );
     expect(exerciseSets.length).toBeGreaterThan(0);
     expect(setWorkoutModalOpen).toHaveBeenCalledWith(true);
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -755,7 +757,9 @@ describe("the week's progression", () => {
       }
     });
 
-    expect(loggedCards(setWorkoutForm).map((card) => card.sets.length)).toEqual([2, 2]);
+    expect(
+      loggedCards(setWorkoutForm).map((/** @type {{ sets: unknown[] }} */ card) => card.sets.length)
+    ).toEqual([2, 2]);
   });
 
   test("without a week read, the details show no loads and the log opens as before", () => {

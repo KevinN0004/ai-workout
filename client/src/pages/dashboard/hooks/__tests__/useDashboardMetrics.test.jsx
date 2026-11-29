@@ -311,12 +311,14 @@ describe("useDashboardMetrics", () => {
       expect(metrics.progressMetrics).toHaveLength(1);
     });
 
-    test.each([
-      ["workouts", "workouts"],
-      ["calories", "calories"],
-      ["mealLogs", "mealLogs"],
-      ["progressMetrics", "progressMetrics"]
-    ])("a non-array %s is treated as empty", (prop, key) => {
+    test.each(
+      /** @type {const} */ ([
+        ["workouts", "workouts"],
+        ["calories", "calories"],
+        ["mealLogs", "mealLogs"],
+        ["progressMetrics", "progressMetrics"]
+      ])
+    )("a non-array %s is treated as empty", (prop, key) => {
       const metrics = render({ dashboard: { [prop]: "nope" } });
       expect(metrics[key]).toEqual([]);
     });

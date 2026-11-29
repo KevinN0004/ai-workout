@@ -280,10 +280,12 @@ describe("DashboardAtAGlance", () => {
     // The card had no way to act on an error: a visitor saw one and could do
     // nothing. These handlers already existed on DashboardPage and were being
     // passed to SummaryView, just not here.
-    test.each([
-      ["weather", { weatherError: "Lookup failed" }, "refreshWeatherRecommendation"],
-      ["air quality", { airQualityError: "Lookup failed" }, "refreshAirQuality"]
-    ])("the %s card offers a retry that calls its own handler", (_label, props, handlerName) => {
+    test.each(
+      /** @type {const} */ ([
+        ["weather", { weatherError: "Lookup failed" }, "refreshWeatherRecommendation"],
+        ["air quality", { airQualityError: "Lookup failed" }, "refreshAirQuality"]
+      ])
+    )("the %s card offers a retry that calls its own handler", (_label, props, handlerName) => {
       const handlers = {
         refreshWeatherRecommendation: vi.fn(),
         refreshAirQuality: vi.fn()
@@ -379,11 +381,13 @@ describe("DashboardAtAGlance", () => {
   });
 
   describe("the shortcuts", () => {
-    test.each([
-      ["Add workout", "onAddWorkout"],
-      ["Log meal", "onOpenMeal"],
-      ["Open guides", "onOpenTips"]
-    ])("%s runs its own handler and no other", (label, handlerName) => {
+    test.each(
+      /** @type {const} */ ([
+        ["Add workout", "onAddWorkout"],
+        ["Log meal", "onOpenMeal"],
+        ["Open guides", "onOpenTips"]
+      ])
+    )("%s runs its own handler and no other", (label, handlerName) => {
       const handlers = {
         onAddWorkout: vi.fn(),
         onOpenMeal: vi.fn(),

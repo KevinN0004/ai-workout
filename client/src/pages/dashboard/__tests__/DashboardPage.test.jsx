@@ -68,14 +68,14 @@ const settingsView = vi.hoisted(
 );
 
 vi.mock("../components/DashboardAtAGlance", () => ({
-  default: (props) => {
+  default: (/** @type {typeof glance.props} */ props) => {
     glance.props = props;
     return <div data-testid="at-a-glance" />;
   }
 }));
 
 vi.mock("../components/DashboardHeader", () => ({
-  default: (props) => {
+  default: (/** @type {typeof header.props} */ props) => {
     header.props = props;
     return <div data-testid="header" ref={props.profileMenuRef} />;
   }
@@ -84,19 +84,19 @@ vi.mock("../components/DashboardHeader", () => ({
 // vi.mock factories are hoisted above every local binding, so each stub is
 // built inline rather than by a shared helper.
 vi.mock("../views/SummaryView", () => ({
-  default: (props) => {
+  default: (/** @type {typeof summary.props} */ props) => {
     summary.props = props;
     return <div data-testid="summary-view" />;
   }
 }));
 vi.mock("../components/DashboardDrawer", () => ({
-  default: (props) => {
+  default: (/** @type {typeof drawer.props} */ props) => {
     drawer.props = props;
     return <div data-testid="drawer" />;
   }
 }));
 vi.mock("../components/DashboardBottomNav", () => ({
-  default: (props) => {
+  default: (/** @type {typeof bottomNav.props} */ props) => {
     bottomNav.props = props;
     return <div data-testid="bottom-nav" />;
   }
@@ -105,7 +105,7 @@ vi.mock("../components/DashboardWorkoutModal", () => ({
   default: () => <div data-testid="workout-modal" />
 }));
 vi.mock("../views/WorkoutsView", () => ({
-  default: (props) => {
+  default: (/** @type {typeof workoutsView.props} */ props) => {
     workoutsView.props = props;
     return <div data-testid="workouts-view" />;
   }
@@ -114,7 +114,7 @@ vi.mock("../views/CaloriesView", () => ({
   default: () => <div data-testid="calories-view" />
 }));
 vi.mock("../views/PlansView", () => ({
-  default: (props) => {
+  default: (/** @type {typeof plansView.props} */ props) => {
     plansView.props = props;
     return <div data-testid="plans-view" />;
   }
@@ -126,7 +126,7 @@ vi.mock("../views/TipsView", () => ({
   default: () => <div data-testid="tips-view" />
 }));
 vi.mock("../views/SettingsView", () => ({
-  default: (props) => {
+  default: (/** @type {typeof settingsView.props} */ props) => {
     settingsView.props = props;
     return <div data-testid="settings-view" />;
   }

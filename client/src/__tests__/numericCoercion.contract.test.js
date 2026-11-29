@@ -30,12 +30,12 @@ const ABSENT = [
 const helpers = [
   {
     name: "toFiniteNumber (physique/math)",
-    call: (value) => toFiniteNumber(value, 42),
+    call: (/** @type {unknown} */ value) => toFiniteNumber(value, 42),
     absent: 42
   },
   {
     name: "toNumberOrNull (app/units)",
-    call: (value) => toNumberOrNull(value),
+    call: (/** @type {unknown} */ value) => toNumberOrNull(value),
     absent: null
   },
   // A set's load as the Log workout form saves it. Metric, so a real
@@ -43,14 +43,14 @@ const helpers = [
   // app/__tests__/exerciseSets.test.js. A 0 load is bodyweight work.
   {
     name: "toLoadKg (app/exerciseSets)",
-    call: (value) => toLoadKg(value, "metric"),
+    call: (/** @type {unknown} */ value) => toLoadKg(value, "metric"),
     absent: null
   },
   // A target as an in-gym set opens with it: the top of a card's range text.
   // A target of 0 reps is a measurement like any other.
   {
     name: "topOfRange (app/workoutSession)",
-    call: (value) => topOfRange(value),
+    call: (/** @type {unknown} */ value) => topOfRange(value),
     absent: null
   }
 ];

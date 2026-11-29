@@ -70,6 +70,7 @@ const setup = ({
   initialTargets = null,
   initialFillOrder = null
 } = {}) => {
+  /** @type {{ filledFields: Record<string, unknown> } & Record<string, unknown>} */
   const state = {
     filledFields: {},
     personalCollapsed: null,

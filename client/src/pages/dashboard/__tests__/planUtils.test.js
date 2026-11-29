@@ -403,6 +403,7 @@ describe("planUtils", () => {
 
   // Every goal the form offers, and the track it is meant to land on. A goal
   // added to goalOptions without a row here fails the first test.
+  /** @type {Record<string, string>} */
   const INTENDED_TRACKS = {
     "Build lean strength and energy": "lean_strength",
     "Fat loss + conditioning": "fat_loss",

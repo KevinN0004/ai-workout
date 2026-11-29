@@ -28,27 +28,27 @@ const stages = vi.hoisted(
 );
 
 vi.mock("../components/HomeIntroStage", () => ({
-  default: (props) => (
-    <div data-testid="intro-stage" data-direction={String(props.stageDirection)} />
-  )
+  default: (
+    /** @type {Parameters<typeof import("../components/HomeIntroStage.jsx").default>[0]} */ props
+  ) => <div data-testid="intro-stage" data-direction={String(props.stageDirection)} />
 }));
 vi.mock("../preview/PreviewStage", () => ({
   default: () => <div data-testid="preview-stage" />
 }));
 vi.mock("../components/HomePersonalStage", () => ({
-  default: (props) => {
+  default: (/** @type {typeof stages.personal} */ props) => {
     stages.personal = props;
     return <div data-testid="personal-stage" />;
   }
 }));
 vi.mock("../components/HomeVisualizerStage", () => ({
-  default: (props) => {
+  default: (/** @type {typeof stages.visualizer} */ props) => {
     stages.visualizer = props;
     return <div data-testid="visualizer-stage" />;
   }
 }));
 vi.mock("../components/HomeWorkoutStage", () => ({
-  default: (props) => {
+  default: (/** @type {typeof stages.workout} */ props) => {
     stages.workout = props;
     return <div data-testid="workout-stage" />;
   }

@@ -34,7 +34,9 @@ const outline = vi.hoisted(
 );
 
 vi.mock("../components/PreviewPersonalChapter", () => ({
-  default: (props) => (
+  default: (
+    /** @type {Parameters<typeof import("../components/PreviewPersonalChapter.jsx").default>[0]} */ props
+  ) => (
     <div
       data-testid="personal-chapter"
       data-generate-view={props.isGenerateView ? "yes" : "no"}
@@ -46,32 +48,32 @@ vi.mock("../components/PreviewPersonalChapter", () => ({
 }));
 
 vi.mock("../components/PreviewWorkoutWeekChapter", () => ({
-  default: (props) => (
-    <div data-testid="week-chapter" data-week-stage={String(props.previewWeekStage)} />
-  )
+  default: (
+    /** @type {Parameters<typeof import("../components/PreviewWorkoutWeekChapter.jsx").default>[0]} */ props
+  ) => <div data-testid="week-chapter" data-week-stage={String(props.previewWeekStage)} />
 }));
 
 vi.mock("../components/PreviewDashboardChapter", () => ({
-  default: (props) => (
-    <div data-testid="dashboard-chapter" data-dash-stage={String(props.previewDashboardStage)} />
-  )
+  default: (
+    /** @type {Parameters<typeof import("../components/PreviewDashboardChapter.jsx").default>[0]} */ props
+  ) => <div data-testid="dashboard-chapter" data-dash-stage={String(props.previewDashboardStage)} />
 }));
 
 vi.mock("../hooks/usePreviewWeekOutline", () => ({
-  default: (args) => {
+  default: (/** @type {typeof outline.args} */ args) => {
     outline.args = args;
   }
 }));
 
 vi.mock("../hooks/usePreviewChapterFlow", () => ({
-  default: (args) => {
+  default: (/** @type {typeof flow.args} */ args) => {
     flow.args = args;
     return { clearPreviewFillTimers: flow.clear };
   }
 }));
 
 vi.mock("../hooks/usePreviewWeekParticleAnimation", () => ({
-  default: (args) => {
+  default: (/** @type {typeof particles.args} */ args) => {
     particles.args = args;
     return { clearPreviewWeekParticleAnimation: particles.clear };
   }
@@ -87,7 +89,11 @@ const CHAPTERS = [
 ];
 
 vi.mock("../hooks/usePreviewDerivedData", () => ({
-  default: ({ previewStepIndex }) => {
+  default: (
+    /** @type {Parameters<typeof import("../hooks/usePreviewDerivedData.js").default>[0]} */ {
+      previewStepIndex
+    }
+  ) => {
     const chapters = derived.chapters;
     return {
       previewWeekPlan: { days: [] },

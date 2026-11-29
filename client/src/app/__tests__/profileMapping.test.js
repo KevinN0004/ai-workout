@@ -99,11 +99,13 @@ describe("personalToProfile", () => {
     expect(personalToProfile({ trainingDays: "Monday" }, undefined).trainingDays).toEqual([]);
   });
 
-  test.each([
-    ["sex", "Female"],
-    ["activity", "High"],
-    ["notes", "Back injury, avoid deadlifts"]
-  ])("carries a populated %s through", (field, value) => {
+  test.each(
+    /** @type {const} */ ([
+      ["sex", "Female"],
+      ["activity", "High"],
+      ["notes", "Back injury, avoid deadlifts"]
+    ])
+  )("carries a populated %s through", (field, value) => {
     expect(personalToProfile({ [field]: value }, undefined)[field]).toBe(value);
   });
 });
@@ -173,10 +175,12 @@ describe("profileToPersonal", () => {
   // of them fell through to the defaultPersonalForm spread and every test still
   // passed -- the defaults are "" and "Moderate", which is what the assertions
   // would have seen anyway. Populated values are what discriminate.
-  test.each([
-    ["sex", "Female"],
-    ["notes", "Back injury, avoid deadlifts"]
-  ])("carries a populated %s through", (field, value) => {
+  test.each(
+    /** @type {const} */ ([
+      ["sex", "Female"],
+      ["notes", "Back injury, avoid deadlifts"]
+    ])
+  )("carries a populated %s through", (field, value) => {
     expect(profileToPersonal({ [field]: value }, undefined)[field]).toBe(value);
   });
 

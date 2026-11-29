@@ -124,7 +124,7 @@ describe("mergeOptimisticDashboard", () => {
     expect(merged.mealLogs).toEqual([{ id: "pending" }, { id: "server" }]);
   });
 
-  test.each([["workoutSessions"], ["workouts"], ["calories"], ["mealLogs"]])(
+  test.each(/** @type {const} */ ([["workoutSessions"], ["workouts"], ["calories"], ["mealLogs"]]))(
     "replaces a non-array %s rather than spreading it",
     (field) => {
       // The server has returned null for these fields before; spreading one

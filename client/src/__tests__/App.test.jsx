@@ -23,14 +23,14 @@ const planner = vi.hoisted(
 );
 
 vi.mock("../app/components/PlannerSetupModal", () => ({
-  default: (props) => {
+  default: (/** @type {typeof planner.props} */ props) => {
     planner.props = props;
     return <div data-testid="planner" />;
   }
 }));
 
 vi.mock("../pages/home/HomePage", () => ({
-  default: (props) => {
+  default: (/** @type {typeof home.props} */ props) => {
     home.props = props;
     return <div data-testid="home-page">{props.plannerModal}</div>;
   }
@@ -40,14 +40,14 @@ const auth = vi.hoisted(
   () => /** @type {{ props: AuthPageProps }} */ (/** @type {unknown} */ ({ props: null }))
 );
 vi.mock("../pages/auth/AuthPage", () => ({
-  default: (props) => {
+  default: (/** @type {typeof auth.props} */ props) => {
     auth.props = props;
     return <div data-testid="auth-page">Auth page</div>;
   }
 }));
 
 vi.mock("../pages/dashboard/DashboardPage", () => ({
-  default: (props) => {
+  default: (/** @type {typeof dash.props} */ props) => {
     dash.props = props;
     return <div data-testid="dashboard-page">Dashboard page</div>;
   }
@@ -57,7 +57,7 @@ const resultPage = vi.hoisted(
   () => /** @type {{ props: WorkoutResultPageProps }} */ (/** @type {unknown} */ ({ props: null }))
 );
 vi.mock("../pages/workout-result/WorkoutResultPage", () => ({
-  default: (props) => {
+  default: (/** @type {typeof resultPage.props} */ props) => {
     resultPage.props = props;
     return <div data-testid="workout-result-page">Workout result page</div>;
   }
@@ -67,7 +67,7 @@ const sessionPage = vi.hoisted(
   () => /** @type {{ props: SessionPageProps }} */ (/** @type {unknown} */ ({ props: null }))
 );
 vi.mock("../pages/workout/SessionPage", () => ({
-  default: (props) => {
+  default: (/** @type {typeof sessionPage.props} */ props) => {
     sessionPage.props = props;
     return <div data-testid="session-page">Session page</div>;
   }
@@ -1240,6 +1240,7 @@ describe("App", () => {
   // stubbed.
   describe("logging out", () => {
     test("sends a log still inside its undo window before the logout request", async () => {
+      /** @type {string[]} */
       const posts = [];
       vi.stubGlobal(
         "fetch",

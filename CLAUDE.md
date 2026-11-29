@@ -208,7 +208,7 @@ the cache.
   `ALLOWLIST_SIZE` in the test pins its length — never add to it.
 - **Type checking is through JSDoc, with `checkJs` on**
   ([0017](docs/adr/0017-type-checking-through-jsdoc.md)). Every file under `client/src` and
-  `server/src` is checked, tests by `tsconfig.test.json` with implicit `any` allowed; there
+  `server/src` is checked, tests by `tsconfig.test.json` under the same options; there
   is no pragma. Every parameter the checker cannot infer gets a `@param {Type}`
   (`docs/code-readability-sop.md`, rule 2). Client source names server code only inside a
   JSDoc `import()` type; runtime imports of server code stay in tests.

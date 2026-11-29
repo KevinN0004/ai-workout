@@ -1007,6 +1007,7 @@ describe("keeping an entry for later", () => {
 
   test("a replaced user, as after a profile save, does not double them", () => {
     addToOutbox(ada, { ...outbox, type: "meal", item: { id: "op-9" }, queuedAt: 1 });
+    /** @type {{ email: string, profile?: { firstName: string } }} */
     let user = ada;
     const { result, rerender } = renderHook(() =>
       useOptimisticLogs(

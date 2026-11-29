@@ -21,14 +21,18 @@ const planner = vi.hoisted(
 );
 
 vi.mock("../app/components/PlannerSetupModal", () => ({
-  default: (props) => {
+  default: (/** @type {typeof planner.props} */ props) => {
     planner.props = props;
     return <div data-testid="planner" />;
   }
 }));
 
 vi.mock("../pages/home/HomePage", () => ({
-  default: ({ plannerModal }) => <div data-testid="home-page">{plannerModal}</div>
+  default: (
+    /** @type {Pick<import("../pages/home/HomePage.jsx").HomePageProps, "plannerModal">} */ {
+      plannerModal
+    }
+  ) => <div data-testid="home-page">{plannerModal}</div>
 }));
 
 vi.mock("../pages/auth/AuthPage", () => ({ default: () => <div /> }));

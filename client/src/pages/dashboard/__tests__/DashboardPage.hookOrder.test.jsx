@@ -82,6 +82,7 @@ const props = /** @type {import("../DashboardPage.jsx").DashboardPageProps} */ (
 
 describe("DashboardPage hook order", () => {
   test("signing in mid-lifecycle does not change the hook count", () => {
+    /** @type {string[]} */
     const logged = [];
     const spy = vi
       .spyOn(console, "error")

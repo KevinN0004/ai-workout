@@ -10,7 +10,7 @@ const pdf = vi.hoisted(() => ({
 }));
 
 vi.mock("jspdf", () => ({
-  jsPDF: function jsPDF(options) {
+  jsPDF: function jsPDF(/** @type {unknown} */ options) {
     pdf.construct(options);
     return {
       internal: { pageSize: { getWidth: () => 612, getHeight: () => 792 } },
