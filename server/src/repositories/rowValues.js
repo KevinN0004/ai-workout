@@ -38,11 +38,13 @@ export const dateOnlyToDate = (value) => {
 
 /**
  * Prisma returns Decimal columns as objects, so numeric fields are normalized
- * on the way out. Empty string and null both mean "absent" rather than zero.
+ * on the way out. Null, undefined, and an empty or blank string all mean
+ * "absent" rather than zero.
  * @param {unknown} value
  */
 export const toNumberOrNull = (value) => {
-  if (value === null || value === undefined || value === "") return null;
+  if (value === null || value === undefined) return null;
+  if (typeof value === "string" && value.trim() === "") return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
