@@ -362,7 +362,7 @@ const mealDbTimeoutMs = 12000;
 const { findUserWithDashboard, findUserRow, findUserRowByEmail, createUserWithDashboard } =
   createUserReadRepository({ prisma });
 const { saveProgressMetric } = createProgressMetricRepository({ prisma });
-const { saveWorkoutSession } = createWorkoutSessionRepository({ prisma });
+const { saveWorkoutSession, listProgressionHistory } = createWorkoutSessionRepository({ prisma });
 const { saveMealLogWithDailySync } = createMealLogRepository({ prisma });
 const { loadCollectionPage } = createDashboardCollectionRepository({ prisma });
 const { saveExercise, removeExercise } = createSavedExerciseRepository({ prisma });
@@ -828,6 +828,7 @@ registerApiRoutes(app, {
   saveExercise,
   removeExercise,
   listWeekDecisions,
+  listProgressionHistory,
   saveDecision,
   removeDecision,
   updateProfile,
@@ -844,6 +845,7 @@ registerApiRoutes(app, {
   stravaService,
   revokeStravaAccess: stravaService.revokeAccess,
   deleteImportById: stravaImports.deleteImportById,
+  removeImportsOn: stravaImports.removeImportsOn,
   gemini,
   generatePlanBodySchema,
   saveGeneratedPlan,

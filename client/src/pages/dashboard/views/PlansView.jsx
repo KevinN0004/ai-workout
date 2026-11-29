@@ -203,18 +203,6 @@ export default function PlansView({
   };
   const selectedSavedDay = selectedDay ? savedDayFor(selectedDay.key) : null;
 
-  // Escape closes the day details while they are open. ModalPortal's own
-  // Escape handling already does the same, so this listener is a second copy.
-  useEffect(() => {
-    if (!selectedDay) return undefined;
-    /** @param {KeyboardEvent} event */
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") setSelectedDetail(null);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedDay]);
-
   // ---- Tips week ------------------------------------------------------------
   const { trainingDays, recoveryDays, dailyTips, weeklyTips } = useMemo(() => {
     // A training day is a weekday whose lines are not a rest day's (isRestDay):

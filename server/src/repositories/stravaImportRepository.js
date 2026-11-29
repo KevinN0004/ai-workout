@@ -54,7 +54,8 @@ const sameImport = (row, workout) =>
 
 /**
  * Builds the import store over `prisma`. stravaService.js imports, updates and
- * removes through it, and the delete route deletes through it. Every function
+ * removes through it, the delete route deletes through it, and the workout
+ * route removes that day's strength imports through it. Every function
  * finds nothing for an unknown user, and none touches a workout logged in the
  * app: each one filters on the source.
  * @param {{ prisma: import("@prisma/client").PrismaClient }} deps
@@ -199,6 +200,38 @@ export const createStravaImportRepository = ({ prisma }) => {
     return true;
   };
 
+  /**
+   * Deletes the user's imports dated `date` whose sport is one of `sports`, and
+   * remembers each as deleted here, so no sync brings it back. Returns how many.
+   * @param {{ userId: string, date: string, sports: string[] }} args
+   */
+  const removeImportsOn = async ({ userId, date, sports }) => {
+    const userPk = await getUserPk(prisma, userId);
+    if (!userPk) return 0;
+    const rows = await prisma.workoutSession.findMany({
+      where: {
+        userId: userPk,
+        source: SOURCE,
+        workoutDate: dateOnlyToDate(date),
+        sport: { in: sports }
+      },
+      select: { id: true, externalId: true }
+    });
+    if (!rows.length) return 0;
+    // A row with a source always has an external id (migration 008's check).
+    await prisma.$transaction([
+      prisma.workoutSession.deleteMany({ where: { id: { in: rows.map((row) => row.id) } } }),
+      prisma.stravaDeletedActivity.createMany({
+        data: rows.map((row) => ({
+          userId: userPk,
+          externalId: /** @type {string} */ (row.externalId)
+        })),
+        skipDuplicates: true
+      })
+    ]);
+    return rows.length;
+  };
+
   return {
     saveImport,
     hasAppWorkoutOn,
@@ -206,6 +239,7 @@ export const createStravaImportRepository = ({ prisma }) => {
     hasImport,
     listImportsSince,
     removeImport,
-    deleteImportById
+    deleteImportById,
+    removeImportsOn
   };
 };

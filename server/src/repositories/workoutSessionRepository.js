@@ -1,7 +1,8 @@
 /**
  * Prisma-native persistence for workout sessions: the row mapper the API
- * returns, what every session read selects with it, and the save, which keeps
- * a link to a plan day only when that day exists in one of the user's plans.
+ * returns, what every session read selects with it, the save, which keeps
+ * a link to a plan day only when that day exists in one of the user's plans,
+ * and the history read progression's loads come from.
  */
 import { toPlanPayload } from "../services/dashboard/planPayloadService.js";
 import { EXERCISES } from "../services/planning/exerciseLibrary.js";
@@ -126,8 +127,9 @@ export const mapWorkoutSession = (row = /** @type {WorkoutSessionRow} */ ({})) =
 });
 
 /**
- * Builds the workout-session writer over `prisma`. Returns `saveWorkoutSession`,
- * which the workout route calls.
+ * Builds the workout-session repository over `prisma`. Returns `saveWorkoutSession`,
+ * which the workout route calls, and `listProgressionHistory`, which the
+ * progression route reads.
  *
  * @param {{ prisma: import("@prisma/client").PrismaClient }} deps
  */
@@ -229,5 +231,46 @@ export const createWorkoutSessionRepository = ({ prisma }) => {
     return mapWorkoutSession(/** @type {WorkoutSessionRow} */ (row));
   };
 
-  return { saveWorkoutSession };
+  /**
+   * Progression's history for a user: every workout logged in the app, dated, and
+   * with its sets only when it is on or after `since`, the start of the window its
+   * loads read. Imports are left out; progression counts only the plan's workouts.
+   * @param {{ userId: string, since: string }} args
+   */
+  const listProgressionHistory = async ({ userId, since }) => {
+    const userPk = await getUserPk(prisma, userId);
+    if (!userPk) return [];
+    const logged = { userId: userPk, source: null };
+    // `since` is a date key the route built, so it converts.
+    const sinceDate = /** @type {Date} */ (dateOnlyToDate(since));
+    // Each row comes from one read: the window with its sets, the rest as dates.
+    const [recent, older] = await Promise.all([
+      prisma.workoutSession.findMany({
+        where: { ...logged, workoutDate: { gte: sinceDate } },
+        include: WORKOUT_SESSION_INCLUDE
+      }),
+      prisma.workoutSession.findMany({
+        where: { ...logged, workoutDate: { lt: sinceDate } },
+        select: { id: true, workoutDate: true, createdAt: true }
+      })
+    ]);
+    const entries = [
+      ...recent.map((row) => ({ id: row.id, entry: mapWorkoutSession(row) })),
+      ...older.map((row) => ({
+        id: row.id,
+        entry: {
+          date: toDateOnly(row.workoutDate),
+          createdAt: toIso(row.createdAt),
+          exerciseSets: []
+        }
+      }))
+    ];
+    // Newest first, as the dashboard read orders its sessions.
+    entries.sort(
+      (a, b) => b.entry.createdAt.localeCompare(a.entry.createdAt) || b.id.localeCompare(a.id)
+    );
+    return entries.map(({ entry }) => entry);
+  };
+
+  return { saveWorkoutSession, listProgressionHistory };
 };

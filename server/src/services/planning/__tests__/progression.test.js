@@ -7,6 +7,7 @@ import {
   deloadSets,
   liftKeyOf,
   readSet,
+  recentWindowStart,
   weekStartOf
 } from "../progression.js";
 
@@ -803,4 +804,9 @@ describe("buildProgression: answers", () => {
         .decision
     ).toBeNull();
   });
+});
+
+test("recentWindowStart is four weeks before the week of today", () => {
+  // 2026-11-11 is a Wednesday; its week starts on Monday 9 November.
+  expect(recentWindowStart("2026-11-11")).toBe("2026-10-12");
 });
