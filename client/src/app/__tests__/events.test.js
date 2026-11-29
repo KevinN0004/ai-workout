@@ -480,7 +480,10 @@ describe("onAuthSubmit", () => {
       expect(bodyOf().profile.firstName).toBe("Jordan");
     });
 
-    test("clears both forms and resets the unit choices on success", async () => {
+    // The imperial half of the region rule; jsdom's navigator is pinned to en-US.
+    test("clears both forms and resets the unit choices to the region's on success", async () => {
+      vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
       await build(signupDeps()).onAuthSubmit(submitEvent());
 
       expect(deps.setAuthForm).toHaveBeenCalledWith({ ...defaultAuthForm });
@@ -542,13 +545,16 @@ describe("onAuthModeChange", () => {
     expect(deps.setShowPassword).toHaveBeenCalledWith(false);
   });
 
-  test("resets sign-up's units to the region's", () => {
-    vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-GB"]);
-    vi.spyOn(navigator, "language", "get").mockReturnValue("en-GB");
+  test.each([
+    ["en-GB", "cm", "kg"],
+    ["en-US", "ft", "lb"]
+  ])("resets sign-up's units to the region's in %s", (locale, heightUnit, weightUnit) => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue([locale]);
+    vi.spyOn(navigator, "language", "get").mockReturnValue(locale);
     build({ authMode: "login" }).onAuthModeChange("signup");
 
-    expect(deps.setSignupHeightUnit).toHaveBeenCalledWith("cm");
-    expect(deps.setSignupWeightUnit).toHaveBeenCalledWith("kg");
+    expect(deps.setSignupHeightUnit).toHaveBeenCalledWith(heightUnit);
+    expect(deps.setSignupWeightUnit).toHaveBeenCalledWith(weightUnit);
   });
 
   // Re-selecting the mode already showing must not wipe what is being typed.

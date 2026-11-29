@@ -52,6 +52,9 @@ export default defineConfig({
 
   use: {
     baseURL,
+    // Sign-up and the home flow start in the region's units (preferredUnits), and
+    // the specs type into the ft and lb fields, so the locale is pinned to en-US.
+    locale: "en-US",
     trace: "on-first-retry",
     // Geolocation is left denied on purpose. The dashboard asks for coordinates
     // to fetch weather and air quality; denying it keeps the suite off two live

@@ -1057,12 +1057,15 @@ describe("App", () => {
       expect(home.props.weightUnit).toBe(weightUnit);
     });
 
-    test("sign-up opens in the region's units", async () => {
-      useLocale("en-GB");
+    test.each([
+      ["an imperial visitor", "en-US", "ft", "lb"],
+      ["a metric visitor", "en-GB", "cm", "kg"]
+    ])("sign-up opens in %s's units", async (_label, locale, heightUnit, weightUnit) => {
+      useLocale(locale);
       await renderSettled("/auth");
 
-      expect(auth.props.signupHeightUnit).toBe("cm");
-      expect(auth.props.signupWeightUnit).toBe("kg");
+      expect(auth.props.signupHeightUnit).toBe(heightUnit);
+      expect(auth.props.signupWeightUnit).toBe(weightUnit);
     });
 
     test("resetting the profile returns to those units rather than the last ones", () => {
