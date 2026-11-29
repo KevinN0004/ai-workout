@@ -52,6 +52,91 @@ afterAll(async () => {
 });
 
 describe("userReadRepository", () => {
+  // Imports have no sets and are dated by when they came in, so 500 of them must
+  // not push an older workout logged in the app out of the dashboard.
+  test("imports never push app workouts out of the dashboard", async () => {
+    const doc = baseUserDoc();
+    await createUserWithDashboard(doc);
+    const user = await prisma.appUser.findFirstOrThrow({ where: { email: doc.email } });
+    await prisma.workoutSession.create({
+      data: {
+        userId: user.id,
+        workoutDate: new Date("2026-01-05T00:00:00Z"),
+        focus: "Lower A",
+        createdAt: new Date("2026-01-05T18:00:00Z")
+      }
+    });
+    await prisma.workoutSession.createMany({
+      data: Array.from({ length: 500 }, (_, index) => ({
+        userId: user.id,
+        source: "strava",
+        externalId: String(10000 + index),
+        sport: "Run",
+        focus: "Run",
+        workoutDate: new Date("2026-02-01T00:00:00Z")
+      }))
+    });
+
+    const found = /** @type {LoadedUser} */ (await findUserWithDashboard(doc.userId));
+    const sessions = found.dashboard.workoutSessions;
+
+    expect(sessions).toHaveLength(501);
+    expect(sessions.some((session) => session.focus === "Lower A")).toBe(true);
+  });
+
+  // The merged list reads newest first by createdAt, and equal times fall back to
+  // the newer id first, as the single read ordered them.
+  test("app workouts and imports merge newest first, ties by id", async () => {
+    const doc = baseUserDoc();
+    await createUserWithDashboard(doc);
+    const user = await prisma.appUser.findFirstOrThrow({ where: { email: doc.email } });
+    const tied = new Date("2026-03-01T10:00:00Z");
+    /** @param {number} n */
+    const idFor = (n) => `00000000-0000-4000-8000-00000000000${n}`;
+    await prisma.workoutSession.createMany({
+      data: [
+        {
+          id: idFor(1),
+          userId: user.id,
+          focus: "Old app",
+          createdAt: new Date("2026-02-01T00:00:00Z")
+        },
+        { id: idFor(2), userId: user.id, focus: "Tie low", createdAt: tied },
+        { id: idFor(3), userId: user.id, focus: "Tie mid", createdAt: tied },
+        { id: idFor(4), userId: user.id, focus: "Tie high", createdAt: tied },
+        {
+          id: idFor(6),
+          userId: user.id,
+          source: "strava",
+          externalId: "20002",
+          sport: "Run",
+          focus: "Tie import",
+          createdAt: tied
+        },
+        {
+          id: idFor(5),
+          userId: user.id,
+          source: "strava",
+          externalId: "20001",
+          sport: "Run",
+          focus: "Newest import",
+          createdAt: new Date("2026-04-01T00:00:00Z")
+        }
+      ]
+    });
+
+    const found = /** @type {LoadedUser} */ (await findUserWithDashboard(doc.userId));
+
+    expect(found.dashboard.workoutSessions.map((session) => session.focus)).toEqual([
+      "Newest import",
+      "Tie import",
+      "Tie high",
+      "Tie mid",
+      "Tie low",
+      "Old app"
+    ]);
+  });
+
   test("create round-trips through findOne by userId", async () => {
     const doc = baseUserDoc({ profile: { firstName: "Ada" } });
     const created = /** @type {LoadedUser} */ (await createUserWithDashboard(doc));

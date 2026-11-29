@@ -62,9 +62,12 @@ const mapCalorieEntry = (row = /** @type {import("@prisma/client").CalorieEntry}
  * generated plans are also pruned to their cap, after each save
  * (generatedPlanRepository.js). The paginated routes reach sessions, meals and
  * metrics past their caps, so pruning those would delete visible history.
+ * Workouts logged in the app and imports (source set, no sets, dated by when
+ * they came in) are capped apart, so imports never push app workouts out.
  */
 const COLLECTION_LIMITS = {
-  workoutSessions: 500,
+  appWorkoutSessions: 500,
+  importedWorkoutSessions: 500,
   calorieEntries: 1000,
   mealLogs: 800,
   progressMetrics: 400,
@@ -112,7 +115,7 @@ export const mapUser = (row, related = {}) => {
     // row was checked above, so mapUserRow returns its fields, not null.
     .../** @type {NonNullable<ReturnType<typeof mapUserRow>>} */ (mapUserRow(row)),
     dashboard: {
-      workouts: workoutSessions.slice(0, COLLECTION_LIMITS.workoutSessions),
+      workouts: workoutSessions,
       workoutSessions,
       calories: /** @type {NonNullable<UserRelations["calorieEntries"]>} */ (
         toJsonArray(related.calorieEntries)
@@ -154,9 +157,10 @@ export const createUserReadRepository = ({ prisma }) => {
     const userPk = user.id;
 
     // Then every collection at once, newest first, each capped by
-    // COLLECTION_LIMITS.
+    // COLLECTION_LIMITS (workouts in two reads, app and imported).
     const [
-      workoutSessions,
+      appSessions,
+      importedSessions,
       calorieEntries,
       mealLogs,
       progressMetrics,
@@ -164,9 +168,15 @@ export const createUserReadRepository = ({ prisma }) => {
       savedExercises
     ] = await Promise.all([
       prisma.workoutSession.findMany({
-        where: { userId: userPk },
+        where: { userId: userPk, source: null },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        take: COLLECTION_LIMITS.workoutSessions,
+        take: COLLECTION_LIMITS.appWorkoutSessions,
+        include: WORKOUT_SESSION_INCLUDE
+      }),
+      prisma.workoutSession.findMany({
+        where: { userId: userPk, source: { not: null } },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: COLLECTION_LIMITS.importedWorkoutSessions,
         include: WORKOUT_SESSION_INCLUDE
       }),
       prisma.calorieEntry.findMany({
@@ -195,6 +205,11 @@ export const createUserReadRepository = ({ prisma }) => {
         take: COLLECTION_LIMITS.savedExercises
       })
     ]);
+
+    // The two reads in one list, newest first, as the single read gave them.
+    const workoutSessions = [...appSessions, ...importedSessions].sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1)
+    );
 
     return mapUser(user, {
       workoutSessions,
