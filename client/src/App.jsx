@@ -44,6 +44,7 @@ import { startedAtText } from "./app/workoutSession";
 import {
   getLocalDateKey,
   getPreferredMeasurementSystem,
+  preferredUnits,
   toCmFromFeetInches,
   toFeetInchesFromCm,
   toKg,
@@ -82,12 +83,8 @@ const KEPT_ENTRIES = "Entries you log are saved on this device and sent when you
 export default function App() {
   // ---- State ----------------------------------------------------------------
   const [personalMode, setPersonalMode] = useState("basic");
-  const [heightUnit, setHeightUnit] = useState(() =>
-    getPreferredMeasurementSystem() === "imperial" ? "ft" : "cm"
-  );
-  const [weightUnit, setWeightUnit] = useState(() =>
-    getPreferredMeasurementSystem() === "imperial" ? "lb" : "kg"
-  );
+  const [heightUnit, setHeightUnit] = useState(() => preferredUnits().heightUnit);
+  const [weightUnit, setWeightUnit] = useState(() => preferredUnits().weightUnit);
   const [plannerOpen, setPlannerOpen] = useState(false);
   const [plannerStep, setPlannerStep] = useState(1);
   const [route, setRoute] = useState(window.location.pathname);
@@ -111,8 +108,8 @@ export default function App() {
   const [signupProfileForm, setSignupProfileForm] = useState({
     ...defaultSignupProfileForm
   });
-  const [signupHeightUnit, setSignupHeightUnit] = useState("ft");
-  const [signupWeightUnit, setSignupWeightUnit] = useState("lb");
+  const [signupHeightUnit, setSignupHeightUnit] = useState(() => preferredUnits().heightUnit);
+  const [signupWeightUnit, setSignupWeightUnit] = useState(() => preferredUnits().weightUnit);
   const [workoutForm, setWorkoutForm] = useState(newWorkoutForm);
   const [calorieForm, setCalorieForm] = useState({
     calories: ""
@@ -248,11 +245,11 @@ export default function App() {
   };
 
   const resetPersonalFlow = useCallback(() => {
-    const preferredSystem = getPreferredMeasurementSystem();
+    const { heightUnit: height, weightUnit: weight } = preferredUnits();
     setPersonalMode("basic");
     setPersonal({ ...defaultPersonalForm });
-    setHeightUnit(preferredSystem === "imperial" ? "ft" : "cm");
-    setWeightUnit(preferredSystem === "imperial" ? "lb" : "kg");
+    setHeightUnit(height);
+    setWeightUnit(weight);
   }, []);
 
   // Seeded here rather than from an effect on `user`, because every path that

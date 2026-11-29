@@ -29,7 +29,12 @@ import {
   workoutSessionBody
 } from "./requestBodies";
 import { postLog } from "./sendLog";
-import { getLocalDateKey, getPreferredMeasurementSystem, splitFullName } from "./units";
+import {
+  getLocalDateKey,
+  getPreferredMeasurementSystem,
+  preferredUnits,
+  splitFullName
+} from "./units";
 import { loggedSetCount, toWorkoutSave } from "./workoutSession";
 
 // The longest logout waits for the sends it flushes, in milliseconds. A save
@@ -406,8 +411,9 @@ export const createAppEventHandlers = ({
     if (!isSwitchingMode) return;
     setAuthForm({ ...defaultAuthForm });
     setSignupProfileForm({ ...defaultSignupProfileForm });
-    setSignupHeightUnit("ft");
-    setSignupWeightUnit("lb");
+    const units = preferredUnits();
+    setSignupHeightUnit(units.heightUnit);
+    setSignupWeightUnit(units.weightUnit);
     setAuthAutoSignIn(false);
     setShowPassword(false);
   };
@@ -441,8 +447,9 @@ export const createAppEventHandlers = ({
         setUser(data.user || null);
         setAuthForm({ ...defaultAuthForm });
         setSignupProfileForm({ ...defaultSignupProfileForm });
-        setSignupHeightUnit("ft");
-        setSignupWeightUnit("lb");
+        const units = preferredUnits();
+        setSignupHeightUnit(units.heightUnit);
+        setSignupWeightUnit(units.weightUnit);
         go("/dashboard");
         return;
       }
