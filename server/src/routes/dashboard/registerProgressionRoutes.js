@@ -69,7 +69,8 @@ const CLOSED_WEEK = "Answers can only be given for this week.";
  * /api/dashboard/progression/:weekStart/lifts/:liftKey and
  * /api/dashboard/progression/:weekStart/week, all behind `requireAuth`. Each
  * answers `{ progression }`. From `deps`, `findUserWithDashboard` and
- * `mapDbDocToUser` load the user as the dashboard read does, and the three
+ * `mapDbDocToUser` load the user as the dashboard read does,
+ * `listProgressionHistory` reads the sessions its loads come from, and the three
  * answer functions come from progressionDecisionRepository.js.
  *
  * @param {import("express").Express} app
@@ -90,8 +91,8 @@ export const registerProgressionRoutes = (app, deps) => {
 
   // The week of `today` for the user: the newest plan, the sessions
   // listProgressionHistory reads (every trained week, sets for the window), the
-  // profile note and the week's answers. Undefined
-  // when the user row is gone, and null when the plan has no saved structure.
+  // profile note and the week's answers. Undefined when the user row is gone,
+  // and null when the plan has no saved structure.
   /**
    * @param {string} userId
    * @param {string} today

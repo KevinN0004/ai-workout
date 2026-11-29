@@ -1,7 +1,8 @@
 /**
  * Prisma-native persistence for workout sessions: the row mapper the API
- * returns, what every session read selects with it, and the save, which keeps
- * a link to a plan day only when that day exists in one of the user's plans.
+ * returns, what every session read selects with it, the save, which keeps
+ * a link to a plan day only when that day exists in one of the user's plans,
+ * and the history read progression's loads come from.
  */
 import { toPlanPayload } from "../services/dashboard/planPayloadService.js";
 import { EXERCISES } from "../services/planning/exerciseLibrary.js";
@@ -126,7 +127,7 @@ export const mapWorkoutSession = (row = /** @type {WorkoutSessionRow} */ ({})) =
 });
 
 /**
- * Builds the workout-session writer over `prisma`. Returns `saveWorkoutSession`,
+ * Builds the workout-session repository over `prisma`. Returns `saveWorkoutSession`,
  * which the workout route calls, and `listProgressionHistory`, which the
  * progression route reads.
  *
@@ -239,27 +240,36 @@ export const createWorkoutSessionRepository = ({ prisma }) => {
   const listProgressionHistory = async ({ userId, since }) => {
     const userPk = await getUserPk(prisma, userId);
     if (!userPk) return [];
+    const logged = { userId: userPk, source: null };
     // `since` is a date key the route built, so it converts.
-    const logged = { userId: userPk, source: null, workoutDate: { not: null } };
-    const [dated, recent] = await Promise.all([
+    const sinceDate = /** @type {Date} */ (dateOnlyToDate(since));
+    // Each row comes from one read: the window with its sets, the rest as dates.
+    const [recent, older] = await Promise.all([
       prisma.workoutSession.findMany({
-        where: logged,
-        select: { id: true, workoutDate: true, createdAt: true }
+        where: { ...logged, workoutDate: { gte: sinceDate } },
+        include: WORKOUT_SESSION_INCLUDE
       }),
       prisma.workoutSession.findMany({
-        where: { ...logged, workoutDate: { gte: /** @type {Date} */ (dateOnlyToDate(since)) } },
-        include: WORKOUT_SESSION_INCLUDE
+        where: { ...logged, workoutDate: { lt: sinceDate } },
+        select: { id: true, workoutDate: true, createdAt: true }
       })
     ]);
-    const withSets = new Map(recent.map((row) => [row.id, mapWorkoutSession(row)]));
-    return dated.map(
-      (row) =>
-        withSets.get(row.id) ?? {
+    const entries = [
+      ...recent.map((row) => ({ id: row.id, entry: mapWorkoutSession(row) })),
+      ...older.map((row) => ({
+        id: row.id,
+        entry: {
           date: toDateOnly(row.workoutDate),
           createdAt: toIso(row.createdAt),
           exerciseSets: []
         }
+      }))
+    ];
+    // Newest first, as the dashboard read orders its sessions.
+    entries.sort(
+      (a, b) => b.entry.createdAt.localeCompare(a.entry.createdAt) || b.id.localeCompare(a.id)
     );
+    return entries.map(({ entry }) => entry);
   };
 
   return { saveWorkoutSession, listProgressionHistory };

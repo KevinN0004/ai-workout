@@ -21,7 +21,9 @@ import { buildInjuryText, detectInjuryAreas } from "./injuryRules.js";
  */
 
 /**
- * A session as mapWorkoutSession returns it, with each exercise's sets.
+ * A session as mapWorkoutSession returns it, with each exercise's sets, or the
+ * lean entry listProgressionHistory gives for one before the window: its date
+ * and createdAt with no sets.
  * @typedef {object} LoggedSession
  * @property {string} date
  * @property {string} createdAt

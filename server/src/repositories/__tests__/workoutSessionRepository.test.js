@@ -435,6 +435,39 @@ describe("listProgressionHistory", () => {
     expect(setsOn("2026-11-02")).toHaveLength(1);
   });
 
+  test("lists newest first, ties broken by id, whichever side of the window", async () => {
+    const user = await createUser("progression-order@example.com");
+    const createdAt = new Date("2026-11-05T10:00:00Z");
+    /** @param {string} date */
+    const make = (date) =>
+      prisma.workoutSession.create({
+        data: { userId: user.id, workoutDate: new Date(`${date}T00:00:00Z`), createdAt }
+      });
+    const ids = [(await make("2026-09-01")).id, (await make("2026-11-02")).id];
+    const later = await prisma.workoutSession.create({
+      data: {
+        userId: user.id,
+        workoutDate: new Date("2026-09-02T00:00:00Z"),
+        createdAt: new Date("2026-11-06T10:00:00Z")
+      }
+    });
+
+    const history = await listProgressionHistory({ userId: user.id, since: "2026-10-12" });
+
+    const byId = new Map([
+      [ids[0], "2026-09-01"],
+      [ids[1], "2026-11-02"],
+      [later.id, "2026-09-02"]
+    ]);
+    expect(history.map((session) => session.date)).toEqual([
+      "2026-09-02",
+      ...[...ids]
+        .sort()
+        .reverse()
+        .map((id) => byId.get(id))
+    ]);
+  });
+
   test("is empty for an unknown user", async () => {
     expect(await listProgressionHistory({ userId: "nobody", since: "2026-10-12" })).toEqual([]);
   });
