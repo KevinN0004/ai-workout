@@ -14,7 +14,8 @@ const {
   hasImport,
   listImportsSince,
   removeImport,
-  deleteImportById
+  deleteImportById,
+  removeImportsOn
 } = createStravaImportRepository({ prisma });
 
 const EMAILS = ["strava-import-a@example.com", "strava-import-b@example.com"];
@@ -253,6 +254,44 @@ describe("stravaImportRepository", () => {
     expect(await rowsOf(user.id)).toHaveLength(1);
     expect(await rowsOf(other.id)).toHaveLength(1);
     expect(await prisma.stravaDeletedActivity.count({ where: { userId: user.id } })).toBe(0);
+  });
+
+  const LIFT = { ...RUN, externalId: "9002", sport: "WeightTraining", focus: "Weight training" };
+
+  test("removeImportsOn removes that day's imports of the sports named, and remembers them", async () => {
+    const user = await createUser(EMAILS[0]);
+    await saveImport({ userId: user.id, workout: LIFT });
+    await saveImport({ userId: user.id, workout: RUN });
+
+    const removed = await removeImportsOn({
+      userId: user.id,
+      date: "2026-11-12",
+      sports: ["WeightTraining", "Workout", "Crossfit"]
+    });
+
+    expect(removed).toBe(1);
+    expect((await rowsOf(user.id)).map((row) => row.sport)).toEqual(["Run"]);
+    expect(await isDeletedHere({ userId: user.id, externalId: "9002" })).toBe(true);
+    expect(await isDeletedHere({ userId: user.id, externalId: "9001" })).toBe(false);
+  });
+
+  test("removeImportsOn leaves another day, another user, and a workout logged in the app", async () => {
+    const [a, b] = await Promise.all([createUser(EMAILS[0]), createUser(EMAILS[1])]);
+    await saveImport({ userId: a.id, workout: { ...LIFT, workoutDate: "2026-11-11" } });
+    await saveImport({ userId: b.id, workout: LIFT });
+    await appSession(a.id, "2026-11-12");
+
+    expect(
+      await removeImportsOn({ userId: a.id, date: "2026-11-12", sports: ["WeightTraining"] })
+    ).toBe(0);
+    expect(await rowsOf(a.id)).toHaveLength(2);
+    expect(await rowsOf(b.id)).toHaveLength(1);
+  });
+
+  test("removeImportsOn for an unknown user removes nothing", async () => {
+    expect(
+      await removeImportsOn({ userId: "nobody", date: "2026-11-12", sports: ["WeightTraining"] })
+    ).toBe(0);
   });
 
   test("hasImport finds only this user's import of that activity", async () => {

@@ -6,6 +6,9 @@ Strava app and settings ("What the owner does, after PR 9"). The plan is
 `docs/plans/2026-11-12-strava-import.md`, whose status says where the work went past this
 text. This is roadmap C2. It needs B1 (per-set
 logging), done, and applies gate G2: Strava only, with Garmin later.
+One rule is reversed by the owner on 2026-11-29: an app workout saved on the day of a
+strength-type import now removes the import (`docs/plans/2026-11-29-inspection-follow-ups.md`,
+Task 4).
 
 Someone who records a run, a ride or a gym session in Strava should see it in the app
 without typing it in again. C2 connects a Strava account in Settings and brings each

@@ -47,6 +47,7 @@ const buildApp = ({ saveWorkoutSession }) => {
           workoutSessionBodySchema,
           buildWorkoutSessionEntry,
           saveWorkoutSession,
+          removeImportsOn: async () => 0,
           findUserWithDashboard: async () => ({ id: "u-1" }),
           mapDbDocToUser: (/** @type {unknown} */ doc) => doc,
           buildDashboardResponse: async () => ({ dashboard: {} })

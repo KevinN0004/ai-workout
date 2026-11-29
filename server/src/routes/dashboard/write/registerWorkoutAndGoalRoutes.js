@@ -3,6 +3,7 @@
  * delete of an imported workout. Registered by registerDashboardWriteRoutes.js.
  */
 import crypto from "crypto";
+import { STRENGTH_SPORTS } from "../../../services/integrations/stravaImport.js";
 import { sendErrorResponse } from "../../../services/http/errorResponseService.js";
 import { validateParams, workoutParamsSchema } from "../validation.js";
 
@@ -28,6 +29,7 @@ import { validateParams, workoutParamsSchema } from "../validation.js";
  * @property {ReturnType<typeof import("../../../services/auth/authUserService.js").createAuthUserService>["mapDbDocToUser"]} mapDbDocToUser
  * @property {ReturnType<typeof import("../../../services/dashboard/dashboardCollectionService.js").createDashboardCollectionService>["buildDashboardResponse"]} buildDashboardResponse
  * @property {ReturnType<typeof import("../../../repositories/stravaImportRepository.js").createStravaImportRepository>["deleteImportById"]} deleteImportById
+ * @property {ReturnType<typeof import("../../../repositories/stravaImportRepository.js").createStravaImportRepository>["removeImportsOn"]} removeImportsOn
  */
 
 /**
@@ -79,7 +81,8 @@ export const registerWorkoutAndGoalRoutes = (app, deps) => {
     toNullableNumber,
     cleanText,
     goalsBodySchema,
-    deleteImportById
+    deleteImportById,
+    removeImportsOn
   } = deps;
 
   app.post(
@@ -108,6 +111,14 @@ export const registerWorkoutAndGoalRoutes = (app, deps) => {
             "A workout's plan-day link did not match a day of the user's plans."
           );
         }
+
+        // The app's own log of a day replaces a strength activity Strava brought in
+        // first (owner decision, 2026-11-29); a cardio import that day stays.
+        await removeImportsOn({
+          userId: /** @type {AuthUser} */ (req.user).id,
+          date: session.date,
+          sports: [...STRENGTH_SPORTS]
+        });
 
         // Re-read rather than answer from req.user, which was loaded before this
         // write: dashboard.workouts in the response has to include the session.
