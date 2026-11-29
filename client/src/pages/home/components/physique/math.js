@@ -47,11 +47,11 @@ export const mirrorX = (x, centerX) => centerX - (x - centerX);
  * A number, or `fallback` when the value is absent or not numeric. The geometry
  * modules read the model's fields and their own options through it.
  *
- * Guards before it coerces, because `Number(null)` and `Number("")` are both 0
- * and both finite -- so testing afterwards turns a missing measurement into a
- * real one. Testing for all three absent forms first is what makes an omitted
- * key, an explicit null and an empty string give the same answer. Same shape as
- * `toNumberOrNull` in the server's rowValues.js.
+ * Guards before it coerces, because `Number(null)`, `Number("")` and
+ * `Number(" ")` are all 0 and all finite -- so testing afterwards turns a
+ * missing measurement into a real one. Testing for every absent form first is
+ * what makes an omitted key, an explicit null and an empty or blank string give
+ * the same answer. Same shape as `toNumberOrNull` in the server's rowValues.js.
  *
  * A measured zero is still a measurement and is deliberately kept: `sideFat: 0`
  * means no adiposity, not "unspecified". That is why this tests for absence
@@ -60,7 +60,8 @@ export const mirrorX = (x, centerX) => centerX - (x - centerX);
  * @param {number} fallback
  */
 export const toFiniteNumber = (value, fallback) => {
-  if (value === null || value === undefined || value === "") return fallback;
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === "string" && value.trim() === "") return fallback;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
 };

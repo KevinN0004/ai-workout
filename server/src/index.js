@@ -845,6 +845,7 @@ registerApiRoutes(app, {
   stravaService,
   revokeStravaAccess: stravaService.revokeAccess,
   deleteImportById: stravaImports.deleteImportById,
+  removeImportsOn: stravaImports.removeImportsOn,
   gemini,
   generatePlanBodySchema,
   saveGeneratedPlan,

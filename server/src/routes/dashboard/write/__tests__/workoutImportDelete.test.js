@@ -32,6 +32,7 @@ const buildApp = (overrides = {}, user = { id: "u-1" }) => {
         next();
       },
       deleteImportById: vi.fn(async () => true),
+      removeImportsOn: async () => 0,
       findUserWithDashboard: vi.fn(async () => ({ userId: "u-1" })),
       mapDbDocToUser: (/** @type {unknown} */ doc) => doc,
       buildDashboardResponse: vi.fn(async () => ({ dashboard: { workoutSessions: [] } })),

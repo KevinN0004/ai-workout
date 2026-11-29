@@ -4,6 +4,7 @@ import {
   fromBodyWeightLb,
   getLocalDateKey,
   getPreferredMeasurementSystem,
+  preferredUnits,
   getRegionFromLocale,
   splitFullName,
   toCmFromFeetInches,
@@ -21,6 +22,7 @@ import {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -268,6 +270,13 @@ describe("toFeetInchesFromCm", () => {
 });
 
 describe("weight conversion", () => {
+  test("reads a blank string as no weight, not as 0", () => {
+    expect(toKg(" ", "lb")).toBe("");
+    // A number never reaches the blank test, and passes through as before.
+    expect(toKg(76, "kg")).toBe("76");
+    expect(toLb(" ", "kg")).toBe("");
+  });
+
   test("converts pounds to kilograms", () => {
     expect(toKg("168", "lb")).toBe("76");
   });
@@ -373,5 +382,21 @@ describe("toKmOrMi", () => {
     expect(toKmOrMi(5000, "metric")).toBe("5.0 km");
     expect(toKmOrMi(5000, "imperial")).toBe("3.1 mi");
     expect(toKmOrMi("42195", "metric")).toBe("42.2 km");
+  });
+});
+
+describe("preferredUnits", () => {
+  test("is cm and kg in a metric region", () => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-GB"]);
+    vi.spyOn(navigator, "language", "get").mockReturnValue("en-GB");
+
+    expect(preferredUnits()).toEqual({ heightUnit: "cm", weightUnit: "kg" });
+  });
+
+  test("is ft and lb in an imperial one", () => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
+    vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
+
+    expect(preferredUnits()).toEqual({ heightUnit: "ft", weightUnit: "lb" });
   });
 });

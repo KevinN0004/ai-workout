@@ -19,12 +19,15 @@ import { e1rmOf } from "../pages/dashboard/progress";
 //
 // Add a row when you add a numeric helper.
 
-// The three ways an upstream spells "no reading", each one a row.
-/** @type {[string, null | "" | undefined][]} */
+// The four ways an upstream spells "no reading", each one a row.
+/** @type {[string, null | string | undefined][]} */
 const ABSENT = [
   ["null", null],
   ["an empty string", ""],
-  ["undefined", undefined]
+  ["undefined", undefined],
+  // Number(" ") is 0 too, so a blank string is one more spelling of no reading.
+  // Space, tab and newline, so a guard that tests for one space alone fails.
+  ["a blank string", String.fromCharCode(32, 9, 10)]
 ];
 
 const helpers = [
@@ -65,7 +68,7 @@ const helpers = [
 describe.each(helpers)("$name", ({ call, absent }) => {
   // The asymmetry is the bug's signature: `undefined` behaved correctly all
   // along, so an omitted key and an explicit null gave opposite answers for the
-  // same missing data. Asserting the three together is what catches it.
+  // same missing data. Asserting the forms together is what catches it.
   test.each(ABSENT)("treats %s as absent", (_label, value) => {
     expect(call(value)).toBe(absent);
   });
@@ -93,11 +96,12 @@ describe.each(helpers)("$name", ({ call, absent }) => {
 // Deliberately not in the table, checked rather than assumed:
 //
 // - `toKg` / `toLb` in app/units.js open with `if (!value) return ""`, which is
-//   the falsiness test this class warns against. They are safe as used: every
-//   caller passes a form string or an explicit String(...), and "0" is truthy,
-//   so the guard only ever sees genuine absence. They are also string -> string
-//   converters rather than numeric coercion, returning "" for absent and the
-//   original value for non-numeric, so they do not share the contract above.
+//   the falsiness test this class warns against, then return "" for a blank
+//   string. They are safe as used: every caller passes a form string or an
+//   explicit String(...), and "0" is truthy, so the guard only ever sees
+//   genuine absence. They are also string -> string converters rather than
+//   numeric coercion, returning "" for absent and the original value for
+//   non-numeric, so they do not share the contract above.
 //
 // - `fromLoadKg` in app/exerciseSets.js is the same kind of converter, a stored
 //   load in kg to the text the form and Logs show. It guards with
