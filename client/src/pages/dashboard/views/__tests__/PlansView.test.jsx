@@ -437,7 +437,7 @@ describe("PlansView", () => {
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
 
-    test("the listener is gone once it closes, so a later Escape is inert", () => {
+    test("a second Escape after closing is harmless", () => {
       openMonday();
       fireEvent.keyDown(document, { key: "Escape" });
 
@@ -445,26 +445,29 @@ describe("PlansView", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
 
-    test("removes the very listener it added, not a fresh reference", () => {
-      // The shared useCloseOnEscape hook, which ModalPortal calls, adds the
-      // document keydown listener. Nothing in the DOM distinguishes a leaked
-      // copy -- each one closes the same already-closed detail -- so its
-      // teardown is asserted directly: removing a different function reference
-      // is the usual way this breaks, and it fails silently.
+    test("ModalPortal's Escape listener is removed when the details close, by the same reference", () => {
+      // A leaked copy closes the same already-closed detail, so nothing in the
+      // DOM shows it and the teardown is asserted on the spies. The focus trap
+      // also adds a keydown, as a capturing listener, so the bubbling one with
+      // no options is the Escape listener from useCloseOnEscape. Removing a
+      // different function reference is the usual way this breaks, and it
+      // fails silently.
       const added = vi.spyOn(document, "addEventListener");
       const removed = vi.spyOn(document, "removeEventListener");
       /** @param {import("vitest").MockInstance} spy */
-      const keydownFns = (spy) =>
-        spy.mock.calls.filter(([type]) => type === "keydown").map(([, fn]) => fn);
+      const escapeFns = (spy) =>
+        spy.mock.calls
+          .filter(([type, , options]) => type === "keydown" && !options)
+          .map(([, fn]) => fn);
 
       try {
         openMonday();
-        const listener = keydownFns(added).at(-1);
+        const listener = escapeFns(added).at(-1);
         expect(listener).toBeTypeOf("function");
 
         fireEvent.keyDown(document, { key: "Escape" });
 
-        expect(keydownFns(removed)).toContain(listener);
+        expect(escapeFns(removed)).toContain(listener);
       } finally {
         added.mockRestore();
         removed.mockRestore();
