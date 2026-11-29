@@ -3,12 +3,15 @@
  * wger and TheMealDB), and the helpers that validate a request against them.
  */
 import { z } from "zod";
+import { toNumberInput } from "../../services/http/apiSchemaService.js";
 import { validateSchemaInput } from "../../services/http/requestValidationService.js";
 
+// A coordinate is read through toNumberInput, not z.coerce: Number("") is 0, a
+// real place, so an empty one would be fetched for rather than refused.
 export const coordinateQuerySchema = z
   .object({
-    latitude: z.coerce.number().min(-90).max(90),
-    longitude: z.coerce.number().min(-180).max(180)
+    latitude: z.preprocess(toNumberInput, z.number().min(-90).max(90)),
+    longitude: z.preprocess(toNumberInput, z.number().min(-180).max(180))
   })
   .passthrough();
 
