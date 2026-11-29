@@ -293,7 +293,8 @@ export const createExternalDataService = ({
   // a null temperature as 0C, too cold to train outdoors.
   /** @param {unknown} value */
   const toFiniteNumber = (value) => {
-    if (value === null || value === undefined || value === "") return null;
+    if (value === null || value === undefined) return null;
+    if (typeof value === "string" && value.trim() === "") return null;
     const num = Number(value);
     return Number.isFinite(num) ? num : null;
   };

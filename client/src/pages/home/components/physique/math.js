@@ -60,7 +60,8 @@ export const mirrorX = (x, centerX) => centerX - (x - centerX);
  * @param {number} fallback
  */
 export const toFiniteNumber = (value, fallback) => {
-  if (value === null || value === undefined || value === "") return fallback;
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === "string" && value.trim() === "") return fallback;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
 };

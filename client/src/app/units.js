@@ -84,7 +84,7 @@ export const getLocalDateKey = () => {
 };
 
 /**
- * A value as a number, or null when it is absent (null, undefined or "") or
+ * A value as a number, or null when it is absent (null, undefined, or an empty or blank string) or
  * not a number. It guards before it coerces, because `Number(null)` and
  * `Number("")` are both 0: testing afterwards would turn a missing reading into
  * a measured zero, while a measured 0 stays 0. Same shape as toNumberOrNull in
@@ -92,7 +92,8 @@ export const getLocalDateKey = () => {
  * @param {unknown} value
  */
 export const toNumberOrNull = (value) => {
-  if (value === null || value === undefined || value === "") return null;
+  if (value === null || value === undefined) return null;
+  if (typeof value === "string" && value.trim() === "") return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
@@ -202,8 +203,7 @@ export const fromBodyWeightLb = (lb, measurementSystem) => {
  * @returns {string}
  */
 export const toBodyWeightLb = (typed, measurementSystem) => {
-  // toNumberOrNull reads a blank of spaces as 0, as Number(" ") does.
-  const value = typeof typed === "string" && !typed.trim() ? null : toNumberOrNull(typed);
+  const value = toNumberOrNull(typed);
   if (value === null) return "";
   if (measurementSystem === "imperial") return String(value);
   return String(Math.round((value / KG_PER_LB) * 100) / 100);

@@ -157,3 +157,9 @@ sent an empty value. `routes/external/validation.js` now preprocesses both throu
 `0` as well. Found by the 2026-11-28 inspection. The lesson is the one above,
 seen from a new side: **`z.coerce.number()` is a `Number()` call**, so a field
 where absence can arrive must not use it.
+
+**A blank string is absent too (2026-11-29).** `Number(" ")` is `0` as well, and every
+helper in both contracts guarded `""` but not `" "`. None was reachable, because each
+form input is `type="number"`, but the contracts now list `" "` with the other absent
+forms, and the six guards that missed it test for a blank string. Measured before the
+fix: 5 client and 14 server contract tests failed.

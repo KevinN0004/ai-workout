@@ -20,11 +20,13 @@ import { e1rmOf } from "../pages/dashboard/progress";
 // Add a row when you add a numeric helper.
 
 // The three ways an upstream spells "no reading", each one a row.
-/** @type {[string, null | "" | undefined][]} */
+/** @type {[string, null | "" | " " | undefined][]} */
 const ABSENT = [
   ["null", null],
   ["an empty string", ""],
-  ["undefined", undefined]
+  ["undefined", undefined],
+  // Number(" ") is 0 too, so a blank string is one more spelling of no reading.
+  ["a blank string", " "]
 ];
 
 const helpers = [

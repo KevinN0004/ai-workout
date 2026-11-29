@@ -82,11 +82,13 @@ describe("validateEnv accepts a positive integer setting exactly when toPositive
   );
 });
 
-/** @type {Array<[string, null | "" | undefined]>} */
+/** @type {Array<[string, null | "" | " " | undefined]>} */
 const ABSENT = [
   ["null", null],
   ["an empty string", ""],
-  ["undefined", undefined]
+  ["undefined", undefined],
+  // Number(" ") is 0 too, so a blank string is one more spelling of no reading.
+  ["a blank string", " "]
 ];
 
 // `zeroIsValid` is not decoration. `toPositiveInt` and `parseRedisPort`

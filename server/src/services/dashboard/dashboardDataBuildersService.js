@@ -44,14 +44,15 @@ export const collapseWhitespace = (value) =>
 
 /**
  * A finite number within [min, max], or null. Absent input (null, undefined,
- * "") is null rather than the 0 `Number()` would make it.
+ * or an empty or blank string) is null rather than the 0 `Number()` would make it.
  *
  * @param {unknown} value
  * @param {number} min
  * @param {number} max
  */
 export const toNullableNumber = (value, min, max) => {
-  if (value === null || value === undefined || value === "") return null;
+  if (value === null || value === undefined) return null;
+  if (typeof value === "string" && value.trim() === "") return null;
   const num = Number(value);
   if (!Number.isFinite(num)) return null;
   if (num < min || num > max) return null;

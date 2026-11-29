@@ -40,7 +40,8 @@ const disabledTracker = () => ({
  * @param {number} [fallback]
  */
 const toRate = (value, fallback = 0) => {
-  if (value === null || value === undefined || value === "") return fallback;
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === "string" && value.trim() === "") return fallback;
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return fallback;
   if (parsed < 0) return 0;
