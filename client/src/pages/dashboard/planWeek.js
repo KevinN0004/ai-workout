@@ -24,6 +24,21 @@ const savedOnKey = (createdAt) => {
 };
 
 /**
+ * The local date keys, YYYY-MM-DD, of the week holding `today`, Monday first:
+ * the week the plan week and the Plans hub's Logged mark both read.
+ * @param {Date} today
+ */
+export const weekDateKeys = (today) => {
+  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  return weekDays.map((_day, offset) => {
+    const date = new Date(monday);
+    date.setDate(monday.getDate() + offset);
+    return toDateKey(date);
+  });
+};
+
+/**
  * The week holding `today`, Monday first, for `plan`, read through readPlan,
  * and `workouts`, whose dates are YYYY-MM-DD. Each of the seven days has its
  * weekday `key`, `label`, local `date` and a `state`:
@@ -47,13 +62,8 @@ export const buildPlanWeek = ({ plan, workouts, today }) => {
   const savedOn = savedOnKey(plan.createdAt);
   const todayKey = toDateKey(today);
 
-  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  const week = weekDays.map(({ key, label }, offset) => {
-    const date = new Date(monday);
-    date.setDate(monday.getDate() + offset);
-    return { key, label, date: toDateKey(date) };
-  });
+  const dates = weekDateKeys(today);
+  const week = weekDays.map(({ key, label }, offset) => ({ key, label, date: dates[offset] }));
   const weekDates = new Set(week.map((day) => day.date));
 
   // What this week's workouts complete: a linked one, its plan day's weekday;
