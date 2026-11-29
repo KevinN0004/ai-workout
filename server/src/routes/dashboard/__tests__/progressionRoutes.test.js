@@ -37,6 +37,7 @@ const buildApp = (overrides = {}) => {
         /** @type {unknown} */ ((/** @type {unknown} */ doc) => doc)
       ),
     listWeekDecisions: async () => ({}),
+    listProgressionHistory: async () => [],
     saveDecision: vi.fn(),
     removeDecision: vi.fn(),
     ...overrides
@@ -84,4 +85,34 @@ describe("the progression routes without a database", () => {
       vi.useRealTimers();
     }
   });
+});
+
+// The route reads its sessions from listProgressionHistory, not from the
+// dashboard's capped list.
+test("the week is built from listProgressionHistory's sessions", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-11T12:00:00Z") });
+  try {
+    const listProgressionHistory = vi.fn(async () => []);
+    const readCapped = vi.fn(() => []);
+    const doc = {
+      dashboard: {
+        plans: [],
+        get workoutSessions() {
+          return readCapped();
+        }
+      },
+      profile: { notes: "" }
+    };
+    const app = buildApp({
+      findUserWithDashboard: async () => /** @type {any} */ (doc),
+      listProgressionHistory
+    });
+
+    await request(app).get("/api/dashboard/progression?today=2026-11-11");
+
+    expect(listProgressionHistory).toHaveBeenCalledWith({ userId: "u-1", since: "2026-10-12" });
+    expect(readCapped).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
 });

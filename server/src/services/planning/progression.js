@@ -21,7 +21,9 @@ import { buildInjuryText, detectInjuryAreas } from "./injuryRules.js";
  */
 
 /**
- * A session as mapWorkoutSession returns it, with each exercise's sets.
+ * A session as mapWorkoutSession returns it, with each exercise's sets, or the
+ * lean entry listProgressionHistory gives for one before the window: its date
+ * and createdAt with no sets.
  * @typedef {object} LoggedSession
  * @property {string} date
  * @property {string} createdAt
@@ -148,6 +150,13 @@ export const weekStartOf = (dateKey) => {
   const weekday = new Date(`${dateKey}T00:00:00Z`).getUTCDay();
   return addDays(dateKey, -((weekday + 6) % 7));
 };
+
+/**
+ * The first date whose sets the week's loads read: WINDOW_DAYS before the week
+ * of `today`. Sessions before it count only as trained weeks.
+ * @param {string} today a date key
+ */
+export const recentWindowStart = (today) => addDays(weekStartOf(today), -WINDOW_DAYS);
 
 /**
  * The client's date when it is a real date key within one day of `now`'s UTC
@@ -383,7 +392,7 @@ export const buildProgression = ({
   // week before with none is always the spec's missed week.
   const weekBefore = addDays(weekStart, -7);
   const missedLastWeek = !workouts.some((workout) => workout.date >= weekBefore);
-  const windowStart = addDays(weekStart, -WINDOW_DAYS);
+  const windowStart = recentWindowStart(today);
   const recent = workouts.filter((workout) => workout.date >= windowStart).map(loadedByLift);
 
   const lifts = liftsOf(plan.payload).map(({ name, key, sets: prescribed, top }) => {
