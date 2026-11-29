@@ -176,9 +176,12 @@ same test counts and coverage, except where a PR says what it changed and why.
   2026-11-28; see "noImplicitAny in the tests" below.
 - **What `noImplicitAny: false` left open, and what held it.** A `let` with no initializer
   and a named helper's parameter were `any`, so each `let` in a test names its type and each
-  helper types its parameters, both held by repo-invariant tests (decided 2026-11-23). Those
-  tests stay. A field read through a JavaScript function's inferred return type was not
-  checked, so a misspelled one read as `any`.
+  helper types its parameters, both held by repo-invariant tests (decided 2026-11-23). A field
+  read through a JavaScript function's inferred return type was not checked, so a misspelled
+  one read as `any`. With the option on, the compiler types each such `let` from what is
+  assigned to it and reports one it cannot, so the `let` test was retired (#464). The helper
+  test stays: a parameter defaulted to `{}` is typed `{}`, which takes almost any argument,
+  so only its `@param` checks what a caller passes.
 - **Source passes both programs.** The test program checks each source file a test imports,
   so 21 server declarations gained a type there while its options were relaxed.
 - **`@types/supertest`** is a server dev dependency, so each `supertest` call and the answer
