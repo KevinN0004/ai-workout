@@ -4,10 +4,10 @@ Accepted. First recorded in `CLAUDE.md` on 2026-09-05 (`296e4af`); moved here on
 
 ## Decision
 
-Upstreams spell "no reading" as an omitted key, an explicit `null`, `""` or a blank string, and
-`Number(null)`, `Number("")` and `Number(" ")` are all `0`. So every numeric helper tests for absent input
-before it calls `Number()`, never after, and never with `!value`, which swallows a measured
-zero. `server/src/__tests__/numericCoercion.contract.test.js` and its client counterpart
+Upstreams spell "no reading" as an omitted key, an explicit `null`, `""` or a blank
+string, and `Number(null)`, `Number("")` and `Number(" ")` are all `0`. So every numeric
+helper tests for absent input before it calls `Number()`, never after, and never with
+`!value`, which swallows a measured zero. `server/src/__tests__/numericCoercion.contract.test.js` and its client counterpart
 hold every helper to that, one row per helper.
 
 ## Background
@@ -32,11 +32,11 @@ This is not hypothetical. Three shipped bugs came from it, all in health advice:
   the raw value rather than from the guarded number
 
 The whole external-data path has since been swept for it. `toFiniteNumber`,
-`weatherCodeToText`, `toNumberOrNull`, and `pm25NowCast`, which reads an
-absent hour as a missing hour, all guard; `isSevereWeatherCode` is safe because `0` is not
-a severe code; `pm25ToUsAqi` and `aqiBand` still guard only `""`, and are safe because
-their only callers pass the NowCast number or `null`; the wger and mealdb routes only use `cleanText`, which tests
-`typeof value === "string"`.
+`weatherCodeToText`, `toNumberOrNull`, and `pm25NowCast`, which reads an absent hour as a
+missing hour, all guard; `isSevereWeatherCode` is safe because `0` is not a severe code;
+`pm25ToUsAqi` and `aqiBand` still guard only `""`, and are safe because of what they are
+given: `pm25ToUsAqi` the NowCast or `null`, and `aqiBand` its result or `null`; the wger
+and mealdb routes only use `cleanText`, which tests `typeof value === "string"`.
 
 `undefined` already behaved correctly, so an omitted key and an explicit `null` gave
 opposite answers for the same missing data — which is what made it hard to see.
@@ -51,9 +51,10 @@ range. `toRate` was the one that mattered: `0` is a valid sample rate, so nothin
 going to catch it if the default ever changed.
 
 **The invariant is now asserted, not just described in `CLAUDE.md`.**
-`server/src/__tests__/numericCoercion.contract.test.js` and its client counterpart enumerate every
-numeric helper and pin three things: that `null`, `""`, a blank string and `undefined` all agree, that a
-non-numeric string is absent, and that a measured `0` survives. **Add a row when you add a
+`server/src/__tests__/numericCoercion.contract.test.js` and its client counterpart
+enumerate every numeric helper and pin three things: that `null`, `""`, a blank string and
+`undefined` all agree, that a non-numeric string is absent, and that a measured `0`
+survives. **Add a row when you add a
 helper** — that is the whole mechanism, and it is why `toNumberOrNull`, the shape `CLAUDE.md`
 tells you to copy, is now tested directly rather than only incidentally through
 the dashboard integration suites.
@@ -160,9 +161,10 @@ seen from a new side: **`z.coerce.number()` is a `Number()` call**, so a field
 where absence can arrive must not use it.
 
 **A blank string is absent too (2026-11-29).** `Number(" ")` is `0` as well, and every
-helper in both contracts guarded `""` but not `" "`. None was reachable, because each
-form input is `type="number"`, but the contracts now list `" "` with the other absent
-forms, and the six guards that missed it test for a blank string, as do `weatherCodeToText`
-and `toDayFlag`, which read the raw upstream value beside fields that go through
-`toFiniteNumber`. Measured before the
-fix: 5 client and 14 server contract tests failed.
+helper in both contracts guarded `""` but not `" "`. None was reachable, because each form
+input is `type="number"`, but the contracts now list a blank string with the other absent
+forms. The six guards that missed it test for one, as do `weatherCodeToText` and
+`toDayFlag`, which read the raw upstream value beside fields that go through
+`toFiniteNumber`, and `toKg` and `toLb`. `toPositiveInt` and `parseRedisPort`, which a
+blank already reached as their fallback, share the same guard. Measured before the fix: 5
+client and 14 server contract tests, and 4 weather-route tests, failed.

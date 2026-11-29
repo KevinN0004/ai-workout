@@ -136,8 +136,8 @@ export const toFeetInchesFromCm = (cmValue) => {
 /**
  * A weight in `fromUnit` to kilograms as a string: from "lb" it converts and
  * rounds to a whole kilogram, and any other unit passes the number through. A
- * falsy value (the number 0 included) gives "", and a non-numeric one comes back
- * unchanged.
+ * falsy value (the number 0 included) or a blank string gives "", and a
+ * non-numeric one comes back unchanged.
  * @param {string | number | null | undefined} value
  * @param {string} fromUnit
  * @returns {string}

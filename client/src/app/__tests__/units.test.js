@@ -270,6 +270,8 @@ describe("toFeetInchesFromCm", () => {
 describe("weight conversion", () => {
   test("reads a blank string as no weight, not as 0", () => {
     expect(toKg(" ", "lb")).toBe("");
+    // A number never reaches the blank test, and passes through as before.
+    expect(toKg(76, "kg")).toBe("76");
     expect(toLb(" ", "kg")).toBe("");
   });
 

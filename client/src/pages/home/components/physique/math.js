@@ -51,8 +51,7 @@ export const mirrorX = (x, centerX) => centerX - (x - centerX);
  * `Number(" ")` are all 0 and all finite -- so testing afterwards turns a
  * missing measurement into a real one. Testing for every absent form first is
  * what makes an omitted key, an explicit null and an empty or blank string give
- * the same answer. Same shape as
- * `toNumberOrNull` in the server's rowValues.js.
+ * the same answer. Same shape as `toNumberOrNull` in the server's rowValues.js.
  *
  * A measured zero is still a measurement and is deliberately kept: `sideFat: 0`
  * means no adiposity, not "unspecified". That is why this tests for absence

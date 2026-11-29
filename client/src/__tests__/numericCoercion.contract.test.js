@@ -99,9 +99,9 @@ describe.each(helpers)("$name", ({ call, absent }) => {
 //   the falsiness test this class warns against, then return "" for a blank
 //   string. They are safe as used: every caller passes a form string or an
 //   explicit String(...), and "0" is truthy, so the guard only ever sees
-//   genuine absence. They are also string -> string
-//   converters rather than numeric coercion, returning "" for absent and the
-//   original value for non-numeric, so they do not share the contract above.
+//   genuine absence. They are also string -> string converters rather than
+//   numeric coercion, returning "" for absent and the original value for
+//   non-numeric, so they do not share the contract above.
 //
 // - `fromLoadKg` in app/exerciseSets.js is the same kind of converter, a stored
 //   load in kg to the text the form and Logs show. It guards with
