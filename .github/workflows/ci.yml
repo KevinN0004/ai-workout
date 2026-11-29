@@ -59,8 +59,8 @@ jobs:
       - name: Generate Prisma Client
         run: npm -w server run prisma:generate
 
-      # Checks each workspace's `// @ts-check` files; every other file reports
-      # nothing until roadmap milestone M4 turns checkJs on (decision record 0017).
+      # Checks every file in each workspace, tests included: checkJs is on and
+      # no file needs a pragma (decision record 0017).
       - name: Typecheck
         run: npm run typecheck
 
@@ -306,8 +306,8 @@ jobs:
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/ai_workout_test
       # Only DATABASE_URL is actually required by the env preflight. GEMINI_API_KEY
-      # is deliberately absent: plan generation is out of scope for the smoke
-      # suite because it needs a live Gemini key.
+      # is deliberately absent: plans are built by rules, and playwright.config.js
+      # sets the key empty, so the suites' coach notes are always the rule-written ones.
       CLIENT_ORIGIN: http://localhost:4173
 
     steps:

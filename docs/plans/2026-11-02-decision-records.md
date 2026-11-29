@@ -13,7 +13,8 @@ measurements are not repeated here.
 **Tech Stack:** Markdown, Prettier 3.9, Vitest 5 (the root `scripts/` project), Node 24,
 GitHub Actions, gh CLI.
 
-**Status: a plan.** Every line number below is in `CLAUDE.md` at `653bc77`.
+**Status: done 2026-11-02** (#299 to #302, all live; main `11fd8d0`). Every line number
+below is in `CLAUDE.md` at `653bc77`.
 
 ---
 

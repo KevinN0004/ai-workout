@@ -1,6 +1,7 @@
 # Planned versus done (roadmap Phase 6), design
 
-Status: **decided 2026-11-02**, nothing applied. The plan is
+Status: **decided 2026-11-02**; **applied 2026-11-02** in #321 to #323, with the client
+floors raised in #324, all live. The plan is
 `docs/plans/2026-11-02-planned-versus-done.md`.
 
 The roadmap's P6 asks that the summary show the current plan's planned, completed and missed

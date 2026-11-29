@@ -13,7 +13,8 @@ measurements and the decisions are not repeated here.
 **Tech Stack:** Postgres 18, Prisma 7.10, Express 5, React 19 with Vite 8, Vitest 5 with v8
 coverage, supertest, Testing Library, Node 24, GitHub Actions, gh CLI.
 
-**Status: a plan.** Every file and line below was read on `00a8f08`.
+**Status: done 2026-11-02** (#320 to #324, all live; main `7acfa8e`). Every file and line
+below was read on `00a8f08`.
 
 ---
 

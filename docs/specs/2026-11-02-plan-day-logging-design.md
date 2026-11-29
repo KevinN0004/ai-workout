@@ -1,6 +1,7 @@
 # Logging a workout against a plan day (roadmap Phase 5), design
 
-Status: **decided 2026-11-02**, nothing applied. The plan is
+Status: **decided 2026-11-02**; **applied 2026-11-02** in #315 to #317, with the floors
+raised in #318 and #319, all live. The plan is
 `docs/plans/2026-11-02-plan-day-logging.md`.
 
 The September roadmap (`docs/specs/2026-09-18-development-roadmap-design.md`, Phase 5)

@@ -1,6 +1,6 @@
 # Production data growth (roadmap Phase 3), design
 
-Status: **decided 2026-11-02**, measured, nothing applied. The plan is
+Status: **decided 2026-11-02**, measured; **applied 2026-11-02** in #296 to #298, all live. The plan is
 `docs/plans/2026-11-02-production-data-growth.md`.
 
 The September roadmap (`docs/specs/2026-09-18-development-roadmap-design.md`, Phase 3) left

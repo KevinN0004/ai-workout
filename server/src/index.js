@@ -666,8 +666,9 @@ const anonGenerateLimiter = rateLimit({
 });
 
 // The constant key makes this one budget shared by every caller. Every request
-// that reaches it counts, failures included, because a reply cut off at the
-// token cap is a 502 that has already been paid for. Standard headers are off
+// that reaches it counts, failures included, because a Gemini call whose notes
+// are cut off or refused has still been paid for, though the plan then carries
+// the rule-written notes. Standard headers are off
 // so a caller is not told how much of the shared budget is left.
 const generateDailyLimiter = rateLimit({
   windowMs: 24 * 60 * 60 * 1000,

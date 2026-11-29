@@ -80,8 +80,9 @@ Before responding, check if the prompt matches any of these patterns and invoke 
 - `server/src` — Express 5 API, services, routes. Only the app bootstrap
   (`index.js`, `corsPolicy.js`, `shutdown.js`, `staticClient.js`) stays at this level
 - `server/src/services/<domain>` — `auth/`, `dashboard/`, `external/`, `http/`
-  (request validation, API schemas, error responses), `planning/` (the rule-based plan
-  generator) and `platform/` (metrics, error tracking, health, env validation)
+  (request validation, API schemas, error responses), `integrations/` (Strava),
+  `planning/` (the rule-based plan generator, progression and swaps) and `platform/`
+  (metrics, error tracking, health, env validation)
 - `server/src/db` — the Postgres pool, the Prisma client and the migration runner
 - `server/src/repositories` — **all Prisma data access lives here.** Routes and services
   call these; nothing else should touch `prisma.*` directly
@@ -124,7 +125,8 @@ AI Workout is a full-stack fitness planning app using **npm workspaces** (`clien
 
 All Postgres access goes through `server/src/repositories/`. There is one module per
 concern — workout sessions, meal logs, progress metrics, saved exercises, generated
-plans, the user row, and the paginated dashboard collections — plus two shared helpers:
+plans, progression decisions, the Strava connection and its imports, the user row, and the
+paginated dashboard collections — plus two shared helpers:
 
 - `userLookup.js` — `userIdWhere` / `getUserPk`. **Load-bearing.** Callers hold either
   the UUID primary key or the legacy string id depending on when the account and session
@@ -245,8 +247,9 @@ sides is asserted without a browser or a database: `app/__tests__/constants.test
 `__tests__/serverBounds.contract.test.jsx`. Keep such imports to test files.
 
 **Otherwise the E2E suite is the only thing that runs both halves together**, and it is
-deliberately tiny: sign up, log a workout, reload, confirm it survived, and generate a plan
-and log a day of it. Five things to know
+kept small: one journey per feature that crosses the wire (sign-up and a logged workout,
+a plan and its day, the in-gym session, offline replay, Strava import) and the axe scans.
+Five things to know
 before touching it ([0005](docs/adr/0005-testing-across-the-wire.md) has the history):
 
 - **It runs against the built bundle** via `vite preview` on 4173, so

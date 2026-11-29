@@ -1,6 +1,6 @@
 # AI Workout
 
-AI Workout is a full-stack fitness planning app. The client guides a user through profile setup, body visualization, workout plan generation, and dashboard views. The server provides authentication, dashboard persistence, AI workout generation, and cached integrations with fitness, meal, weather, and air-quality APIs.
+AI Workout is a full-stack fitness planning app. The client guides a user through profile setup, body visualization, workout plan generation, and dashboard views. The server provides authentication, dashboard persistence, rule-based workout plans with optional Gemini-written coach notes, Strava import, and cached integrations with fitness, meal, weather, and air-quality APIs.
 
 ## Tech Stack
 
@@ -8,7 +8,7 @@ AI Workout is a full-stack fitness planning app. The client guides a user throug
 - Express 5 for the API server
 - Postgres with Prisma Client for user and dashboard data
 - Sessions in Redis when it is configured and connects at startup, in memory otherwise
-- Google Gemini for weekly workout plan generation
+- A rule-based plan generator with a curated exercise library; Google Gemini, optionally, for the plans' coach notes
 - Vitest for client and server tests
 
 ## Repository Layout
@@ -39,9 +39,10 @@ AI Workout is a full-stack fitness planning app. The client guides a user throug
 |       |-- db/               # Postgres pool, Prisma client, migration runner
 |       |-- middleware/       # request context, error handler
 |       |-- repositories/     # all Prisma data access
-|       |-- routes/           # auth, dashboard, external APIs, generate, system
-|       `-- services/         # auth, dashboard, external, http, platform
-|-- e2e/                      # Playwright suites: smoke, a11y, deployable
+|       |-- routes/           # auth, dashboard, external APIs, generate, integrations, system
+|       `-- services/         # auth, dashboard, external, http, integrations, planning, platform
+|-- e2e/                      # Playwright suites: smoke, a11y, deployable, plan, session,
+|                             #   offline, strava (against a fake Strava)
 |-- scripts/                  # repo tooling and Claude Code hook targets
 |-- security/                 # audit-ci allowlist and advisory reviews
 |-- docs/                     # deploy runbook, decision records, plans, specs
@@ -75,7 +76,7 @@ npm, nvm, Docker, Prettier and GitHub look for them.
 - npm
 - Postgres running locally, or use the workspace-owned local Postgres helper
 - Optional: Redis for persistent sessions across server restarts
-- Optional: a Gemini API key for AI plan generation
+- Optional: a Gemini API key for the plans' coach notes (without one, the rules write them)
 
 ## Getting Started
 
@@ -149,6 +150,7 @@ npm run lint:fix       # ESLint with fixes applied
 npm run format         # Prettier --write
 npm run format:check   # Prettier check -- what CI runs
 npm run knip           # Unused files, exports and dependencies
+npm run typecheck      # tsc over each workspace's source and tests, through JSDoc
 ```
 
 Workspace scripts are listed in the [client](client/README.md) and
@@ -260,6 +262,7 @@ The server exposes:
 - Dashboard: `GET /api/dashboard`, `GET /api/dashboard/workout-sessions`, `GET /api/dashboard/meal-logs`, `GET /api/dashboard/progress-metrics`, `GET /api/dashboard/progression?today=` (the week's load for each lift of the newest plan)
 - Dashboard writes: workout sessions, workout aliases, calories, goals, meal logs, progress metrics, and saved exercises under `/api/dashboard`; answers to the week's progression with `PUT` and `DELETE` on `/api/dashboard/progression/:weekStart/lifts/:liftKey` and `/api/dashboard/progression/:weekStart/week`. Workout, meal and calorie writes take an optional client `id`, and a repeat with the same `id` updates that entry instead of adding one
 - Plan swaps: `GET /api/dashboard/plans/:planId/swaps?exercise=&area=` (an exercise's alternatives under the plan's rules), `POST` on the same path to swap it, and `POST /api/dashboard/plans/:planId/swaps/undo`
+- Strava, live only with the `STRAVA_*` settings: `GET` and `DELETE /api/integrations/strava`, `POST /api/integrations/strava/connect`, `GET /api/integrations/strava/callback`, `POST /api/integrations/strava/sync`, `DELETE /api/dashboard/workouts/:id` (an import, which stays deleted), and Strava's webhook at `GET`/`POST /webhooks/strava`, outside `/api`
 - Generation: `POST /api/generate`
 - External data: weather, air quality, wger exercise data, and MealDB meal search under `/api`
 
@@ -288,7 +291,8 @@ both workspaces enforce coverage floors:
 
 ```bash
 npm run test:coverage
-npm run lint && npm run format:check && npm run knip
+npm run test:scripts
+npm run lint && npm run format:check && npm run knip && npm run typecheck
 ```
 
 The E2E and accessibility suites run the client and server together against the built
