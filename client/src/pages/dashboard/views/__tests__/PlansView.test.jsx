@@ -426,32 +426,33 @@ describe("PlansView", () => {
       openMonday();
       expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-      fireEvent.keyDown(window, { key: "Escape" });
+      fireEvent.keyDown(document, { key: "Escape" });
 
       expect(screen.queryByRole("dialog")).toBeNull();
     });
 
     test("another key does not", () => {
       openMonday();
-      fireEvent.keyDown(window, { key: "Enter" });
+      fireEvent.keyDown(document, { key: "Enter" });
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
 
     test("the listener is gone once it closes, so a later Escape is inert", () => {
       openMonday();
-      fireEvent.keyDown(window, { key: "Escape" });
+      fireEvent.keyDown(document, { key: "Escape" });
 
-      expect(() => fireEvent.keyDown(window, { key: "Escape" })).not.toThrow();
+      expect(() => fireEvent.keyDown(document, { key: "Escape" })).not.toThrow();
       expect(screen.queryByRole("dialog")).toBeNull();
     });
 
     test("removes the very listener it added, not a fresh reference", () => {
-      // Nothing in the DOM distinguishes a leaked keydown listener here --
-      // every copy closes the same already-closed detail -- so the teardown is
-      // asserted directly. Removing a different function reference is the
-      // usual way this breaks, and it fails silently.
-      const added = vi.spyOn(window, "addEventListener");
-      const removed = vi.spyOn(window, "removeEventListener");
+      // The shared useCloseOnEscape hook, which ModalPortal calls, adds the
+      // document keydown listener. Nothing in the DOM distinguishes a leaked
+      // copy -- each one closes the same already-closed detail -- so its
+      // teardown is asserted directly: removing a different function reference
+      // is the usual way this breaks, and it fails silently.
+      const added = vi.spyOn(document, "addEventListener");
+      const removed = vi.spyOn(document, "removeEventListener");
       /** @param {import("vitest").MockInstance} spy */
       const keydownFns = (spy) =>
         spy.mock.calls.filter(([type]) => type === "keydown").map(([, fn]) => fn);
@@ -461,7 +462,7 @@ describe("PlansView", () => {
         const listener = keydownFns(added).at(-1);
         expect(listener).toBeTypeOf("function");
 
-        fireEvent.keyDown(window, { key: "Escape" });
+        fireEvent.keyDown(document, { key: "Escape" });
 
         expect(keydownFns(removed)).toContain(listener);
       } finally {
@@ -954,7 +955,7 @@ describe("swapping an exercise", () => {
     fireEvent.click(screen.getByRole("button", { name: "Swap Back Squats" }));
     await screen.findByRole("button", { name: /^Goblet squat/ });
 
-    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
 
     fireEvent.click(
