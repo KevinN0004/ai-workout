@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createAppEventHandlers } from "../events.js";
 import { buildScopedCacheKey } from "../cache.js";
 import { addToOutbox, readOutbox } from "../outbox.js";
-import { readActiveSession, writeActiveSession } from "../activeSession.js";
+import { clearActiveSession, readActiveSession, writeActiveSession } from "../activeSession.js";
 import { addExercise, blankSession, logSet, sessionFromPlanDay } from "../workoutSession.js";
 import { newCard } from "../exerciseSets";
 import {
@@ -1302,7 +1302,7 @@ describe("finishing an in-gym session", () => {
     window.localStorage.clear();
   });
 
-  test("queues the session's body under its own key, clears it and opens the Logs", async () => {
+  test("queues the session's body under its own key and opens the Logs", async () => {
     const session = finished();
     writeActiveSession(user, session);
     const { deps, handlers } = buildDeps({ user, go: vi.fn() });
@@ -1327,8 +1327,47 @@ describe("finishing an in-gym session", () => {
     });
     // A session finished while signed in is kept for a replay.
     expect(/** @type {NonNullable<typeof outbox>} */ (outbox).clientId).toBe(session.clientId);
-    expect(readActiveSession(user)).toBeNull();
     expect(deps.go).toHaveBeenCalledWith("/dashboard/workouts");
+  });
+
+  // Until then the device copy is the only one: the save waits out the undo
+  // window, so a closed app would otherwise lose every set.
+  test("keeps the session on the device until its workout is secured", () => {
+    const session = finished();
+    writeActiveSession(user, session);
+    const { deps, handlers } = buildDeps({ user, go: vi.fn() });
+
+    handlers.finishSession(session);
+
+    expect(readActiveSession(user)).toEqual(session);
+    const { onSecured } = deps.queueOptimisticLogCommit.mock.calls[0][0];
+    /** @type {() => void} */ (onSecured)();
+    expect(readActiveSession(user)).toBeNull();
+  });
+
+  test("a session gone from the device since is not an error once secured", () => {
+    const session = finished();
+    writeActiveSession(user, session);
+    const { deps, handlers } = buildDeps({ user, go: vi.fn() });
+    handlers.finishSession(session);
+    clearActiveSession(user);
+
+    /** @type {() => void} */ (deps.queueOptimisticLogCommit.mock.calls[0][0].onSecured)();
+
+    expect(readActiveSession(user)).toBeNull();
+  });
+
+  test("a session started since is left alone once the finished one is secured", () => {
+    const session = finished();
+    writeActiveSession(user, session);
+    const { deps, handlers } = buildDeps({ user, go: vi.fn() });
+    handlers.finishSession(session);
+    const next = { ...finished(), clientId: "next-session" };
+    writeActiveSession(user, next);
+
+    /** @type {() => void} */ (deps.queueOptimisticLogCommit.mock.calls[0][0].onSecured)();
+
+    expect(readActiveSession(user)).toEqual(next);
   });
 
   // A metric region, so the form's typed "100" is 100 kg, as the session's is.

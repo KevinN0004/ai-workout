@@ -6,7 +6,7 @@ import DashboardWorkoutModal from "../pages/dashboard/components/DashboardWorkou
 import MealLogPanel from "../pages/dashboard/meal/MealLogPanel";
 import HomePersonalStage from "../pages/home/components/HomePersonalStage";
 import PreviewPersonalChapter from "../pages/home/preview/components/PreviewPersonalChapter";
-import { toCmFromFeetInches, toFeetInchesFromCm, toKg, toLb } from "../app/units";
+import { toBodyWeightLb, toCmFromFeetInches, toFeetInchesFromCm, toKg, toLb } from "../app/units";
 import { fieldsForTab } from "../pages/dashboard/settings/settingsFields";
 import {
   __testables as apiSchema,
@@ -381,6 +381,29 @@ describe("client input bounds match the server's", () => {
 
     expect(setFields.loadKg.safeParse(toLoadKg(input.min, "imperial")).success).toBe(true);
     expect(setFields.loadKg.safeParse(toLoadKg(input.max, "imperial")).success).toBe(true);
+  });
+
+  // Body weight is typed in kg in a metric region and sent in pounds
+  // (requestBodies.js, goalsBody and progressMetricBody). Each kg bound,
+  // converted as the save converts it, is inside the server's pound range, and
+  // one kg past it is not, so the ranges agree to the input's own step.
+  test.each([
+    ["Goal: target weight in kg", "Target weight (kg)", goalsBodySchema.shape.targetWeight],
+    ["Goal: logged weight in kg", "Weight kg", progressMetricBodySchema.shape.weightLb]
+  ])("%s converts into the server's range", (_label, label, field) => {
+    const languages = vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-GB"]);
+    const language = vi.spyOn(navigator, "language", "get").mockReturnValue("en-GB");
+    renderCaloriesView();
+    const input = /** @type {HTMLInputElement} */ (screen.getByLabelText(label));
+    languages.mockRestore();
+    language.mockRestore();
+    /** @param {number} kg */
+    const sent = (kg) => toBodyWeightLb(String(kg), "metric");
+
+    expect(accepts(field, sent(Number(input.min)))).toBe(true);
+    expect(accepts(field, sent(Number(input.max)))).toBe(true);
+    expect(accepts(field, sent(Number(input.min) - 1))).toBe(false);
+    expect(accepts(field, sent(Number(input.max) + 1))).toBe(false);
   });
 
   test("Goal: the weekly workouts offered are every count the server accepts", () => {

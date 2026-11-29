@@ -10,7 +10,8 @@ The server is an Express API for AI Workout. It handles authentication, sessions
 - CSRF protection for unsafe API methods
 - Dashboard reads and writes for workouts, calories, goals, meals, progress metrics, plans, and saved exercises
 - Postgres persistence through Prisma Client
-- AI workout plan generation through Google Gemini
+- Rule-based workout plan generation (`services/planning/`), with Google Gemini, optionally, writing the coach notes
+- Adaptive progression, exercise swaps, and Strava import (`services/integrations/`), live only with the `STRAVA_*` settings
 - Cached integrations for weather, air quality, exercise metadata, and meal search
 - Health, readiness, metrics, logging, and optional Sentry error tracking
 - Graceful shutdown on `SIGTERM`/`SIGINT`: stops accepting connections, drains, then
@@ -52,7 +53,10 @@ these; nothing else touches `prisma.*` directly.
 | `mealLogRepository.js`             | Meal log writes, day calorie totals, derived calorie entries |
 | `progressMetricRepository.js`      | Progress metric writes                                       |
 | `savedExerciseRepository.js`       | Saved exercise add/remove, with dedup                        |
-| `generatedPlanRepository.js`       | Generated plan inserts                                       |
+| `generatedPlanRepository.js`       | Generated plan inserts, pruning past 200, swap rewrites      |
+| `progressionDecisionRepository.js` | The answers to a week's progression, one row per lift        |
+| `stravaConnectionRepository.js`    | A user's Strava connection, sync marks, the refresh lock     |
+| `stravaImportRepository.js`        | Workouts imported from Strava, and the ones deleted here     |
 | `dashboardCollectionRepository.js` | Paginated reads for all three collections                    |
 | `userLookup.js`                    | UUID-or-legacy id resolution, for users — load-bearing       |
 | `rowValues.js`                     | Shared date, Decimal and JSON conversions                    |
@@ -207,6 +211,19 @@ Dashboard:
 - `POST /api/dashboard/progress-metrics`
 - `POST /api/dashboard/saved-exercises`
 - `DELETE /api/dashboard/saved-exercises/:id`
+- `DELETE /api/dashboard/workouts/:id` (a Strava import, which stays deleted)
+- `GET /api/dashboard/progression?today=` (the week's load for each lift of the newest plan)
+- `PUT` and `DELETE /api/dashboard/progression/:weekStart/lifts/:liftKey` and
+  `/api/dashboard/progression/:weekStart/week` (answers to the week's progression)
+- `GET /api/dashboard/plans/:planId/swaps?exercise=&area=`, `POST` on the same path, and
+  `POST /api/dashboard/plans/:planId/swaps/undo` (exercise swaps)
+
+Strava, live only with the `STRAVA_*` settings:
+
+- `GET /api/integrations/strava` (the connection's state), `DELETE` on the same path to disconnect
+- `POST /api/integrations/strava/connect`, `GET /api/integrations/strava/callback`
+- `POST /api/integrations/strava/sync`
+- `GET` and `POST /webhooks/strava` (Strava's webhook, outside `/api` and its CSRF check)
 
 Generation and external data:
 
@@ -227,21 +244,29 @@ their plan persisted; an anonymous one gets the plan and nothing is written. A c
 whose session cookie cannot be read because the session store is down gets a 503, not the
 anonymous quota.
 
-`buildGenerationEquipmentContext` (exported from `routes/generateRoutes.js`) decides what
-the model is told the user can train with, and two of its branches are easy to break:
+**The plan is built by rules, not by the model**
+(`docs/specs/2026-11-03-rule-based-plans-design.md`). `generatePlan`
+(`services/planning/generatePlan.js`) turns the planner's answers, the health check and the
+profile's age into a week of training, choosing from the curated library in
+`services/planning/exerciseLibrary.js`. The health answers and the age shape that one plan
+and are never saved. Gemini, when `GEMINI_API_KEY` is set, writes only the coach notes
+(`NOTES_INSTRUCTION`, `services/dashboard/planPromptService.js`). The rule-written notes in
+`services/planning/fallbackNotes.js` stand in when it cannot, and the safety lines follow
+either.
 
-- **"Full gym access" is a shorthand, not a room.** It expands to every commercial
-  capability rather than being passed through as one label.
-- **Anything whose environment is not `"commercial"` falls to the home map.** A typo in
-  the environment silently changes which equipment vocabulary is used.
+`capabilitiesFor` (`services/planning/exerciseLibrary.js`) decides what equipment the
+generator may use, and two of its branches are easy to break:
 
-The prompt asks for weekday headings and a `"Coach Notes:"` section by name because
-`services/dashboard/planPayloadService.js` parses exactly those when a plan is saved, and
-`client/src/app/plans.js` parses an older plan's text by the same rules, which
-`client/src/app/__tests__/planPayload.contract.test.js` holds equal. **Nothing checks the
-prompt against them:** the parser's tests run on answers captured from this prompt, so
-changing its wording means capturing new answers and running them through those tests
-(`docs/specs/2026-11-02-structured-plans-design.md`, "What forces a re-check").
+- **"Full gym access" is a shorthand, not a room.** It supplies every capability rather
+  than being read as one label.
+- **Anything whose environment is not `"commercial"` reads the home labels.** A typo in
+  the environment silently changes which labels supply equipment.
+
+The generator writes weekday headings and the route appends a `"Coach Notes:"` section
+because `services/dashboard/planPayloadService.js` parses exactly those when a plan is
+saved. `client/src/app/plans.js` parses an older plan's text by the same rules, and
+`client/src/app/__tests__/planPayload.contract.test.js` holds the two equal. The saved
+payload then carries the generator's prescriptions for each day (`withPrescriptions`).
 
 ## Sessions
 

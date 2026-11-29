@@ -1046,3 +1046,78 @@ describe("keeping an entry for later", () => {
     expect(result.current.optimisticLogEntries).toEqual([]);
   });
 });
+
+// An entry the page has to keep until it is safe, as an in-gym session is kept
+// on the device until its workout is: `onSecured` says when that is.
+describe("onSecured", () => {
+  const ada = { email: "ada@example.com" };
+  const outbox = {
+    clientId: "k1",
+    url: "/api/dashboard/workout-sessions",
+    body: { id: "k1" }
+  };
+  /** @param {number | undefined} status none for a request that got no answer */
+  const failingWith = (status) =>
+    vi.fn(async () => {
+      throw Object.assign(new Error("Failed."), status === undefined ? {} : { status });
+    });
+
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  test("is called once the server has the entry", async () => {
+    const onSecured = vi.fn();
+    const { result } = render({ user: ada });
+
+    act(() =>
+      result.current.queueOptimisticLogCommit(queue({ dashboard: {} }, { outbox, onSecured }))
+    );
+    expect(onSecured).not.toHaveBeenCalled();
+    await runUndoWindow();
+
+    expect(onSecured).toHaveBeenCalledTimes(1);
+  });
+
+  test("is called once the outbox holds an entry that could not be sent", async () => {
+    const onSecured = vi.fn();
+    const { result } = render({ user: ada });
+
+    act(() =>
+      result.current.queueOptimisticLogCommit(
+        queue(undefined, { request: failingWith(undefined), outbox, onSecured })
+      )
+    );
+    await runUndoWindow();
+
+    expect(readOutbox(ada)).toHaveLength(1);
+    expect(onSecured).toHaveBeenCalledTimes(1);
+  });
+
+  test("is not called for an entry the server refuses", async () => {
+    const onSecured = vi.fn();
+    const { result } = render({ user: ada });
+
+    act(() =>
+      result.current.queueOptimisticLogCommit(
+        queue(undefined, { request: failingWith(400), outbox, onSecured })
+      )
+    );
+    await runUndoWindow();
+
+    expect(onSecured).not.toHaveBeenCalled();
+  });
+
+  test("is not called for an entry that is undone", async () => {
+    const onSecured = vi.fn();
+    const { result } = render({ user: ada });
+    act(() =>
+      result.current.queueOptimisticLogCommit(queue({ dashboard: {} }, { outbox, onSecured }))
+    );
+
+    act(() => /** @type {ShownToast} */ (result.current.dashboardToast).onAction());
+    await runUndoWindow();
+
+    expect(onSecured).not.toHaveBeenCalled();
+  });
+});
