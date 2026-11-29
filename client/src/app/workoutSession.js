@@ -3,7 +3,7 @@
  * change to it, as pure functions of a session. Kept on the device by
  * activeSession.js, and saved at Finish through events.js's queueWorkout.
  */
-import { fromLoadKg, toLoadKg } from "./exerciseSets";
+import { MAX_CARDS, MAX_SETS, fromLoadKg, toLoadKg } from "./exerciseSets";
 import { getLocalDateKey, toNumberOrNull } from "./units";
 
 /**
@@ -201,14 +201,15 @@ const withExercises = (session, exercises) => ({ ...session, exercises });
 
 /**
  * `session` with an exercise added by name, untargeted, at the default rest,
- * and on screen. A name that is blank once trimmed adds nothing.
+ * and on screen. A name that is blank once trimmed adds nothing, and nor does
+ * one past MAX_CARDS, the most the server takes.
  * @param {WorkoutSession} session
  * @param {{ name: string, kind: "reps" | "seconds" }} exercise
  * @returns {WorkoutSession}
  */
 export const addExercise = (session, { name, kind }) => {
   const trimmed = name.trim();
-  if (!trimmed) return session;
+  if (!trimmed || session.exercises.length >= MAX_CARDS) return session;
   const added = {
     key: crypto.randomUUID(),
     name: trimmed,
@@ -259,6 +260,8 @@ const changeCurrent = (session, change) =>
 
 /**
  * `session` with `set` logged on the current exercise, and its rest started.
+ * An exercise already holding MAX_SETS, the most the server takes, is returned
+ * unchanged.
  * @param {WorkoutSession} session
  * @param {SessionSet} set
  * @param {number} now
@@ -266,6 +269,7 @@ const changeCurrent = (session, change) =>
  */
 export const logSet = (session, set, now) => {
   const exercise = session.exercises[session.current];
+  if (exercise.sets.length >= MAX_SETS) return session;
   return {
     ...changeCurrent(session, (current) => ({ ...current, sets: [...current.sets, set] })),
     restEndsAt: now + exercise.restSeconds * MS_PER_SECOND

@@ -3,7 +3,7 @@
  * and the load, the optional RPE, and Done (roadmap B6).
  */
 import { useState } from "react";
-import { fromLoadKg } from "../../../app/exerciseSets";
+import { MAX_SETS, fromLoadKg } from "../../../app/exerciseSets";
 import { draftFor, stepAmount, stepLoad } from "../../../app/workoutSession";
 
 const RPE_CHOICES = [5, 6, 7, 8, 9, 10];
@@ -13,7 +13,8 @@ const LOAD_STEP_TEXT = { metric: "2.5 kg", imperial: "5 lb" };
 /**
  * Opens with `exercise`'s next set (draftFor) and calls `onDone(set)` with the
  * set as shown. Another exercise, or a set logged or undone, starts it from the
- * new draft. Loads show in `system`'s unit and stay in kg.
+ * new draft. Loads show in `system`'s unit and stay in kg. Done is off, and
+ * says why, once the exercise holds MAX_SETS, the most the server takes.
  * @param {{ exercise: import("../../../app/workoutSession.js").SessionExercise, system: "metric" | "imperial", onDone: (set: import("../../../app/workoutSession.js").SessionSet) => void }} props
  */
 export default function SetPanel({ exercise, system, onDone }) {
@@ -27,6 +28,7 @@ export default function SetPanel({ exercise, system, onDone }) {
     setSet(draftFor(exercise));
   }
   const seconds = exercise.kind === "seconds";
+  const full = exercise.sets.length >= MAX_SETS;
   const loadText =
     set.loadKg === null ? "Bodyweight" : `${fromLoadKg(set.loadKg, system)} ${UNIT[system]}`;
 
@@ -112,9 +114,17 @@ export default function SetPanel({ exercise, system, onDone }) {
         ))}
       </div>
 
-      <button type="button" className="cta session-done" onClick={() => onDone(set)}>
+      <button
+        type="button"
+        className="cta session-done"
+        disabled={full}
+        onClick={() => onDone(set)}
+      >
         Done
       </button>
+      {full ? (
+        <span className="muted">{MAX_SETS} sets is the most one exercise can hold.</span>
+      ) : null}
     </div>
   );
 }
