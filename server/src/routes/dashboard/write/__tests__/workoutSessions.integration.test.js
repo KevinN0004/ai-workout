@@ -102,6 +102,52 @@ describe("POST /api/dashboard/workout-sessions", () => {
     expect(rows[0].exercises).toEqual(["bench", "dips"]);
   });
 
+  // The owner's decision (2026-11-29): the app's own log of a day wins over a
+  // strength activity Strava brought in first. A run that day stays.
+  test("removes a same-day strength import, and keeps a run", async () => {
+    const user = await prisma.appUser.findFirstOrThrow({
+      where: { email: "workout-sessions@example.com" }
+    });
+    /**
+     * @param {string} externalId
+     * @param {string} sport
+     */
+    const imported = (externalId, sport) => ({
+      userId: user.id,
+      source: "strava",
+      externalId,
+      sport,
+      focus: sport,
+      workoutDate: new Date("2026-05-20T00:00:00Z")
+    });
+    await prisma.workoutSession.createMany({
+      data: [imported("71", "WeightTraining"), imported("72", "Run")]
+    });
+
+    const response = await postWorkout(agent, csrfToken, {
+      date: "2026-05-20",
+      focus: "Push",
+      duration: 45
+    });
+
+    expect(response.status).toBe(200);
+    const rows = await prisma.workoutSession.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "asc" }
+    });
+    expect(rows.map((row) => [row.source, row.sport])).toEqual([
+      ["strava", "Run"],
+      [null, null]
+    ]);
+    expect(
+      await prisma.stravaDeletedActivity.count({ where: { userId: user.id, externalId: "71" } })
+    ).toBe(1);
+    const shown = (response.body.dashboard?.workouts || []).map(
+      (/** @type {{ sport?: string | null }} */ w) => w.sport
+    );
+    expect(shown).not.toContain("WeightTraining");
+  });
+
   test("serves the same handler on the /workouts alias", async () => {
     const response = await postWorkout(
       agent,

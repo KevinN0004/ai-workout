@@ -3,6 +3,7 @@
  * delete of an imported workout. Registered by registerDashboardWriteRoutes.js.
  */
 import crypto from "crypto";
+import { STRENGTH_SPORTS } from "../../../services/integrations/stravaImport.js";
 import { sendErrorResponse } from "../../../services/http/errorResponseService.js";
 import { validateParams, workoutParamsSchema } from "../validation.js";
 
@@ -28,6 +29,7 @@ import { validateParams, workoutParamsSchema } from "../validation.js";
  * @property {ReturnType<typeof import("../../../services/auth/authUserService.js").createAuthUserService>["mapDbDocToUser"]} mapDbDocToUser
  * @property {ReturnType<typeof import("../../../services/dashboard/dashboardCollectionService.js").createDashboardCollectionService>["buildDashboardResponse"]} buildDashboardResponse
  * @property {ReturnType<typeof import("../../../repositories/stravaImportRepository.js").createStravaImportRepository>["deleteImportById"]} deleteImportById
+ * @property {ReturnType<typeof import("../../../repositories/stravaImportRepository.js").createStravaImportRepository>["removeImportsOn"]} removeImportsOn
  */
 
 /**
@@ -79,7 +81,8 @@ export const registerWorkoutAndGoalRoutes = (app, deps) => {
     toNullableNumber,
     cleanText,
     goalsBodySchema,
-    deleteImportById
+    deleteImportById,
+    removeImportsOn
   } = deps;
 
   app.post(
@@ -106,6 +109,28 @@ export const registerWorkoutAndGoalRoutes = (app, deps) => {
           req.log?.warn(
             { event: "workout_plan_link_dropped", planDayIndex: session.planDayIndex },
             "A workout's plan-day link did not match a day of the user's plans."
+          );
+        }
+
+        // The app's own log of a day replaces a strength activity Strava brought in
+        // first (owner decision, 2026-11-29); a cardio import that day stays.
+        // The workout is saved, so a failure here is only logged: answering 500
+        // would stall the client's outbox behind it. An import left by a failure
+        // stays until the next app save that day, or until the user deletes it.
+        try {
+          await removeImportsOn({
+            userId: /** @type {AuthUser} */ (req.user).id,
+            date: session.date,
+            sports: [...STRENGTH_SPORTS]
+          });
+        } catch (/** @type {any} */ removeErr) {
+          // removeImportsOn threw it, a database error, possibly a non-Error.
+          req.log?.warn(
+            {
+              event: "strava_import_replace_failed",
+              error: cleanText(removeErr?.message || String(removeErr), 240)
+            },
+            "Removing the day's strength imports after a workout save failed."
           );
         }
 
