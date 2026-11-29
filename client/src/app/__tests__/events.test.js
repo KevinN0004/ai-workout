@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createAppEventHandlers } from "../events";
 import { NO_PLAN_LINK } from "../plans";
 import { newCard } from "../exerciseSets";
@@ -58,6 +58,11 @@ const build = (overrides = {}) =>
 
 const submitEvent = () =>
   /** @type {import("react").FormEvent} */ (/** @type {unknown} */ ({ preventDefault: vi.fn() }));
+
+// Restores the navigator locale spies a test installs.
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 beforeEach(() => {
   deps = /** @type {FakeDeps} */ (
@@ -456,6 +461,15 @@ describe("onAuthSubmit", () => {
       expect(bodyOf().profile.weightKg).toBe("76");
     });
 
+    test("resets the unit choices to the region's on success", async () => {
+      vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-GB"]);
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-GB");
+      await build(signupDeps()).onAuthSubmit(submitEvent());
+
+      expect(deps.setSignupHeightUnit).toHaveBeenCalledWith("cm");
+      expect(deps.setSignupWeightUnit).toHaveBeenCalledWith("kg");
+    });
+
     test("sends the credentials alongside the profile", async () => {
       await build(signupDeps()).onAuthSubmit(submitEvent());
 
@@ -526,6 +540,15 @@ describe("onAuthModeChange", () => {
     expect(deps.setSignupProfileForm).toHaveBeenCalledWith({ ...defaultSignupProfileForm });
     expect(deps.setAuthAutoSignIn).toHaveBeenCalledWith(false);
     expect(deps.setShowPassword).toHaveBeenCalledWith(false);
+  });
+
+  test("resets sign-up's units to the region's", () => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-GB"]);
+    vi.spyOn(navigator, "language", "get").mockReturnValue("en-GB");
+    build({ authMode: "login" }).onAuthModeChange("signup");
+
+    expect(deps.setSignupHeightUnit).toHaveBeenCalledWith("cm");
+    expect(deps.setSignupWeightUnit).toHaveBeenCalledWith("kg");
   });
 
   // Re-selecting the mode already showing must not wipe what is being typed.
