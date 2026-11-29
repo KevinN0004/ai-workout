@@ -228,10 +228,9 @@ export const buildDashboard = (input = {}) => {
   const goals = input.goals || {};
   return {
     ...base,
-    workouts: Array.isArray(input.workouts) ? input.workouts.slice(0, 500) : [],
-    workoutSessions: Array.isArray(input.workoutSessions)
-      ? input.workoutSessions.slice(0, 500)
-      : [],
+    // Not sliced: the read already caps app workouts and imports apart.
+    workouts: Array.isArray(input.workouts) ? input.workouts : [],
+    workoutSessions: Array.isArray(input.workoutSessions) ? input.workoutSessions : [],
     calories: Array.isArray(input.calories) ? input.calories : [],
     mealLogs: Array.isArray(input.mealLogs) ? input.mealLogs.slice(0, 800) : [],
     progressMetrics: Array.isArray(input.progressMetrics)

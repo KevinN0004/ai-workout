@@ -155,7 +155,7 @@ describe("server utilities", () => {
     expect(isCompleteSignupProfile(incomplete)).toBe(false);
   });
 
-  test("buildDashboard limits list sizes and normalizes goals", () => {
+  test("buildDashboard keeps every workout it is given and normalizes goals", () => {
     // The dashboard only counts these, so each holds just an id.
     const workouts = /** @type {NonNullable<Parameters<typeof buildDashboard>[0]>["workouts"]} */ (
       Array.from({ length: 600 }, (_, index) => ({ id: String(index) }))
@@ -169,7 +169,9 @@ describe("server utilities", () => {
       }
     });
 
-    expect(dashboard.workouts).toHaveLength(500);
+    // The read caps app workouts and imports apart, so a slice here would drop app
+    // workouts behind newer imports.
+    expect(dashboard.workouts).toHaveLength(600);
     expect(dashboard.goals.targetWeight).toBe(170);
     expect(dashboard.goals.targetCalories).toBe(2400);
     expect(dashboard.goals.weeklyWorkouts).toBe(4);

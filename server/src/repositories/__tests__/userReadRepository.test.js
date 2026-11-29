@@ -85,14 +85,14 @@ describe("userReadRepository", () => {
   });
 
   // The merged list reads newest first by createdAt, and equal times fall back to
-  // the newer id first, as the single read ordered them.
+  // the newer id first.
   test("app workouts and imports merge newest first, ties by id", async () => {
     const doc = baseUserDoc();
     await createUserWithDashboard(doc);
     const user = await prisma.appUser.findFirstOrThrow({ where: { email: doc.email } });
     const tied = new Date("2026-03-01T10:00:00Z");
     /** @param {number} n */
-    const idFor = (n) => `00000000-0000-4000-8000-00000000000${n}`;
+    const idFor = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
     await prisma.workoutSession.createMany({
       data: [
         {

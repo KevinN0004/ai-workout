@@ -206,7 +206,7 @@ export const createUserReadRepository = ({ prisma }) => {
       })
     ]);
 
-    // The two reads in one list, newest first, as the single read gave them.
+    // The two reads in one list: newest first by createdAt, the newer id first on a tie.
     const workoutSessions = [...appSessions, ...importedSessions].sort(
       (a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1)
     );
