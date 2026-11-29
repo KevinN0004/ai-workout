@@ -127,6 +127,21 @@ describe("POST /api/dashboard/progress-metrics", () => {
     expect(Number(rows[0].weightLb)).toBe(175);
   });
 
+  // A resent id keeps the time it was first logged, as a workout keeps its
+  // createdAt, so a retry does not move it to the top of the list.
+  test("keeps the first logged time when the same id is sent again", async () => {
+    const metric = { id: "metric-replayed", date: "2026-04-03", weightLb: 180 };
+    await postMetric(agent, csrfToken, metric);
+    const firstLogged = new Date("2026-04-03T08:00:00.000Z");
+    await prisma.progressMetric.updateMany({ data: { loggedAt: firstLogged } });
+
+    const replay = await postMetric(agent, csrfToken, metric);
+
+    expect(replay.status).toBe(200);
+    const rows = await prisma.progressMetric.findMany();
+    expect(rows.map((row) => row.loggedAt.toISOString())).toEqual([firstLogged.toISOString()]);
+  });
+
   test("creates separate rows for distinct ids", async () => {
     await postMetric(agent, csrfToken, { id: "m-a", date: "2026-04-04", weightLb: 180 });
     await postMetric(agent, csrfToken, { id: "m-b", date: "2026-04-05", weightLb: 181 });
