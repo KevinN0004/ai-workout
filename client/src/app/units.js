@@ -71,6 +71,16 @@ export const getPreferredMeasurementSystem = () => {
 };
 
 /**
+ * The height and weight units the region reads: cm and kg, or ft and lb for the
+ * imperial system. The home flow and sign-up both start in them.
+ * @returns {{ heightUnit: string, weightUnit: string }}
+ */
+export const preferredUnits = () =>
+  getPreferredMeasurementSystem() === "imperial"
+    ? { heightUnit: "ft", weightUnit: "lb" }
+    : { heightUnit: "cm", weightUnit: "kg" };
+
+/**
  * Today as YYYY-MM-DD in the visitor's own time zone, the date the log forms
  * default to. Built from local getters, because toISOString would give the UTC
  * date.
