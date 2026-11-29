@@ -47,12 +47,13 @@ export const weekDateKeys = (today) => {
  * - `unplanned`: a training day before the local date the plan was saved on;
  * - `done`: a workout linked to a training day of this plan with that weekday is
  *   dated this week, or a workout with no link is dated on that day. A workout
- *   linked to another plan completes nothing;
+ *   linked to another plan completes nothing, and nor does an import from
+ *   Strava, which is not the plan's workout;
  * - `missed`, `today` or `upcoming`, by the day's date against today's.
  *
  * Returns the days with the `planned`, `done` and `missed` counts, or null with
  * no plan.
- * @param {{ plan: Pick<Dashboard["plans"][number], "id" | "payload" | "plan" | "createdAt"> | undefined, workouts: Array<Pick<Dashboard["workouts"][number], "date" | "planId" | "planDayIndex">>, today: Date }} week
+ * @param {{ plan: Pick<Dashboard["plans"][number], "id" | "payload" | "plan" | "createdAt"> | undefined, workouts: Array<Pick<Dashboard["workouts"][number], "date" | "planId" | "planDayIndex" | "source">>, today: Date }} week
  */
 export const buildPlanWeek = ({ plan, workouts, today }) => {
   if (!plan) return null;
@@ -67,11 +68,11 @@ export const buildPlanWeek = ({ plan, workouts, today }) => {
   const weekDates = new Set(week.map((day) => day.date));
 
   // What this week's workouts complete: a linked one, its plan day's weekday;
-  // one with no link, its date.
+  // one with no link, its date; an import, nothing.
   const doneWeekdays = new Set();
   const doneDates = new Set();
   for (const workout of workouts) {
-    if (!weekDates.has(workout?.date)) continue;
+    if (!weekDates.has(workout?.date) || workout.source) continue;
     if (!workout.planId) {
       doneDates.add(workout.date);
     } else if (workout.planId === plan.id) {

@@ -24,9 +24,15 @@ import { validationMessage } from "./validationMessages.js";
  * @typedef {import("zod").input<import("zod").ZodObject<S["shape"]>>} DeclaredBody
  */
 
-/** @param {unknown} value */
-const toNumberInput = (value) => {
-  if (value === "") return null;
+/**
+ * A number field's input as `z.preprocess` should see it: an empty or blank
+ * string is null, never the 0 `Number()` makes of it; null and undefined pass
+ * through for zod to tell apart; a numeric string is its number; and anything
+ * else is left for zod to reject (docs/adr/0001-absent-is-not-zero.md).
+ * @param {unknown} value
+ */
+export const toNumberInput = (value) => {
+  if (typeof value === "string" && value.trim() === "") return null;
   if (value === undefined || value === null) return value;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : value;
@@ -339,8 +345,6 @@ export const validateBody = (req, res, schema) => {
 };
 
 // Test-only access, following the `__testables` convention in index.js.
-// `toNumberInput` is passed by reference to `z.preprocess` rather than called,
-// so it has no ordinary call site for a test to reach it through.
 // `exerciseSetFields` are the fields of one set, nested in an array where a
 // client test cannot reach them through workoutSessionBodySchema.shape.
-export const __testables = { toNumberInput, exerciseSetFields };
+export const __testables = { exerciseSetFields };

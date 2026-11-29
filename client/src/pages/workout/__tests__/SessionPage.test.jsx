@@ -8,9 +8,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import SessionPage from "../SessionPage";
 import { readActiveSession } from "../../../app/activeSession";
-import { addExercise, blankSession, sessionFromPlanDay } from "../../../app/workoutSession";
+import { addExercise, blankSession, logSet, sessionFromPlanDay } from "../../../app/workoutSession";
 import { markUnanswered } from "../../../app/connection";
-import { newCard } from "../../../app/exerciseSets";
+import { MAX_CARDS, MAX_SETS, newCard } from "../../../app/exerciseSets";
 
 const user = { email: "ada@example.com" };
 const NOW = Date.UTC(2026, 10, 9, 17, 0, 0);
@@ -221,6 +221,40 @@ describe("SessionPage", () => {
 
     expect(screen.getByRole("heading", { level: 2, name: "Row" })).toBeInTheDocument();
     expect(screen.getByLabelText("Reps")).toHaveTextContent("10");
+  });
+
+  test("an exercise holding the most sets one can has Done disabled, and says why", () => {
+    let session = planned();
+    for (let count = 0; count < MAX_SETS; count += 1) {
+      session = logSet(session, { amount: 8, loadKg: 20, rpe: null }, NOW);
+    }
+    renderPage({ ...session, restEndsAt: null });
+
+    expect(screen.getByRole("button", { name: "Done" })).toBeDisabled();
+    expect(
+      screen.getByText(`${MAX_SETS} sets is the most one exercise can hold.`)
+    ).toBeInTheDocument();
+  });
+
+  test("a session holding the most exercises it can has Add exercise disabled, and says why", () => {
+    let session = blankSession({ now: NOW });
+    for (let count = 0; count < MAX_CARDS; count += 1) {
+      session = addExercise(session, { name: `Lift ${count}`, kind: "reps" });
+    }
+    renderPage(session);
+
+    expect(screen.getByRole("button", { name: "Add exercise" })).toBeDisabled();
+    expect(
+      screen.getByText(`${MAX_CARDS} exercises is the most a workout can hold.`)
+    ).toBeInTheDocument();
+  });
+
+  test("below the limits Done and Add exercise are enabled, with no limit note", () => {
+    renderPage();
+
+    expect(screen.getByRole("button", { name: "Done" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add exercise" })).toBeEnabled();
+    expect(screen.queryByText(/is the most/)).not.toBeInTheDocument();
   });
 
   test("a blank session asks for its first exercise", () => {
