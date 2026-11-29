@@ -108,6 +108,25 @@ services:
       - key: METRICS_TOKEN
         sync: false
 
+      # Optional: Strava import (roadmap C2). The first three are set together or
+      # not at all; without them the state route reports Strava unavailable, the
+      # rest answer 404, and Settings reads "Not available". STRAVA_TOKEN_KEY is
+      # 32 random bytes in base64, sealing Strava's
+      # tokens at rest. The webhook pair is optional too: without it the catch-up
+      # sync still runs. STRAVA_BASE_URL is for the E2E fake only and refused in
+      # production, so it is not listed. Kept here so a Blueprint sync never
+      # drops a value an existing service already has.
+      - key: STRAVA_CLIENT_ID
+        sync: false
+      - key: STRAVA_CLIENT_SECRET
+        sync: false
+      - key: STRAVA_TOKEN_KEY
+        sync: false
+      - key: STRAVA_WEBHOOK_VERIFY_TOKEN
+        sync: false
+      - key: STRAVA_WEBHOOK_SUBSCRIPTION_ID
+        sync: false
+
       # POSTGRES_STARTUP_REQUIRED defaults to true when NODE_ENV=production,
       # which is what we want: a server that cannot reach its database should
       # fail loudly at boot rather than serve 500s.

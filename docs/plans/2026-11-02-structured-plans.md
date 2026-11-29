@@ -12,7 +12,8 @@ answers and the size measurement are not repeated here.
 **Tech Stack:** Express 5, Prisma 7.10 over Postgres 18, React 19 with Vite 8, Vitest 5 with
 v8 coverage, supertest, TypeScript 7.0.2 over JSDoc, Node 24, GitHub Actions, gh CLI.
 
-**Status: a plan.** Every file and line below was read on `1bbc0ea`.
+**Status: done 2026-11-02** (#308 to #313, all live; main `91bcd5d`). Every file and line
+below was read on `1bbc0ea`.
 
 ---
 

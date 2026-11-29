@@ -334,6 +334,18 @@ describe("WorkoutsView", () => {
       renderView({ progressMetrics: [dated("2026-01-01")] });
       expect(rowsIn("progress")[0].textContent).toMatch(/W -- lb .* BF --%/);
     });
+
+    // Stored in pounds and shown in the region's unit (owner decision, 2026-11-29).
+    test("a weight reads in kg in a metric region", () => {
+      vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-GB"]);
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-GB");
+      renderView({
+        progressMetrics: [dated("2026-01-02", { weightLb: 180 }), dated("2026-01-01")]
+      });
+
+      expect(rowsIn("progress")[0].textContent).toMatch(/W 81\.6 kg .* BF --%/);
+      expect(rowsIn("progress")[1].textContent).toMatch(/W -- kg .* BF --%/);
+    });
   });
 
   describe("a workout row", () => {

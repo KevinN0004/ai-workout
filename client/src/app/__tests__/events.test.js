@@ -868,11 +868,13 @@ describe("direct submissions", () => {
       const dashboard = { goals: { weeklyWorkouts: 4 } };
       deps.apiFetch.mockResolvedValue(ok(dashboard));
 
-      await build({ goalForm: { weeklyWorkouts: 4 } }).submitGoals(submitEvent());
+      // The form as blankGoalsForm builds it: every key, as strings.
+      const goalForm = { targetWeight: "", targetCalories: "2200", weeklyWorkouts: "4" };
+      await build({ goalForm }).submitGoals(submitEvent());
 
       const [url, options] = deps.apiFetch.mock.calls[0];
       expect(url).toBe("/api/dashboard/goals");
-      expect(JSON.parse(options.body)).toEqual({ weeklyWorkouts: 4 });
+      expect(JSON.parse(options.body)).toEqual(goalForm);
       expect(deps.setDashboard).toHaveBeenCalledWith(dashboard);
       expect(deps.showDashboardToast).toHaveBeenCalledWith("Goals updated.");
     });

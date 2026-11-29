@@ -5,6 +5,8 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  bodyWeightUnit,
+  fromBodyWeightLb,
   getLocalDateKey,
   getPreferredMeasurementSystem,
   toKmOrMi,
@@ -486,7 +488,8 @@ export default function WorkoutsView({
                 <div className="workout-row-copy">
                   <strong>{item.date || "--"}</strong>
                   <p className="muted workout-detail">
-                    W {item.weightLb ?? "--"} lb | BF {item.bodyFatPct ?? "--"}% | Waist{" "}
+                    W {fromBodyWeightLb(item.weightLb, measurementSystem) ?? "--"}{" "}
+                    {bodyWeightUnit(measurementSystem)} | BF {item.bodyFatPct ?? "--"}% | Waist{" "}
                     {item.waistCm ?? "--"} cm | RHR {item.restingHr ?? "--"}
                   </p>
                   {!!item.notes && <p className="muted workout-detail">{item.notes}</p>}

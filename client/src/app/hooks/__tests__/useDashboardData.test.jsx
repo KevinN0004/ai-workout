@@ -133,6 +133,16 @@ describe("useDashboardData", () => {
       ).toEqual({ targetWeight: "172.5", targetCalories: "2300", weeklyWorkouts: "4" });
     });
 
+    // The form holds the region's unit, and the target is stored in pounds.
+    test("fills a saved target in kg in a metric region", async () => {
+      vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-GB"]);
+      vi.spyOn(navigator, "language", "get").mockReturnValue("en-GB");
+
+      expect(
+        await loadGoals({ targetWeight: 176.37, targetCalories: 2300, weeklyWorkouts: 4 })
+      ).toEqual({ targetWeight: "80", targetCalories: "2300", weeklyWorkouts: "4" });
+    });
+
     test("still fills the other goals' defaults", async () => {
       expect(await loadGoals({})).toEqual({
         targetWeight: "",

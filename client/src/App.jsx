@@ -495,9 +495,13 @@ export default function App() {
   // ---- Routing and session --------------------------------------------------
 
   // The in-gym session kept on this device for the user: /workout opens it, and
-  // the dashboard offers to resume it.
+  // the dashboard offers to resume it, unless it is finished and its workout
+  // is still waiting to be secured (events.js, finishSession).
   const openSession = user ? readActiveSession(user) : null;
   const hasOpenSession = Boolean(openSession);
+  const sessionSaving =
+    openSession !== null &&
+    optimisticLogEntries.some((entry) => entry.item.clientId === openSession.clientId);
 
   // `go` navigates with pushState, which fires no event, so the browser's back and
   // forward buttons are the only route changes this has to hear about.
@@ -635,7 +639,7 @@ export default function App() {
         message="Signed out on this device, but the server could not end your session. It stays valid until it expires."
         onDismiss={() => setSignOutUnfinished(false)}
       />
-    ) : isDashboardRoute && openSession ? (
+    ) : isDashboardRoute && openSession && !sessionSaving ? (
       <AppNotice
         message={`Workout in progress, started ${startedAtText(openSession)}.`}
         actionLabel="Resume"

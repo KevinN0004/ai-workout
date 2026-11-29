@@ -2,9 +2,24 @@
  * The dashboard's Goal view: calories and progress metrics, each with its form
  * and log, and the goals form. Rendered by DashboardPage, which loads it lazily.
  */
+import { useMemo } from "react";
+import {
+  bodyWeightUnit,
+  fromBodyWeightLb,
+  getPreferredMeasurementSystem
+} from "../../../app/units";
 import OfflineHint from "../../../components/OfflineHint";
 import useConnection from "../../../hooks/useConnection";
 import "./CaloriesView.css";
+
+// The weight inputs' bounds and the target's suggestion, in each unit. The pound
+// bounds are the server's (goalsBodySchema, progressMetricBodySchema); the kg
+// ones are those rounded inward to a whole kg, so a typed kg weight converts
+// inside them, and one kg past either end does not.
+const WEIGHT_INPUTS = {
+  lb: { target: ["80", "400"], logged: ["50", "700"], suggestion: "160" },
+  kg: { target: ["37", "181"], logged: ["23", "317"], suggestion: "73" }
+};
 
 /** @typedef {import("../DashboardPage.jsx").DashboardPageProps} DashboardPageProps */
 /** @typedef {import("../DashboardPage.jsx").DashboardMetrics} DashboardMetrics */
@@ -16,6 +31,8 @@ import "./CaloriesView.css";
  * button submits the goals form by its id. The averages, chart series, day keys
  * and pace text come from useDashboardMetrics. Offline, Save goals and Save
  * metric are disabled: neither can be kept for later, as a calorie entry is.
+ * Body weight shows and is typed in the region's unit; it is stored in pounds,
+ * and the goals and progress forms hold the region's unit until events.js sends them.
  * @param {Pick<DashboardPageProps, "goalForm" | "setGoalForm" | "submitCalories" | "calorieForm" | "setCalorieForm" | "submitGoals" | "progressForm" | "setProgressForm" | "submitProgressMetric"> & Pick<DashboardMetrics, "avgCalories" | "calorieGoal" | "calorieDelta" | "buildLinePath" | "calorieSeries" | "workoutSeries" | "last7Keys" | "calories" | "goalPaceText" | "progressMetrics">} props
  */
 export default function CaloriesView({
@@ -47,6 +64,9 @@ export default function CaloriesView({
   const calorieEntries = Array.isArray(calories) ? calories : [];
   const metricEntries = Array.isArray(progressMetrics) ? progressMetrics : [];
   const offline = useConnection() === "offline";
+  const system = useMemo(() => getPreferredMeasurementSystem(), []);
+  const unit = bodyWeightUnit(system);
+  const weightInputs = WEIGHT_INPUTS[unit];
 
   return (
     <section className="panel goal-view">
@@ -54,7 +74,7 @@ export default function CaloriesView({
         <div>
           <h2>Overall goal</h2>
           <p className="muted">
-            Target weight: {goalForm.targetWeight ? `${goalForm.targetWeight} lb` : "not set"}
+            Target weight: {goalForm.targetWeight ? `${goalForm.targetWeight} ${unit}` : "not set"}
           </p>
         </div>
         <button className="cta" type="submit" form="goals-form" disabled={offline}>
@@ -159,12 +179,12 @@ export default function CaloriesView({
             </div>
             <form id="goals-form" className="form goal-form" onSubmit={submitGoals}>
               <label>
-                Target weight (lb)
+                Target weight ({unit})
                 <input
                   type="number"
-                  min="80"
-                  max="400"
-                  placeholder="160"
+                  min={weightInputs.target[0]}
+                  max={weightInputs.target[1]}
+                  placeholder={weightInputs.suggestion}
                   value={goalForm.targetWeight}
                   onChange={(e) =>
                     setGoalForm((prev) => ({
@@ -232,11 +252,11 @@ export default function CaloriesView({
                 />
               </label>
               <label>
-                Weight lb
+                Weight {unit}
                 <input
                   type="number"
-                  min="50"
-                  max="700"
+                  min={weightInputs.logged[0]}
+                  max={weightInputs.logged[1]}
                   value={progressForm.weightLb}
                   onChange={(e) =>
                     setProgressForm((prev) => ({
@@ -319,8 +339,9 @@ export default function CaloriesView({
                     <strong>{item.date}</strong>
                     <span className="muted">
                       {" "}
-                      - W {item.weightLb ?? "--"} lb | BF {item.bodyFatPct ?? "--"}% | Waist{" "}
-                      {item.waistCm ?? "--"} cm | RHR {item.restingHr ?? "--"}
+                      - W {fromBodyWeightLb(item.weightLb, system) ?? "--"} {unit} | BF{" "}
+                      {item.bodyFatPct ?? "--"}% | Waist {item.waistCm ?? "--"} cm | RHR{" "}
+                      {item.restingHr ?? "--"}
                     </span>
                   </div>
                 </div>

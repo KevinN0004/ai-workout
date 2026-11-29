@@ -1,6 +1,7 @@
 /**
- * A generated plan's structure, its days and notes: built from Gemini's text by
- * the generate route when it saves a plan, and checked by the plan repository
+ * A generated plan's structure, its days and notes: built from the plan's text,
+ * the generator's week and its coach notes, by the generate route when it saves
+ * a plan, and checked by the plan repository
  * whenever it stores or reads one. The rules are those of client/src/app/plans.js.
  */
 

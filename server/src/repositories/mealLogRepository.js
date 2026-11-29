@@ -111,8 +111,14 @@ export const createMealLogRepository = ({ prisma: rootPrisma }) => {
         loggedAt: mealLog.loggedAt ? new Date(mealLog.loggedAt) : new Date()
       };
 
+      // An update keeps the time the meal was first logged, so a replay of an
+      // entry logged offline does not move it. Prisma leaves an undefined field
+      // untouched.
       const row = existing
-        ? await prisma.mealLog.update({ where: { id: existing.id }, data })
+        ? await prisma.mealLog.update({
+            where: { id: existing.id },
+            data: { ...data, loggedAt: undefined }
+          })
         : await prisma.mealLog.create({ data });
 
       return mapMealLog(row);

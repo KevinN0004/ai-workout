@@ -24,6 +24,21 @@ const savedOnKey = (createdAt) => {
 };
 
 /**
+ * The local date keys, YYYY-MM-DD, of the week holding `today`, Monday first:
+ * the week the plan week and the Plans hub's Logged mark both read.
+ * @param {Date} today
+ */
+export const weekDateKeys = (today) => {
+  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  return weekDays.map((_day, offset) => {
+    const date = new Date(monday);
+    date.setDate(monday.getDate() + offset);
+    return toDateKey(date);
+  });
+};
+
+/**
  * The week holding `today`, Monday first, for `plan`, read through readPlan,
  * and `workouts`, whose dates are YYYY-MM-DD. Each of the seven days has its
  * weekday `key`, `label`, local `date` and a `state`:
@@ -32,12 +47,13 @@ const savedOnKey = (createdAt) => {
  * - `unplanned`: a training day before the local date the plan was saved on;
  * - `done`: a workout linked to a training day of this plan with that weekday is
  *   dated this week, or a workout with no link is dated on that day. A workout
- *   linked to another plan completes nothing;
+ *   linked to another plan completes nothing, and nor does an import from
+ *   Strava, which is not the plan's workout;
  * - `missed`, `today` or `upcoming`, by the day's date against today's.
  *
  * Returns the days with the `planned`, `done` and `missed` counts, or null with
  * no plan.
- * @param {{ plan: Pick<Dashboard["plans"][number], "id" | "payload" | "plan" | "createdAt"> | undefined, workouts: Array<Pick<Dashboard["workouts"][number], "date" | "planId" | "planDayIndex">>, today: Date }} week
+ * @param {{ plan: Pick<Dashboard["plans"][number], "id" | "payload" | "plan" | "createdAt"> | undefined, workouts: Array<Pick<Dashboard["workouts"][number], "date" | "planId" | "planDayIndex" | "source">>, today: Date }} week
  */
 export const buildPlanWeek = ({ plan, workouts, today }) => {
   if (!plan) return null;
@@ -47,21 +63,16 @@ export const buildPlanWeek = ({ plan, workouts, today }) => {
   const savedOn = savedOnKey(plan.createdAt);
   const todayKey = toDateKey(today);
 
-  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  const week = weekDays.map(({ key, label }, offset) => {
-    const date = new Date(monday);
-    date.setDate(monday.getDate() + offset);
-    return { key, label, date: toDateKey(date) };
-  });
+  const dates = weekDateKeys(today);
+  const week = weekDays.map(({ key, label }, offset) => ({ key, label, date: dates[offset] }));
   const weekDates = new Set(week.map((day) => day.date));
 
   // What this week's workouts complete: a linked one, its plan day's weekday;
-  // one with no link, its date.
+  // one with no link, its date; an import, nothing.
   const doneWeekdays = new Set();
   const doneDates = new Set();
   for (const workout of workouts) {
-    if (!weekDates.has(workout?.date)) continue;
+    if (!weekDates.has(workout?.date) || workout.source) continue;
     if (!workout.planId) {
       doneDates.add(workout.date);
     } else if (workout.planId === plan.id) {

@@ -4,7 +4,12 @@
  * trends. Rendered by DashboardPage, which imports it eagerly, unlike the
  * other views.
  */
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import {
+  bodyWeightUnit,
+  fromBodyWeightLb,
+  getPreferredMeasurementSystem
+} from "../../../app/units";
 import "./SummaryView.css";
 
 /** @typedef {import("../DashboardPage.jsx").DashboardPageProps} DashboardPageProps */
@@ -21,13 +26,19 @@ const PLAN_DAY_STATES = {
   upcoming: { text: "Upcoming", tone: "trend-flat" }
 };
 
-// The target-weight line for each of useDashboardMetrics' weightProgress states.
-/** @param {{ state: string, target: number | null, remaining?: number }} weightProgress */
-const targetWeightLabel = ({ state, target, remaining }) => {
+// The target-weight line for each of useDashboardMetrics' weightProgress states,
+// which are worked out in pounds, in `system`'s unit.
+/**
+ * @param {{ state: string, target: number | null, remaining?: number }} weightProgress
+ * @param {string} system
+ */
+const targetWeightLabel = ({ state, target, remaining }, system) => {
   if (state === "no-target") return "Target weight: not set";
-  if (state === "no-weight") return `Target weight: ${target} lb. Log a weight to see progress.`;
-  if (state === "reached") return `Target weight: ${target} lb. Target reached.`;
-  return `Target weight: ${target} lb, ${remaining} lb to go`;
+  const unit = bodyWeightUnit(system);
+  const shown = `${fromBodyWeightLb(target, system)} ${unit}`;
+  if (state === "no-weight") return `Target weight: ${shown}. Log a weight to see progress.`;
+  if (state === "reached") return `Target weight: ${shown}. Target reached.`;
+  return `Target weight: ${shown}, ${fromBodyWeightLb(remaining, system)} ${unit} to go`;
 };
 
 /**
@@ -103,6 +114,10 @@ export default function SummaryView({
   onOpenMeal
 }) {
   // ---- Derived values -------------------------------------------------------
+  // Body weight arrives in pounds and shows in the region's unit.
+  const system = useMemo(() => getPreferredMeasurementSystem(), []);
+  const weightUnit = bodyWeightUnit(system);
+  const latestWeight = fromBodyWeightLb(weeklyTrends?.latestWeight, system);
   const [trendRange, setTrendRange] = useState(
     /** @type {keyof NonNullable<DashboardMetrics["trendRanges"]>} */ ("week")
   );
@@ -468,14 +483,10 @@ export default function SummaryView({
             <div>
               <p className="muted">Latest weight</p>
               <div className="summary-stat-main">
-                <h3>
-                  {weeklyTrends?.latestWeight !== null && weeklyTrends?.latestWeight !== undefined
-                    ? `${weeklyTrends.latestWeight} lb`
-                    : "--"}
-                </h3>
-                {renderTrendBadge(weeklyTrends?.weightDelta, {
+                <h3>{latestWeight === null ? "--" : `${latestWeight} ${weightUnit}`}</h3>
+                {renderTrendBadge(fromBodyWeightLb(weeklyTrends?.weightDelta, system), {
                   suffix: "vs last log",
-                  unit: "lb",
+                  unit: weightUnit,
                   decimals: 1
                 })}
               </div>
@@ -522,7 +533,7 @@ export default function SummaryView({
           </div>
           {weightProgress ? (
             <div className="progress-block">
-              <div className="progress-label">{targetWeightLabel(weightProgress)}</div>
+              <div className="progress-label">{targetWeightLabel(weightProgress, system)}</div>
               {weightProgress.state === "no-target" ? (
                 <button type="button" className="ghost" onClick={onOpenGoals}>
                   Set a target weight

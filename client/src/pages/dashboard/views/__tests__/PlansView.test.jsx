@@ -221,6 +221,12 @@ describe("PlansView", () => {
       expect(tipFor([])).toContain("Recovery day:");
     });
 
+    // The generator gives a rest day lines, so having lines does not make a
+    // training day (isRestDay).
+    test("a rest day with lines gets recovery guidance too", () => {
+      expect(tipFor(["Rest day. Brisk walk 30 minutes."])).toContain("Recovery day:");
+    });
+
     test.each([
       ["push", "Push focus:"],
       ["chest press", "Push focus:"],
@@ -265,12 +271,28 @@ describe("PlansView", () => {
       expect(tipFor(["Mobility flow"])).toContain("Session focus:");
     });
 
-    test("a back squat is read as a pull day, because of the word back", () => {
-      // Pinning what it does, not what it should do. The pull check tests for
-      // "back" and runs before the leg check, so a back squat session is given
-      // pull guidance -- "drive elbows back, match pull volume to push volume"
-      // -- for what is a leg day. Worth knowing before relying on these cues.
-      expect(tipFor(["Back squat 5x5"])).toContain("Pull focus:");
+    // "back" is a whole word in "back squat", which is still a squat.
+    test("a back squat is read as a leg day", () => {
+      expect(tipFor(["Barbell back squat: 3 x 5"])).toContain("Leg focus:");
+      expect(tipFor(["Back squats 5x5"])).toContain("Leg focus:");
+    });
+
+    // A keyword is matched as a whole word, never inside a longer one.
+    test.each([
+      ["crunch", "Bicycle crunch: 3 x 15"],
+      ["throw", "Medicine ball throw: 3 x 8"],
+      ["legacy", "Legacy mobility flow"],
+      ["orchestrated", "Orchestrated breathing drill"]
+    ])("a word holding a keyword (%s) gets the general tip", (_word, line) => {
+      expect(tipFor([line])).toContain("Session focus:");
+    });
+
+    test.each([
+      ["Walking lunges: 3 x 10", "Leg focus:"],
+      ["Bent-over rows: 3 x 8", "Pull focus:"],
+      ["Easy runs, 20 minutes", "Conditioning focus:"]
+    ])("a plural keyword still matches: %s", (line, expected) => {
+      expect(tipFor([line])).toContain(expected);
     });
 
     test("the classifier is case-insensitive", () => {
@@ -323,6 +345,19 @@ describe("PlansView", () => {
       );
 
       expect(screen.getByText(/Keep at least 1 recovery day this week\./)).toBeInTheDocument();
+    });
+
+    test("count a rest day with lines as a recovery day", () => {
+      const plan = Object.fromEntries(
+        FULL_WEEK.map(({ key }, index) => [key, index < 3 ? ["Squat"] : ["Rest day. Easy walk."]])
+      );
+      renderView(
+        /** @type {RenderProps} */ (
+          /** @type {unknown} */ ({ weekDays: FULL_WEEK, latestPlanByWeekday: plan })
+        )
+      );
+
+      expect(screen.getByText(/Keep at least 4 recovery days this week./)).toBeInTheDocument();
     });
 
     test("still ask for one when every day is a training day", () => {
@@ -578,11 +613,33 @@ describe("logging a plan day", () => {
     expect(screen.queryByRole("button", { name: "Log this workout" })).toBeNull();
   });
 
-  test("marks a day once a session links to it", () => {
-    renderWithPlan({ workoutSessions: [{ id: "w1", planId: "plan-1", planDayIndex: 0 }] });
+  // Wednesday 4 November 2026: its week runs from Monday the 2nd to Sunday the 8th.
+  const inWeekOfNov2 = () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 4, 9, 0, 0));
+  };
+
+  test("marks a day once a session this week links to it", () => {
+    inWeekOfNov2();
+    renderWithPlan({
+      workoutSessions: [{ id: "w1", date: "2026-11-08", planId: "plan-1", planDayIndex: 0 }]
+    });
 
     expect(within(card("Mon")).getByText("Logged")).toBeInTheDocument();
     expect(within(card("Tue")).queryByText("Logged")).toBeNull();
+    vi.useRealTimers();
+  });
+
+  // A plan runs for many weeks (roadmap B4), so a day logged in an earlier
+  // week is to do again this one.
+  test("does not mark a day logged in an earlier week", () => {
+    inWeekOfNov2();
+    renderWithPlan({
+      workoutSessions: [{ id: "w1", date: "2026-11-01", planId: "plan-1", planDayIndex: 0 }]
+    });
+
+    expect(within(card("Mon")).queryByText("Logged")).toBeNull();
+    vi.useRealTimers();
   });
 
   test.each([
@@ -612,7 +669,12 @@ describe("logging a plan day", () => {
     });
 
     test("is not marked by a session linked to it before rest days were told apart", () => {
-      renderWithPlan({ workoutSessions: [{ id: "w1", planId: "plan-1", planDayIndex: 1 }] });
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(2026, 10, 4, 9, 0, 0));
+      renderWithPlan({
+        workoutSessions: [{ id: "w1", date: "2026-11-03", planId: "plan-1", planDayIndex: 1 }]
+      });
+      vi.useRealTimers();
 
       expect(within(card("Tue")).queryByText("Logged")).toBeNull();
     });
