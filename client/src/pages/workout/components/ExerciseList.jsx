@@ -4,6 +4,7 @@
  * the session has no exercises.
  */
 import { useState } from "react";
+import { MAX_CARDS } from "../../../app/exerciseSets";
 import OfflineHint from "../../../components/OfflineHint";
 import useConnection from "../../../hooks/useConnection";
 
@@ -19,7 +20,7 @@ import useConnection from "../../../hooks/useConnection";
 /**
  * Lists `session`'s exercises, the current one marked. `onGoTo(index)` jumps
  * to one, `onSkip(index)` skips or restores one, and `onAdd({ name, kind })`
- * adds one. `onSwap(index)` swaps an exercise from the plan with no sets logged
+ * adds one, up to MAX_CARDS, past which Add exercise is off and says why. `onSwap(index)` swaps an exercise from the plan with no sets logged
  * (roadmap C4); only a plan session has one, and it needs the server, so Swap is
  * disabled offline.
  * @param {ExerciseListProps} props
@@ -28,6 +29,8 @@ export default function ExerciseList({ session, onGoTo, onSkip, onAdd, onSwap })
   const [name, setName] = useState("");
   const [kind, setKind] = useState(/** @type {"reps" | "seconds"} */ ("reps"));
   const offline = useConnection() === "offline";
+  // The most exercises the server takes in one workout.
+  const full = session.exercises.length >= MAX_CARDS;
 
   /** @param {import("react").FormEvent} event */
   const add = (event) => {
@@ -102,9 +105,12 @@ export default function ExerciseList({ session, onGoTo, onSkip, onAdd, onSwap })
             Seconds
           </button>
         </div>
-        <button type="submit" className="ghost">
+        <button type="submit" className="ghost" disabled={full}>
           Add exercise
         </button>
+        {full ? (
+          <span className="muted">{MAX_CARDS} exercises is the most a workout can hold.</span>
+        ) : null}
       </form>
     </details>
   );
