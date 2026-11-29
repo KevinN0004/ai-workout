@@ -963,6 +963,29 @@ describe("App", () => {
       expect(readActiveSession(ada)).toEqual(open);
     });
 
+    // The finished session stays on the device until its workout is secured,
+    // but it is not in progress any more, so nothing offers to resume it. An
+    // Undo puts it back to resume.
+    test("a finished session is not offered to resume while it saves, and is after an Undo", async () => {
+      const open = withSet();
+      writeActiveSession(ada, open);
+      stubSession(sessionResponse({ user: ada }));
+      await renderSettled("/workout");
+      await screen.findByTestId("session-page");
+
+      await act(async () => sessionPage.props.onFinish(open));
+
+      expect(window.location.pathname).toBe("/dashboard/workouts");
+      expect(readActiveSession(ada)).toEqual(open);
+      expect(screen.queryByText(/Workout in progress/)).not.toBeInTheDocument();
+      await act(async () =>
+        /** @type {{ onAction: () => void }} */ (dash.props.dashboardToast).onAction()
+      );
+      expect(screen.getByRole("status")).toHaveTextContent(
+        `Workout in progress, started ${started}.`
+      );
+    });
+
     test("Finish and Cancel reach the session handlers", async () => {
       writeActiveSession(ada, withSet());
       stubSession(sessionResponse({ user: ada }));

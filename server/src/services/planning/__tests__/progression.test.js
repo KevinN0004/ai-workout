@@ -420,6 +420,17 @@ describe("buildProgression: the lift deload", () => {
     expect(liftOf(progression).kg).toEqual({ from: 60, target: 55 });
   });
 
+  // An import from Strava is not a workout of the plan's (owner decision,
+  // 2026-11-29), so a run last week does not keep the lifts from deloading.
+  test("an import in the week before does not count as a workout", () => {
+    const run = { ...session("2026-11-02"), source: "strava" };
+    const progression = build({
+      sessions: [session("2026-10-26", { [ROW]: three(60) }), run]
+    });
+
+    expect(liftOf(progression).change).toBe("deload");
+  });
+
   test("the Sunday before the week counts as the week before", () => {
     const earlier = session("2026-10-26", { [ROW]: three(60) });
     const sunday = build({
@@ -606,6 +617,14 @@ describe("buildProgression: the deload week", () => {
 
   test("a missed week resets the count", () => {
     const sessions = [...weeks(3, "2026-09-28"), ...weeks(4)];
+    expect(deloadWeekOf(sessions)).toMatchObject({ active: false, count: 4 });
+  });
+
+  // Imports are not the plan's workouts (owner decision, 2026-11-29): a week
+  // with only an import is a missed week.
+  test("a week with only an import resets the count", () => {
+    const imported = { ...session("2026-10-05"), source: "strava" };
+    const sessions = [...weeks(3, "2026-09-28"), imported, ...weeks(4)];
     expect(deloadWeekOf(sessions)).toMatchObject({ active: false, count: 4 });
   });
 

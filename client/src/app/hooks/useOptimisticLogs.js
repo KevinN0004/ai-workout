@@ -58,6 +58,8 @@ const KEPT_MESSAGE = "Saved on this device. It will be sent when you're back onl
  * @property {string} [pendingMessage]
  * @property {string} [successMessage]
  * @property {string} [undoMessage]
+ * @property {() => void} [onSecured] called once the server has the entry, or
+ *   the outbox keeps it for a later send; never for one undone or refused
  */
 
 /**
@@ -254,7 +256,7 @@ export default function useOptimisticLogs({ setDashboard, setDashError, user, en
 
   const queueOptimisticLogCommit = useCallback(
     /** @param {LogCommit} log */
-    ({ type, item, request, outbox, pendingMessage, successMessage, undoMessage }) => {
+    ({ type, item, request, outbox, pendingMessage, successMessage, undoMessage, onSecured }) => {
       const operationId = item.id;
       // The account the entry is kept for, if it has to be: the one signed in
       // when it was logged.
@@ -304,6 +306,7 @@ export default function useOptimisticLogs({ setDashboard, setDashError, user, en
         if (!error) {
           removeOptimisticEntry(operationId);
           setDashboard(data.dashboard);
+          onSecured?.();
           // A later entry's Undo toast is left up (undoToastIdRef).
           if (!undoToastIdRef.current) showDashboardToast(successMessage || "Saved.");
           return;
@@ -317,6 +320,7 @@ export default function useOptimisticLogs({ setDashboard, setDashError, user, en
           addToOutbox(owner, { ...outbox, type, item, queuedAt: Date.now() });
         if (kept) {
           markKept(operationId);
+          onSecured?.();
           if (!undoToastIdRef.current) showDashboardToast(KEPT_MESSAGE);
           return;
         }

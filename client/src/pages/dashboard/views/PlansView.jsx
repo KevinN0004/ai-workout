@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { buildPlanDayPrefill, buildWeeklyMealPlan } from "../planUtils";
+import { weekDateKeys } from "../planWeek";
 import { isRestDay, savedPlanDays } from "../../../app/plans";
 import { getLocalDateKey, getPreferredMeasurementSystem } from "../../../app/units";
 import { sessionFromPlanDay } from "../../../app/workoutSession";
@@ -147,15 +148,20 @@ export default function PlansView({
   const savedDayFor = (weekday) =>
     savedDays?.find((day) => day.weekday === weekday && !isRestDay(day.lines)) ?? null;
 
-  // The newest plan's days a workout session links to, pending ones included,
-  // since the dashboard lists an entry still inside its undo window.
+  // The newest plan's days a workout session dated this week links to, pending
+  // ones included, since the dashboard lists an entry still inside its undo
+  // window. A plan runs for many weeks, so an earlier week's log marks nothing.
   const loggedDayIndexes = useMemo(() => {
     const sessions = Array.isArray(dashboard?.workoutSessions) ? dashboard.workoutSessions : [];
+    const thisWeek = new Set(weekDateKeys(new Date()));
     // Asked below with a day that may have no index, which has() answers false.
     return new Set(
       /** @type {Array<number | null | undefined>} */ (
         sessions
-          .filter((session) => latestPlan && session.planId === latestPlan.id)
+          .filter(
+            (session) =>
+              latestPlan && session.planId === latestPlan.id && thisWeek.has(session.date)
+          )
           .map((session) => session.planDayIndex)
       )
     );

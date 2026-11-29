@@ -613,11 +613,33 @@ describe("logging a plan day", () => {
     expect(screen.queryByRole("button", { name: "Log this workout" })).toBeNull();
   });
 
-  test("marks a day once a session links to it", () => {
-    renderWithPlan({ workoutSessions: [{ id: "w1", planId: "plan-1", planDayIndex: 0 }] });
+  // Wednesday 4 November 2026: its week runs from Monday the 2nd to Sunday the 8th.
+  const inWeekOfNov2 = () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 4, 9, 0, 0));
+  };
+
+  test("marks a day once a session this week links to it", () => {
+    inWeekOfNov2();
+    renderWithPlan({
+      workoutSessions: [{ id: "w1", date: "2026-11-08", planId: "plan-1", planDayIndex: 0 }]
+    });
 
     expect(within(card("Mon")).getByText("Logged")).toBeInTheDocument();
     expect(within(card("Tue")).queryByText("Logged")).toBeNull();
+    vi.useRealTimers();
+  });
+
+  // A plan runs for many weeks (roadmap B4), so a day logged in an earlier
+  // week is to do again this one.
+  test("does not mark a day logged in an earlier week", () => {
+    inWeekOfNov2();
+    renderWithPlan({
+      workoutSessions: [{ id: "w1", date: "2026-11-01", planId: "plan-1", planDayIndex: 0 }]
+    });
+
+    expect(within(card("Mon")).queryByText("Logged")).toBeNull();
+    vi.useRealTimers();
   });
 
   test.each([
@@ -647,7 +669,12 @@ describe("logging a plan day", () => {
     });
 
     test("is not marked by a session linked to it before rest days were told apart", () => {
-      renderWithPlan({ workoutSessions: [{ id: "w1", planId: "plan-1", planDayIndex: 1 }] });
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(2026, 10, 4, 9, 0, 0));
+      renderWithPlan({
+        workoutSessions: [{ id: "w1", date: "2026-11-03", planId: "plan-1", planDayIndex: 1 }]
+      });
+      vi.useRealTimers();
 
       expect(within(card("Tue")).queryByText("Logged")).toBeNull();
     });
