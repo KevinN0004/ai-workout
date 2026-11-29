@@ -127,7 +127,8 @@ export const mapWorkoutSession = (row = /** @type {WorkoutSessionRow} */ ({})) =
 
 /**
  * Builds the workout-session writer over `prisma`. Returns `saveWorkoutSession`,
- * which the workout route calls.
+ * which the workout route calls, and `listProgressionHistory`, which the
+ * progression route reads.
  *
  * @param {{ prisma: import("@prisma/client").PrismaClient }} deps
  */
@@ -229,5 +230,37 @@ export const createWorkoutSessionRepository = ({ prisma }) => {
     return mapWorkoutSession(/** @type {WorkoutSessionRow} */ (row));
   };
 
-  return { saveWorkoutSession };
+  /**
+   * Progression's history for a user: every workout logged in the app, dated, and
+   * with its sets only when it is on or after `since`, the start of the window its
+   * loads read. Imports are left out; progression counts only the plan's workouts.
+   * @param {{ userId: string, since: string }} args
+   */
+  const listProgressionHistory = async ({ userId, since }) => {
+    const userPk = await getUserPk(prisma, userId);
+    if (!userPk) return [];
+    // `since` is a date key the route built, so it converts.
+    const logged = { userId: userPk, source: null, workoutDate: { not: null } };
+    const [dated, recent] = await Promise.all([
+      prisma.workoutSession.findMany({
+        where: logged,
+        select: { id: true, workoutDate: true, createdAt: true }
+      }),
+      prisma.workoutSession.findMany({
+        where: { ...logged, workoutDate: { gte: /** @type {Date} */ (dateOnlyToDate(since)) } },
+        include: WORKOUT_SESSION_INCLUDE
+      })
+    ]);
+    const withSets = new Map(recent.map((row) => [row.id, mapWorkoutSession(row)]));
+    return dated.map(
+      (row) =>
+        withSets.get(row.id) ?? {
+          date: toDateOnly(row.workoutDate),
+          createdAt: toIso(row.createdAt),
+          exerciseSets: []
+        }
+    );
+  };
+
+  return { saveWorkoutSession, listProgressionHistory };
 };

@@ -9,6 +9,7 @@ import {
   buildProgression,
   clientToday,
   liftKeyOf,
+  recentWindowStart,
   weekStartOf
 } from "../../services/planning/progression.js";
 import {
@@ -32,6 +33,7 @@ import {
  * @property {ReturnType<typeof import("../../repositories/userReadRepository.js").createUserReadRepository>["findUserWithDashboard"]} findUserWithDashboard
  * @property {ReturnType<typeof import("../../services/auth/authUserService.js").createAuthUserService>["mapDbDocToUser"]} mapDbDocToUser
  * @property {ProgressionDecisionRepository["listWeekDecisions"]} listWeekDecisions
+ * @property {ReturnType<typeof import("../../repositories/workoutSessionRepository.js").createWorkoutSessionRepository>["listProgressionHistory"]} listProgressionHistory
  * @property {ProgressionDecisionRepository["saveDecision"]} saveDecision
  * @property {ProgressionDecisionRepository["removeDecision"]} removeDecision
  */
@@ -81,12 +83,14 @@ export const registerProgressionRoutes = (app, deps) => {
     findUserWithDashboard,
     mapDbDocToUser,
     listWeekDecisions,
+    listProgressionHistory,
     saveDecision,
     removeDecision
   } = deps;
 
-  // The week of `today` for the user: the newest plan, every session the
-  // dashboard read holds, the profile note and the week's answers. Undefined
+  // The week of `today` for the user: the newest plan, the sessions
+  // listProgressionHistory reads (every trained week, sets for the window), the
+  // profile note and the week's answers. Undefined
   // when the user row is gone, and null when the plan has no saved structure.
   /**
    * @param {string} userId
@@ -97,10 +101,13 @@ export const registerProgressionRoutes = (app, deps) => {
     if (!userDoc) return undefined;
     // userDoc was found with its collections, so it maps to a user with a dashboard.
     const { dashboard, profile } = /** @type {LoadedUser} */ (mapDbDocToUser(userDoc));
-    const decisions = await listWeekDecisions({ userId, weekStart: weekStartOf(today) });
+    const [decisions, sessions] = await Promise.all([
+      listWeekDecisions({ userId, weekStart: weekStartOf(today) }),
+      listProgressionHistory({ userId, since: recentWindowStart(today) })
+    ]);
     return buildProgression({
       plan: dashboard.plans[0] ?? null,
-      sessions: dashboard.workoutSessions,
+      sessions,
       decisions,
       today,
       notes: profile.notes

@@ -8,7 +8,7 @@ import { createWorkoutSessionRepository, mapWorkoutSession } from "../workoutSes
 // when sent, and removed with the session or the user. The table's own checks
 // are pinned too, because the database is the last guard on every number.
 
-const { saveWorkoutSession } = createWorkoutSessionRepository({ prisma });
+const { saveWorkoutSession, listProgressionHistory } = createWorkoutSessionRepository({ prisma });
 
 // Each read below follows the write that creates its row, so its result is cast
 // to the row. mapWorkoutSession's fixtures hold only the columns it reads.
@@ -367,5 +367,75 @@ describe("a session's Strava fields", () => {
       source: null,
       sport: null
     });
+  });
+});
+
+// Progression's history: every app workout's date, and sets only for those on or
+// after `since`, which is all its window reads.
+describe("listProgressionHistory", () => {
+  beforeEach(async () => {
+    await prisma.appUser.deleteMany({});
+  });
+
+  test("lists every app workout, with sets only in the window", async () => {
+    const user = await createUser("progression-history@example.com");
+    /**
+     * @param {string} date
+     * @param {boolean} withSet
+     */
+    const make = (date, withSet) =>
+      prisma.workoutSession.create({
+        data: {
+          userId: user.id,
+          workoutDate: new Date(`${date}T00:00:00Z`),
+          focus: "Lower",
+          ...(withSet
+            ? {
+                exerciseSets: {
+                  create: [
+                    {
+                      userId: user.id,
+                      exerciseName: "Squat",
+                      exerciseOrder: 0,
+                      setNumber: 1,
+                      reps: 5,
+                      loadKg: 100
+                    }
+                  ]
+                }
+              }
+            : {})
+        }
+      });
+    await make("2026-09-01", true);
+    await make("2026-10-12", true);
+    await make("2026-11-02", true);
+    await prisma.workoutSession.create({
+      data: {
+        userId: user.id,
+        source: "strava",
+        externalId: "5",
+        sport: "Run",
+        focus: "Run",
+        workoutDate: new Date("2026-11-03T00:00:00Z")
+      }
+    });
+
+    const history = await listProgressionHistory({ userId: user.id, since: "2026-10-12" });
+
+    expect(history.map((session) => session.date).sort()).toEqual([
+      "2026-09-01",
+      "2026-10-12",
+      "2026-11-02"
+    ]);
+    /** @param {string} date */
+    const setsOn = (date) => history.find((session) => session.date === date)?.exerciseSets;
+    expect(setsOn("2026-09-01")).toEqual([]);
+    expect(setsOn("2026-10-12")).toHaveLength(1);
+    expect(setsOn("2026-11-02")).toHaveLength(1);
+  });
+
+  test("is empty for an unknown user", async () => {
+    expect(await listProgressionHistory({ userId: "nobody", since: "2026-10-12" })).toEqual([]);
   });
 });
