@@ -26,7 +26,9 @@ const buildApp = ({ config = CONFIG, handleEvent = vi.fn(async () => "create") }
     req.log = log;
     next();
   });
+  /** @type {Array<() => unknown>} */
   const scheduled = [];
+  /** @type {number[]} */
   const limiterCalls = [];
   registerStravaWebhook(app, {
     getStravaConfig: () =>

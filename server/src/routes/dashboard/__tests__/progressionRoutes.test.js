@@ -34,7 +34,7 @@ const buildApp = (overrides = {}) => {
     findUserWithDashboard: async () => null,
     mapDbDocToUser:
       /** @type {Parameters<typeof registerProgressionRoutes>[1]["mapDbDocToUser"]} */ (
-        /** @type {unknown} */ ((doc) => doc)
+        /** @type {unknown} */ ((/** @type {unknown} */ doc) => doc)
       ),
     listWeekDecisions: async () => ({}),
     saveDecision: vi.fn(),

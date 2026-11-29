@@ -173,6 +173,7 @@ describe("stravaConnectionRepository", () => {
   test("two refreshes for one user take turns, and the second reads the first's tokens", async () => {
     const user = await createUser(EMAILS[0]);
     await saveConnection(connection(user.id));
+    /** @type {string[]} */
     const order = [];
     /** @type {() => void} */
     let release = () => {};

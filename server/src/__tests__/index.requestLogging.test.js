@@ -16,7 +16,7 @@ vi.mock("pino", async (importOriginal) => {
   // JavaScript cannot pass, so it is cast to pino's.
   const actual = /** @type {typeof import("pino")} */ (await importOriginal());
   const realPino = actual.default;
-  const sink = { write: (line) => lines.push(JSON.parse(line)) };
+  const sink = { write: (/** @type {string} */ line) => lines.push(JSON.parse(line)) };
   /**
    * @param {import("pino").LoggerOptions} options
    */

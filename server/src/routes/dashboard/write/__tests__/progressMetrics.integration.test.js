@@ -104,7 +104,7 @@ describe("POST /api/dashboard/progress-metrics", () => {
     });
 
     const metrics = response.body.dashboard?.progressMetrics || [];
-    expect(metrics.some((m) => m.date === "2026-04-02")).toBe(true);
+    expect(metrics.some((/** @type {{ date: string }} */ m) => m.date === "2026-04-02")).toBe(true);
   });
 
   test("updates in place when the same id is sent twice", async () => {

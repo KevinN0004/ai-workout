@@ -37,18 +37,19 @@ const readyClient = () =>
   );
 
 const spyStore = () => {
+  /** @type {Array<[string, string]>} */
   const calls = [];
   return /** @satisfies {{ [K in keyof RedisStore]?: unknown } & { calls: unknown }} */ ({
     calls,
     init() {},
-    async increment(key) {
+    async increment(/** @type {string} */ key) {
       calls.push(["increment", key]);
       return { totalHits: 99, resetTime: new Date() };
     },
-    async decrement(key) {
+    async decrement(/** @type {string} */ key) {
       calls.push(["decrement", key]);
     },
-    async resetKey(key) {
+    async resetKey(/** @type {string} */ key) {
       calls.push(["resetKey", key]);
     }
   });
@@ -166,7 +167,7 @@ describe("createRateLimitStore default Redis store", () => {
     const sent = [];
     const client = {
       isReady: true,
-      async sendCommand(args) {
+      async sendCommand(/** @type {string[]} */ args) {
         sent.push(args);
         const [verb, sub] = args;
         // RedisStore loads its Lua scripts in the constructor, fire-and-forget, and
@@ -202,8 +203,12 @@ describe("createRateLimitStore default Redis store", () => {
 // alarm, since the counts were always kept apart.
 describe("createRateLimitStore beside another limiter", () => {
   test("two limiters on one request are not reported as double counting", async () => {
+    /** @type {unknown[]} */
     const reported = [];
-    const logger = { error: (error) => reported.push(error), warn: () => {} };
+    const logger = {
+      error: (/** @type {unknown} */ error) => reported.push(error),
+      warn: () => {}
+    };
     /** @param {string} scope */
     const limiter = (scope) =>
       rateLimit({
@@ -219,6 +224,9 @@ describe("createRateLimitStore beside another limiter", () => {
     const response = await request(app).get("/");
 
     expect(response.status).toBe(204);
-    expect(reported.map((error) => error?.code)).not.toContain("ERR_ERL_DOUBLE_COUNT");
+    // express-rate-limit reports each misconfiguration as an error with a code.
+    expect(
+      reported.map((error) => /** @type {{ code?: string } | undefined} */ (error)?.code)
+    ).not.toContain("ERR_ERL_DOUBLE_COUNT");
   });
 });

@@ -16,7 +16,7 @@ import { createCorsPolicy } from "../corsPolicy.js";
 const fakeRequest = (origin, headers = { host: "api.example.com" }, protocol = "https") => ({
   headers: { ...headers, origin },
   protocol,
-  get: (name) => headers[name.toLowerCase()]
+  get: (/** @type {string} */ name) => headers[name.toLowerCase()]
 });
 
 // Runs the delegate and then the origin check it returns, as cors does.
@@ -26,12 +26,18 @@ const fakeRequest = (origin, headers = { host: "api.example.com" }, protocol = "
  */
 const decide = (policy, req) =>
   new Promise((resolve) => {
-    policy.corsOptionsDelegate(req, (err, options) => {
-      if (err) return resolve({ err });
-      options.origin(req.headers.origin, (originErr, allowed) =>
-        resolve({ err: originErr, allowed })
-      );
-    });
+    policy.corsOptionsDelegate(
+      req,
+      (
+        /** @type {Error | null} */ err,
+        /** @type {{ origin: (origin: string, done: (err: Error | null, allowed?: boolean) => void) => void }} */ options
+      ) => {
+        if (err) return resolve({ err });
+        options.origin(req.headers.origin, (originErr, allowed) =>
+          resolve({ err: originErr, allowed })
+        );
+      }
+    );
   });
 
 const allowed = { err: null, allowed: true };
@@ -141,7 +147,14 @@ const appWith = ({ trustProxy }) => {
   if (trustProxy) app.set("trust proxy", 1);
   app.use(cors(createCorsPolicy([], { development: false }).corsOptionsDelegate));
   app.get("/api/health", (_req, res) => res.json({ ok: true }));
-  app.use((err, _req, res, _next) => res.status(err.status ?? 500).end());
+  app.use(
+    (
+      /** @type {{ status?: number }} */ err,
+      /** @type {import("express").Request} */ _req,
+      /** @type {import("express").Response} */ res,
+      /** @type {import("express").NextFunction} */ _next
+    ) => res.status(err.status ?? 500).end()
+  );
   return app;
 };
 

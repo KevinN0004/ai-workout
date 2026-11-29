@@ -21,6 +21,7 @@ const passThroughCache = async ({ requestFn }) => ({
 
 /** @param {Partial<ExternalDataDeps>} [overrides] */
 const buildService = (overrides = {}) => {
+  /** @type {{ externalApiFailures: Record<string, number>, externalApiRetries: Record<string, number> }} */
   const metrics = { externalApiFailures: {}, externalApiRetries: {} };
   // A real logger that writes nothing, its warn spied on.
   const logger = pino({ level: "silent" });

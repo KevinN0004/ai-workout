@@ -110,17 +110,19 @@ describe("dashboard collection reads", () => {
     const first = await agent.get("/api/dashboard/workout-sessions?limit=2&offset=0");
     const second = await agent.get("/api/dashboard/workout-sessions?limit=2&offset=2");
 
-    const firstIds = first.body.workoutSessions.map((row) => row.id);
-    const secondIds = second.body.workoutSessions.map((row) => row.id);
+    const firstIds = first.body.workoutSessions.map((/** @type {{ id: string }} */ row) => row.id);
+    const secondIds = second.body.workoutSessions.map(
+      (/** @type {{ id: string }} */ row) => row.id
+    );
     expect(secondIds).toHaveLength(2);
-    expect(firstIds.some((id) => secondIds.includes(id))).toBe(false);
+    expect(firstIds.some((/** @type {string} */ id) => secondIds.includes(id))).toBe(false);
   });
 
   test("returns rows newest first", async () => {
     await seedWorkouts(3);
 
     const response = await agent.get("/api/dashboard/workout-sessions?limit=3&offset=0");
-    const ids = response.body.workoutSessions.map((row) => row.id);
+    const ids = response.body.workoutSessions.map((/** @type {{ id: string }} */ row) => row.id);
     expect(ids[0]).toBe("w-2");
   });
 
@@ -206,7 +208,7 @@ describe("dashboard collection reads", () => {
     const seen = [];
     for (let offset = 0; offset < 6; offset += 2) {
       const page = await agent.get(`/api/dashboard/workout-sessions?limit=2&offset=${offset}`);
-      seen.push(...page.body.workoutSessions.map((row) => row.id));
+      seen.push(...page.body.workoutSessions.map((/** @type {{ id: string }} */ row) => row.id));
     }
 
     expect(seen).toHaveLength(6);
@@ -249,13 +251,15 @@ describe("dashboard collection reads", () => {
 
     expect(response.status).toBe(200);
     const { dashboard } = response.body;
-    expect(dashboard.plans.map((plan) => plan.plan)).toEqual(["Monday: bench press 4x8"]);
+    expect(dashboard.plans.map((/** @type {{ plan: string }} */ plan) => plan.plan)).toEqual([
+      "Monday: bench press 4x8"
+    ]);
     expect(dashboard.calories).toEqual([
       expect.objectContaining({ date: "2026-07-02", calories: 2100 })
     ]);
-    expect(dashboard.savedExercises.map((exercise) => exercise.name)).toEqual([
-      "Barbell bench press"
-    ]);
+    expect(
+      dashboard.savedExercises.map((/** @type {{ name: string }} */ exercise) => exercise.name)
+    ).toEqual(["Barbell bench press"]);
     expect(dashboard.goals).toMatchObject({
       targetWeight: 165,
       targetCalories: 2400,

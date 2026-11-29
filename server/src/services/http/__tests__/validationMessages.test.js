@@ -28,10 +28,11 @@ import {
  * @param {unknown} body
  */
 const bodyError = (schema, body) => {
+  /** @type {unknown} */
   let sent = null;
   const res = {
     status: () => res,
-    json: (payload) => {
+    json: (/** @type {unknown} */ payload) => {
       sent = payload;
       return res;
     }

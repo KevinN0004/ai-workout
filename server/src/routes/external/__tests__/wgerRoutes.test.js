@@ -286,7 +286,7 @@ describe("GET /api/wger/exercises", () => {
 
       const response = await get(buildWgerApp(wgerRequest), "q=bench");
 
-      expect(response.body.exercises.map((e) => e.id)).toEqual([1]);
+      expect(response.body.exercises.map((/** @type {{ id: number }} */ e) => e.id)).toEqual([1]);
     });
 
     test("matches case-insensitively", async () => {
@@ -583,7 +583,9 @@ describe("GET /api/mealdb/search", () => {
 
     const response = await get(buildMealDbApp(mealDbRequest));
 
-    expect(response.body.meals.map((m) => m.id)).toEqual(["mealdb-1"]);
+    expect(response.body.meals.map((/** @type {{ id: string }} */ m) => m.id)).toEqual([
+      "mealdb-1"
+    ]);
   });
 
   describe("when MealDB is down", () => {

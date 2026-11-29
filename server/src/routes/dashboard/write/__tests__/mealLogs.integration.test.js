@@ -107,7 +107,7 @@ describe("POST /api/dashboard/meal-logs", () => {
     });
 
     const logs = response.body.dashboard?.mealLogs || [];
-    expect(logs.some((m) => m.name === "Oats")).toBe(true);
+    expect(logs.some((/** @type {{ name: string }} */ m) => m.name === "Oats")).toBe(true);
   });
 
   test("updates in place when the same id is sent twice", async () => {
@@ -190,7 +190,9 @@ describe("POST /api/dashboard/meal-logs", () => {
       expect(row.legacyId).toBe("meal-logs-2026-06-08");
 
       const entries = response.body.dashboard?.calories || [];
-      expect(entries.some((entry) => entry.calories === 900)).toBe(true);
+      expect(
+        entries.some((/** @type {{ calories: number }} */ entry) => entry.calories === 900)
+      ).toBe(true);
     });
 
     test("updates the same entry as more meals are logged that day", async () => {
@@ -313,10 +315,12 @@ describe("POST /api/dashboard/meal-logs", () => {
         appUser: client.appUser,
         mealLog: client.mealLog,
         // The save's own arguments, passed on as it gave them.
-        $queryRaw: (...args) =>
+        $queryRaw: (/** @type {unknown[]} */ ...args) =>
           client.$queryRaw(.../** @type {Parameters<typeof client.$queryRaw>} */ (args)),
         calorieEntry: {
-          findFirst: (args) => client.calorieEntry.findFirst(args),
+          findFirst: (
+            /** @type {import("@prisma/client").Prisma.CalorieEntryFindFirstArgs} */ args
+          ) => client.calorieEntry.findFirst(args),
           create: () => Promise.reject(new Error("derived write failed")),
           update: () => Promise.reject(new Error("derived write failed")),
           upsert: () => Promise.reject(new Error("derived write failed"))
@@ -325,7 +329,9 @@ describe("POST /api/dashboard/meal-logs", () => {
     const failingPrisma =
       /** @satisfies {{ [K in keyof import("@prisma/client").PrismaClient]?: unknown }} */ ({
         ...failingOver(prisma),
-        $transaction: (callback) => prisma.$transaction((tx) => callback(failingOver(tx)))
+        $transaction: (
+          /** @type {(client: ReturnType<typeof failingOver>) => Promise<unknown>} */ callback
+        ) => prisma.$transaction((tx) => callback(failingOver(tx)))
       });
     // The failing client holds the delegates the save uses, so it is cast through
     // unknown; each meal below holds only the fields the save reads.
@@ -405,10 +411,16 @@ describe("POST /api/dashboard/meal-logs", () => {
           if (prop === "mealLog") {
             return {
               ...target.mealLog,
-              findFirst: (args) => target.mealLog.findFirst(args),
-              create: (args) => target.mealLog.create(args),
-              update: (args) => target.mealLog.update(args),
-              aggregate: async (args) => {
+              findFirst: (
+                /** @type {import("@prisma/client").Prisma.MealLogFindFirstArgs} */ args
+              ) => target.mealLog.findFirst(args),
+              create: (/** @type {import("@prisma/client").Prisma.MealLogCreateArgs} */ args) =>
+                target.mealLog.create(args),
+              update: (/** @type {import("@prisma/client").Prisma.MealLogUpdateArgs} */ args) =>
+                target.mealLog.update(args),
+              aggregate: async (
+                /** @type {import("@prisma/client").Prisma.MealLogAggregateArgs} */ args
+              ) => {
                 const sum = await target.mealLog.aggregate(args);
                 await meet();
                 return sum;
@@ -422,7 +434,9 @@ describe("POST /api/dashboard/meal-logs", () => {
     const racingPrisma = new Proxy(prisma, {
       get(target, prop) {
         if (prop === "$transaction") {
-          return (callback) => target.$transaction((tx) => callback(pausingAfterSum(tx)));
+          return (
+            /** @type {(tx: import("@prisma/client").Prisma.TransactionClient) => Promise<unknown>} */ callback
+          ) => target.$transaction((tx) => callback(pausingAfterSum(tx)));
         }
         return Reflect.get(target, prop);
       }

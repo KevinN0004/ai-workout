@@ -100,7 +100,7 @@ describe("saved exercise routes", () => {
   test("surfaces the exercise in the dashboard payload", async () => {
     const response = await save(agent, csrfToken, { name: "Deadlift" });
     const saved = response.body.dashboard?.savedExercises || [];
-    expect(saved.some((row) => row.name === "Deadlift")).toBe(true);
+    expect(saved.some((/** @type {{ name: string }} */ row) => row.name === "Deadlift")).toBe(true);
   });
 
   test("deduplicates by external exercise id rather than inserting again", async () => {

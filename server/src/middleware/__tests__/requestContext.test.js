@@ -11,6 +11,7 @@ import { createRequestContextMiddleware } from "../requestContext.js";
 // records the child's calls.
 
 const createResponseHarness = () => {
+  /** @type {Record<string | symbol, Function>} */
   const listeners = {};
   return /** @type {import("express").Response & { headers: Record<string, unknown>, finish: () => void }} */ ({
     statusCode: 200,

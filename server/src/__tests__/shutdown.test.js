@@ -11,6 +11,7 @@ const createLogger = () => ({
  * @param {Record<string, unknown>} [overrides]
  */
 const buildDeps = (overrides = {}) => {
+  /** @type {string[]} */
   const order = [];
   const httpServer = {
     close: vi.fn((cb) => {
@@ -28,7 +29,7 @@ const buildDeps = (overrides = {}) => {
       /** @type {unknown} */ (
         /** @satisfies {{ [K in keyof Parameters<typeof createShutdownHandler>[0]]?: unknown }} */ ({
           logger: createLogger(),
-          toShortText: (value) => String(value || ""),
+          toShortText: (/** @type {unknown} */ value) => String(value || ""),
           getHttpServer: () => httpServer,
           closeSessionStore: vi.fn(async () => {
             order.push("session");

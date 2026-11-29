@@ -96,7 +96,7 @@ describe("the plan swap routes without a database", () => {
       );
     const app = buildApp(
       {
-        rewritePlan: async ({ rewrite }) => {
+        rewritePlan: async (/** @type {{ rewrite: (plan: unknown) => unknown }} */ { rewrite }) => {
           // The swap below is one the rules offer, so the rewrite answers.
           written =
             /** @type {import("../../../repositories/generatedPlanRepository.js").PlanRewrite} */ (

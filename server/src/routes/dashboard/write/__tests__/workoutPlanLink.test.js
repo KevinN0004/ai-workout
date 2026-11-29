@@ -38,13 +38,17 @@ const buildApp = ({ saveWorkoutSession }) => {
     /** @type {Deps} */ (
       /** @type {unknown} */ (
         /** @satisfies {{ [K in keyof Deps]?: unknown }} */ ({
-          requireAuth: (_req, _res, next) => next(),
+          requireAuth: (
+            /** @type {unknown} */ _req,
+            /** @type {unknown} */ _res,
+            /** @type {() => void} */ next
+          ) => next(),
           validateBody,
           workoutSessionBodySchema,
           buildWorkoutSessionEntry,
           saveWorkoutSession,
           findUserWithDashboard: async () => ({ id: "u-1" }),
-          mapDbDocToUser: (doc) => doc,
+          mapDbDocToUser: (/** @type {unknown} */ doc) => doc,
           buildDashboardResponse: async () => ({ dashboard: {} })
         })
       )

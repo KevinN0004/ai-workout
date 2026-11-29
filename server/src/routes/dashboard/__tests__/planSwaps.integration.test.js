@@ -193,7 +193,9 @@ describe("the plan swap routes", () => {
       areas: SWAP_AREAS,
       alternatives: swapOptions(saved, GOBLET, rulesForPlan(saved, { age: AGE, area: null }))
     });
-    expect(plain.body.alternatives.map((option) => option.name)).toContain(SUMO);
+    expect(
+      plain.body.alternatives.map((/** @type {{ name: string }} */ option) => option.name)
+    ).toContain(SUMO);
 
     const knee = await agent.get(optionsPath(row.legacyId, GOBLET, "knee"));
     expect(knee.status).toBe(200);

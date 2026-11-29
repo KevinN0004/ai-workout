@@ -14,7 +14,9 @@ const firstWord = (sql) => String(sql).trim().split(/\s+/)[0].toLowerCase();
  * @param {{ failOnSqlContaining?: string | null }} [options]
  */
 const createFakePool = ({ failOnSqlContaining = null } = {}) => {
+  /** @type {Array<{ tag: string, verb: string, text: string }>} */
   const calls = [];
+  /** @type {Array<ReturnType<typeof makeClient>>} */
   const checkedOut = [];
   let seq = 0;
 
@@ -47,7 +49,7 @@ const createFakePool = ({ failOnSqlContaining = null } = {}) => {
   return {
     calls,
     checkedOut,
-    query: (sql) => poolClient.query(sql),
+    query: (/** @type {unknown} */ sql) => poolClient.query(sql),
     connect: async () => {
       seq += 1;
       const client = makeClient(`client-${seq}`);
@@ -128,7 +130,9 @@ describe("applyMigrations", () => {
   // so nothing here noticed when the default was briefly writing to stderr.
   test("writes progress to stdout by default", async () => {
     const pool = createFakePool();
+    /** @type {string[]} */
     const out = [];
+    /** @type {string[]} */
     const err = [];
     const outSpy = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
       out.push(String(chunk));

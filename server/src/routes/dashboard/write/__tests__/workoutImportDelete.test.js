@@ -22,14 +22,18 @@ const buildApp = (overrides = {}, user = { id: "u-1" }) => {
   });
   const deps =
     /** @satisfies {{ [K in keyof Parameters<typeof registerWorkoutAndGoalRoutes>[1]]?: unknown }} */ ({
-      requireAuth: (req, res, next) => {
+      requireAuth: (
+        /** @type {{ user?: object | null }} */ req,
+        /** @type {import("express").Response} */ res,
+        /** @type {() => void} */ next
+      ) => {
         if (!user) return res.status(401).json({ error: "Not signed in." });
         req.user = user;
         next();
       },
       deleteImportById: vi.fn(async () => true),
       findUserWithDashboard: vi.fn(async () => ({ userId: "u-1" })),
-      mapDbDocToUser: (doc) => doc,
+      mapDbDocToUser: (/** @type {unknown} */ doc) => doc,
       buildDashboardResponse: vi.fn(async () => ({ dashboard: { workoutSessions: [] } })),
       ...overrides
     });

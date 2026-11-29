@@ -52,12 +52,13 @@ const buildService = (overrides = {}) =>
 
 // Just enough of an express response for the cookie writers and the guards.
 const buildRes = () => {
+  /** @type {Record<string, unknown>} */
   const headers = {};
   const res = {
     statusCode: null,
     body: null,
-    getHeader: (name) => headers[name],
-    setHeader: (name, value) => {
+    getHeader: (/** @type {string} */ name) => headers[name],
+    setHeader: (/** @type {string} */ name, /** @type {unknown} */ value) => {
       headers[name] = value;
     },
     status: vi.fn((code) => {
@@ -209,8 +210,18 @@ describe("cookies", () => {
   });
 
   test.each([
-    ["the session cookie", (service, res) => service.clearSessionCookie(res), "sid="],
-    ["the csrf cookie", (service, res) => service.clearCsrfCookie(res), "csrfToken="]
+    [
+      "the session cookie",
+      (/** @type {SessionService} */ service, /** @type {FakeResponse} */ res) =>
+        service.clearSessionCookie(res),
+      "sid="
+    ],
+    [
+      "the csrf cookie",
+      (/** @type {SessionService} */ service, /** @type {FakeResponse} */ res) =>
+        service.clearCsrfCookie(res),
+      "csrfToken="
+    ]
   ])("clearing %s expires it immediately", (_label, clear, prefix) => {
     const res = buildRes();
 

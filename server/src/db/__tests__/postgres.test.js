@@ -33,7 +33,7 @@ const pg = vi.hoisted(() => ({
 vi.mock("pg", () => {
   // beforeEach sets connect and end before any test builds a Pool.
   class Pool {
-    constructor(args) {
+    constructor(/** @type {import("pg").PoolConfig} */ args) {
       if (pg.poolThrows) throw pg.poolThrows;
       pg.poolArgs.push(args);
     }
@@ -47,7 +47,7 @@ vi.mock("pg", () => {
     }
 
     // Only 'error' matters here; the test emits it by calling the listener.
-    on(event, listener) {
+    on(/** @type {string} */ event, /** @type {(err: unknown) => void} */ listener) {
       pg.listeners[event] = listener;
       return this;
     }

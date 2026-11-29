@@ -42,6 +42,8 @@ const argon2Options = { timeCost: 2, memoryCost: 8192, parallelism: 1, hashLengt
 // take, with createSession and deleteSession the vi.fn()s some tests make reject.
 /** @typedef {Parameters<typeof registerAuthRoutes>[1]} AuthDeps */
 /** @typedef {NonNullable<Awaited<ReturnType<AuthDeps["findUserWithDashboard"]>>>} UserDoc */
+/** @typedef {Parameters<AuthDeps["deleteUser"]>[0]} DeleteUserArgs */
+/** @typedef {Parameters<Parameters<typeof createAuthUserService>[0]["updatePasswordHash"]>[0]} PasswordHashWrite */
 /** @type {UserDoc[]} */
 let rows;
 /** @type {Array<{ token: string, userId: string }>} */
@@ -427,7 +429,7 @@ describe("POST /api/auth/signup", () => {
   test("undoes the account when its session cannot be stored, so a retry signs up", async () => {
     let storeUp = false;
     const app = buildApp({
-      createSession: async (userId) => {
+      createSession: async (/** @type {Parameters<AuthDeps["createSession"]>[0]} */ userId) => {
         if (!storeUp) throw storeDown();
         sessions.push({ token: "sess-retry", userId });
         return "sess-retry";
@@ -722,6 +724,7 @@ describe("POST /api/auth/login", () => {
   // instead, with its own authUserService wired to a spyable
   // updatePasswordHash.
   test("a pbkdf2 -> argon2id upgrade on login does not stamp passwordChangedAt", async () => {
+    /** @type {PasswordHashWrite[]} */
     const updates = [];
     const upgradeUserPasswordToArgon2id = createAuthUserService({
       cleanText,
@@ -876,9 +879,10 @@ describe("POST /api/auth/password", () => {
   });
 
   test("asks the repository to stamp the change so other sessions can be invalidated", async () => {
+    /** @type {PasswordHashWrite[]} */
     const updates = [];
     const app = passwordApp({
-      updatePasswordHash: async (args) => {
+      updatePasswordHash: async (/** @type {PasswordHashWrite} */ args) => {
         updates.push(args);
         return true;
       }
@@ -1111,9 +1115,10 @@ describe("DELETE /api/auth/me", () => {
   };
 
   test("deletes the account and the old credentials stop working", async () => {
+    /** @type {string[]} */
     const deleted = [];
     const app = deleteApp({
-      deleteUser: async ({ userId }) => {
+      deleteUser: async (/** @type {DeleteUserArgs} */ { userId }) => {
         deleted.push(userId);
         const index = rows.findIndex((row) => row.userId === userId);
         if (index >= 0) rows.splice(index, 1);
@@ -1138,13 +1143,16 @@ describe("DELETE /api/auth/me", () => {
   // Roadmap C2: the account's Strava access is revoked before the account goes,
   // while its tokens can still be read; the cascade removes the rest.
   test("Strava access is revoked first, for the signed-in user", async () => {
+    /** @type {string[]} */
     const order = [];
     const app = deleteApp({
-      revokeStravaAccess: async (userId) => {
+      revokeStravaAccess: async (
+        /** @type {Parameters<AuthDeps["revokeStravaAccess"]>[0]} */ userId
+      ) => {
         order.push(`revoke ${userId}`);
         return null;
       },
-      deleteUser: async ({ userId }) => {
+      deleteUser: async (/** @type {DeleteUserArgs} */ { userId }) => {
         order.push(`delete ${userId}`);
         return true;
       }
@@ -1162,10 +1170,11 @@ describe("DELETE /api/auth/me", () => {
   });
 
   test("a revoke Strava refused is logged by kind, and never blocks the delete", async () => {
+    /** @type {string[]} */
     const deleted = [];
     const app = deleteApp({
       revokeStravaAccess: async () => "unavailable",
-      deleteUser: async ({ userId }) => {
+      deleteUser: async (/** @type {DeleteUserArgs} */ { userId }) => {
         deleted.push(userId);
         return true;
       }
@@ -1186,9 +1195,10 @@ describe("DELETE /api/auth/me", () => {
   });
 
   test("a wrong password is rejected and the account survives", async () => {
+    /** @type {string[]} */
     const deleted = [];
     const app = deleteApp({
-      deleteUser: async ({ userId }) => {
+      deleteUser: async (/** @type {DeleteUserArgs} */ { userId }) => {
         deleted.push(userId);
         return true;
       }
@@ -1244,7 +1254,7 @@ describe("DELETE /api/auth/me", () => {
   // session itself could not be ended.
   test("answers 503, and still clears both cookies, when the store cannot drop the session", async () => {
     const app = deleteApp({
-      deleteUser: async ({ userId }) => {
+      deleteUser: async (/** @type {DeleteUserArgs} */ { userId }) => {
         const index = rows.findIndex((row) => row.userId === userId);
         if (index >= 0) rows.splice(index, 1);
         return true;
@@ -1290,7 +1300,7 @@ describe("DELETE /api/auth/me", () => {
   // not.
   test("a session belonging to the deleted user no longer authenticates", async () => {
     const app = deleteApp({
-      deleteUser: async ({ userId }) => {
+      deleteUser: async (/** @type {DeleteUserArgs} */ { userId }) => {
         const index = rows.findIndex((row) => row.userId === userId);
         if (index >= 0) rows.splice(index, 1);
         return true;

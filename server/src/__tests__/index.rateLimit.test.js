@@ -56,6 +56,7 @@ afterAll(() => {
 // test cannot answer first.
 const OUT_OF_THE_WAY = "1000";
 
+/** @type {import("node:http").Server[]} */
 let running = [];
 
 // Each key is always assigned, never deleted, before the import. index.js calls

@@ -45,7 +45,12 @@ const buildApp = ({ user = { id: "u-1" } } = {}) => {
     findUserWithDashboard,
     mapDbDocToUser:
       /** @type {Parameters<typeof registerDashboardReadRoutes>[1]["mapDbDocToUser"]} */ (
-        /** @type {unknown} */ ((doc) => ({ id: doc.userId, dashboard: doc.dashboard }))
+        /** @type {unknown} */ (
+          (/** @type {{ userId: string, dashboard: unknown }} */ doc) => ({
+            id: doc.userId,
+            dashboard: doc.dashboard
+          })
+        )
       ),
     requireAuth: (req, _res, next) => {
       req.user = /** @type {import("../../../services/auth/authUserService.js").AuthUser} */ (user);

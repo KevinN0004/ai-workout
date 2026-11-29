@@ -842,12 +842,18 @@ describe("rankFreshPm25Stations", () => {
   // Absent is stale, never fresh: a station that does not say when it last
   // reported is not trusted to be reporting now.
   test.each([
-    ["no datetimeLast", (s) => delete s.datetimeLast],
-    ["a null datetimeLast", (s) => (s.datetimeLast = null)],
-    ["an empty datetimeLast", (s) => (s.datetimeLast = {})],
-    ["a null utc", (s) => (s.datetimeLast = { utc: null, local: null })],
-    ["an empty utc", (s) => (s.datetimeLast = { utc: "" })],
-    ["an unparseable utc", (s) => (s.datetimeLast = { utc: "recently" })]
+    ["no datetimeLast", (/** @type {Record<string, unknown>} */ s) => delete s.datetimeLast],
+    ["a null datetimeLast", (/** @type {Record<string, unknown>} */ s) => (s.datetimeLast = null)],
+    ["an empty datetimeLast", (/** @type {Record<string, unknown>} */ s) => (s.datetimeLast = {})],
+    [
+      "a null utc",
+      (/** @type {Record<string, unknown>} */ s) => (s.datetimeLast = { utc: null, local: null })
+    ],
+    ["an empty utc", (/** @type {Record<string, unknown>} */ s) => (s.datetimeLast = { utc: "" })],
+    [
+      "an unparseable utc",
+      (/** @type {Record<string, unknown>} */ s) => (s.datetimeLast = { utc: "recently" })
+    ]
   ])("reads %s as stale", (_label, strip) => {
     const unknown = candidate({ id: 1, last: hoursBefore(0), distance: 100 });
     strip(unknown);

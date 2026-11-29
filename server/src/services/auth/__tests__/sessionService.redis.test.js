@@ -18,7 +18,9 @@ import { createSessionService, SessionStoreUnavailableError } from "../sessionSe
 /** @typedef {Partial<Parameters<typeof createSessionService>[0]>} ServiceOverrides */
 
 const createClient = vi.fn();
-vi.mock("redis", () => ({ createClient: (...args) => createClient(...args) }));
+vi.mock("redis", () => ({
+  createClient: (/** @type {unknown[]} */ ...args) => createClient(...args)
+}));
 
 /**
  * @param {unknown} value
@@ -44,6 +46,7 @@ let fakeRedis;
 /** @param {Record<string, unknown>} [overrides] */
 const buildFakeRedis = (overrides = {}) => {
   const store = new Map();
+  /** @type {Record<string, (arg: unknown) => void>} */
   const handlers = {};
   return {
     store,
@@ -279,6 +282,7 @@ describe("reconnecting", () => {
   // boot cannot hold the server back from listen(): it returns an Error after
   // five retries, which ends connect().
   test("during startup, gives up after five retries", async () => {
+    /** @type {Array<number | Error>} */
     let waits = [];
     fakeRedis.connect = vi.fn(async () => {
       waits = [0, 1, 4, 5].map((retries) => strategyOf()(retries));

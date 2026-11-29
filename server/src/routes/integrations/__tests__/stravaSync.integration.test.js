@@ -218,7 +218,9 @@ describe("deleting an import", () => {
       .expect(200);
 
     expect(deleted.body.ok).toBe(true);
-    const shown = deleted.body.dashboard.workoutSessions.map((session) => session.externalId);
+    const shown = deleted.body.dashboard.workoutSessions.map(
+      (/** @type {{ externalId: string | null }} */ session) => session.externalId
+    );
     expect(shown).not.toContain("5001");
     expect(shown).toContain("5002");
 
