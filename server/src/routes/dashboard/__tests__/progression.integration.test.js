@@ -138,7 +138,9 @@ const logWorkout = async (agent, csrfToken, date, names = [ROW, BOX], loadKg = 4
  * @param {string} name
  */
 const liftOf = (response, name) =>
-  response.body.progression.lifts.find((lift) => lift.name === name);
+  response.body.progression.lifts.find(
+    (/** @type {{ name: string }} */ lift) => lift.name === name
+  );
 
 /**
  * @param {string} weekStart
@@ -232,7 +234,9 @@ describe("the progression routes", () => {
 
     const response = await agent.get("/api/dashboard/progression");
 
-    expect(response.body.progression.lifts.map((lift) => lift.name)).toEqual([ROW, BOX]);
+    expect(
+      response.body.progression.lifts.map((/** @type {{ name: string }} */ lift) => lift.name)
+    ).toEqual([ROW, BOX]);
   });
 
   test("a client date a day off is kept, and one two days off is replaced", async () => {

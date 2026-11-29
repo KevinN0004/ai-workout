@@ -126,7 +126,7 @@ describe("the requests", () => {
   });
 
   test("a token answer missing a token or its expiry is unavailable", async () => {
-    for (const missing of ["access_token", "refresh_token", "expires_at"]) {
+    for (const missing of /** @type {const} */ (["access_token", "refresh_token", "expires_at"])) {
       const { [missing]: _dropped, ...rest } = TOKENS;
       const { client } = clientWith(answer(200, rest));
       await expect(client.refresh("refresh-old")).rejects.toMatchObject({ kind: "unavailable" });

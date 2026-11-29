@@ -126,7 +126,7 @@ const createFakeRedis = () => {
   return {
     isReady: true,
     store,
-    async get(key) {
+    async get(/** @type {string} */ key) {
       const entry = store.get(key);
       if (!entry) return null;
       if (entry.expiresAtMs <= Date.now()) {
@@ -135,7 +135,11 @@ const createFakeRedis = () => {
       }
       return entry.value;
     },
-    async set(key, value, options = {}) {
+    async set(
+      /** @type {string} */ key,
+      /** @type {unknown} */ value,
+      /** @type {{ PX?: number }} */ options = {}
+    ) {
       const ttlMs = options.PX ?? 60_000;
       store.set(key, { value, expiresAtMs: Date.now() + ttlMs });
       return "OK";

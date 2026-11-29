@@ -21,6 +21,7 @@ const byId = new Map(EXERCISES.map((entry) => [entry.id, entry]));
  * @param {string} area
  */
 const isOk = (entry, area) => !entry.flags[area];
+/** @type {Record<string, number>} */
 const LEVEL_RANK = { beginner: 0, intermediate: 1, advanced: 2 };
 
 describe("the library's entries", () => {

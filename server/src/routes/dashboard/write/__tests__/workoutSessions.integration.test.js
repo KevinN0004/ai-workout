@@ -152,7 +152,7 @@ describe("POST /api/dashboard/workout-sessions", () => {
     });
 
     const workouts = second.body.dashboard?.workouts || [];
-    expect(workouts.filter((w) => w.id === "w-dupe")).toHaveLength(1);
+    expect(workouts.filter((/** @type {{ id: string }} */ w) => w.id === "w-dupe")).toHaveLength(1);
   });
 
   test("returns dashboard workouts newest first", async () => {

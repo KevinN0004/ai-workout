@@ -230,7 +230,9 @@ describe("remaining user write paths", () => {
       expect(rows[0].source).toBe("manual");
 
       const entries = response.body.dashboard?.calories || [];
-      expect(entries.some((row) => row.calories === 2100)).toBe(true);
+      expect(entries.some((/** @type {{ calories: number }} */ row) => row.calories === 2100)).toBe(
+        true
+      );
     });
 
     test("each submission is a new entry", async () => {
@@ -372,7 +374,7 @@ describe("remaining user write paths", () => {
             get(target, prop) {
               const value = Reflect.get(target, prop);
               if (prop !== method) return typeof value === "function" ? value.bind(target) : value;
-              return async (args) => {
+              return async (/** @type {unknown} */ args) => {
                 const result = await value.call(target, args);
                 await meet();
                 return result;
@@ -393,7 +395,9 @@ describe("remaining user write paths", () => {
         return new Proxy(prisma, {
           get(target, prop) {
             if (prop === "$transaction") {
-              return (callback) => target.$transaction((tx) => callback(pausingTx(tx)));
+              return (
+                /** @type {(tx: import("@prisma/client").Prisma.TransactionClient) => Promise<unknown>} */ callback
+              ) => target.$transaction((tx) => callback(pausingTx(tx)));
             }
             return Reflect.get(target, prop);
           }

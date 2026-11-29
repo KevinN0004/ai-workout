@@ -19,7 +19,7 @@ import { positiveOrNull } from "../services/integrations/stravaMapping.js";
 
 // One set row holding `value` in `field`, read back through the mapper.
 /**
- * @param {string} field
+ * @param {"reps" | "seconds" | "loadKg" | "rpe"} field
  * @param {unknown} value
  */
 const readSetField = (field, value) =>
@@ -95,6 +95,7 @@ const ABSENT = [
 // them a measured 0 correctly gives the absent answer, and asserting otherwise
 // would be wrong. Flattening this column would either force a false assertion
 // or quietly drop the zero check for everyone.
+/** @type {Array<{ name: string, call: (value: unknown) => unknown, absent: unknown, zeroIsValid: boolean }>} */
 const helpers = [
   {
     name: "toNumberOrNull",
@@ -159,18 +160,18 @@ const helpers = [
   // A set's four numbers as mapWorkoutSession reads them from a row. The
   // table never stores 0 seconds or RPE 0, but the reader must not decide
   // that: it passes a stored value through, and makes nothing of a missing one.
-  ...["reps", "seconds", "loadKg", "rpe"].map((field) => ({
+  .../** @type {const} */ (["reps", "seconds", "loadKg", "rpe"]).map((field) => ({
     name: `mapWorkoutSession (a set's ${field})`,
-    call: (value) => readSetField(field, value),
+    call: (/** @type {unknown} */ value) => readSetField(field, value),
     absent: null,
     zeroIsValid: true
   })),
   // An import's two numbers (roadmap C2), read the same way. The table keeps
   // only a positive distance or heart rate, and Strava's 0 is turned away
   // before it is saved, but the reader still passes a stored value through.
-  ...["distanceMeters", "averageHeartrate"].map((field) => ({
+  .../** @type {const} */ (["distanceMeters", "averageHeartrate"]).map((field) => ({
     name: `mapWorkoutSession (an import's ${field})`,
-    call: (value) =>
+    call: (/** @type {unknown} */ value) =>
       mapWorkoutSession(/** @type {WorkoutSessionRow} */ ({ [field]: value }))[field],
     absent: null,
     zeroIsValid: true
@@ -178,9 +179,9 @@ const helpers = [
   // The three numbers progression reads from a logged set (roadmap B4): a
   // missing load is no load and a missing RPE is never easy, so neither may
   // become 0.
-  ...["reps", "loadKg", "rpe"].map((field) => ({
+  .../** @type {const} */ (["reps", "loadKg", "rpe"]).map((field) => ({
     name: `readSet (a set's ${field})`,
-    call: (value) => readSet({ [field]: value })[field],
+    call: (/** @type {unknown} */ value) => readSet({ [field]: value })[field],
     absent: null,
     zeroIsValid: true
   }))

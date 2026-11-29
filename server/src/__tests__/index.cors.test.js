@@ -12,6 +12,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 // and prisma.js caches its client on globalThis outside production, so no
 // second database client is created.
 
+/** @type {import("node:http").Server[]} */
 let running = [];
 
 // Both variables are always set explicitly, never deleted. index.js calls
@@ -225,11 +226,20 @@ describe("CORS and the server's own origin", () => {
   });
 
   test.each([
-    ["another port on the same host", (base) => base.replace(/:\d+$/, ":1")],
-    ["the same host with no port", (base) => base.replace(/:\d+$/, "")],
-    ["the same host over https", (base) => base.replace("http://", "https://")],
-    ["the same port on another host", (base) => base.replace("127.0.0.1", "127.0.0.2")],
-    ["the same port under another name", (base) => base.replace("127.0.0.1", "localhost")]
+    ["another port on the same host", (/** @type {string} */ base) => base.replace(/:\d+$/, ":1")],
+    ["the same host with no port", (/** @type {string} */ base) => base.replace(/:\d+$/, "")],
+    [
+      "the same host over https",
+      (/** @type {string} */ base) => base.replace("http://", "https://")
+    ],
+    [
+      "the same port on another host",
+      (/** @type {string} */ base) => base.replace("127.0.0.1", "127.0.0.2")
+    ],
+    [
+      "the same port under another name",
+      (/** @type {string} */ base) => base.replace("127.0.0.1", "localhost")
+    ]
   ])("%s is not its own origin", async (_label, toOrigin) => {
     const baseUrl = await startApp("https://app.example.com");
 
@@ -276,7 +286,7 @@ describe("CORS and the server's own origin", () => {
   // A request with no Host has no own origin, so nothing can equal it: not the
   // address it reached, and not the "http://undefined" a template would build.
   test.each([
-    ["the address it reached", (base) => base],
+    ["the address it reached", (/** @type {string} */ base) => base],
     ["the origin an unchecked Host would build", () => "http://undefined"]
   ])("a request with no Host is not its own origin for %s", async (_label, toOrigin) => {
     const baseUrl = await startApp("https://app.example.com");

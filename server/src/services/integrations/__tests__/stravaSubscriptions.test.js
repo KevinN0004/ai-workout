@@ -28,6 +28,7 @@ const answer = (status, body) =>
  * @param {{ env?: Record<string, string | undefined>, responses?: (Response | Error)[] }} [options]
  */
 const run = async (argv, { env = ENV, responses = [] } = {}) => {
+  /** @type {string[]} */
   const printed = [];
   const fetchImpl = vi.fn(async () => {
     const next = responses.shift();

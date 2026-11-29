@@ -26,8 +26,9 @@ const parse = (body) => {
   let error = null;
   const res = {
     status: () => res,
-    json: (payload) => {
-      error = payload.error;
+    json: (/** @type {unknown} */ payload) => {
+      // validateBody answers a refusal as { error }.
+      error = /** @type {{ error: string }} */ (payload).error;
       return res;
     }
   };

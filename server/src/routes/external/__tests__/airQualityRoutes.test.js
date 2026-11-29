@@ -261,9 +261,9 @@ describe("GET /api/air-quality/current", () => {
       expect(project(answer)).toEqual(
         projectOpenAqStations(answer, { latitude: 40.1, longitude: -75.2 })
       );
-      expect(project(answer).results.map((item) => item.id)).toEqual([
-        100, 101, 102, 103, 104, 105, 106, 107, 108, 109
-      ]);
+      expect(project(answer).results.map((/** @type {{ id: unknown }} */ item) => item.id)).toEqual(
+        [100, 101, 102, 103, 104, 105, 106, 107, 108, 109]
+      );
       expect(project(answer).meta).toEqual({ found: 12, returned: 12 });
       expect(openAqRequest.mock.calls[1]).toHaveLength(1);
       expect(openAqRequest.mock.calls[2]).toHaveLength(2);
@@ -378,7 +378,12 @@ describe("GET /api/air-quality/current", () => {
         name: "Tower Hamlets",
         country: "United Kingdom"
       });
-      expect(fromFull.pollutants.map((item) => [item.label, item.unit])).toEqual([
+      expect(
+        fromFull.pollutants.map((/** @type {{ label: string, unit: string }} */ item) => [
+          item.label,
+          item.unit
+        ])
+      ).toEqual([
         ["PM2.5", "ug/m3"],
         ["Ozone", "ppm"]
       ]);
@@ -918,7 +923,9 @@ describe("GET /api/air-quality/current", () => {
 
       const response = await get(buildApp(openAqRequest));
 
-      expect(response.body.pollutants.map((item) => item.code)).toEqual(["pm25"]);
+      expect(
+        response.body.pollutants.map((/** @type {{ code: string }} */ item) => item.code)
+      ).toEqual(["pm25"]);
     });
 
     test("drops a reading with no value", async () => {
@@ -929,7 +936,9 @@ describe("GET /api/air-quality/current", () => {
 
       const response = await get(buildApp(openAqRequest));
 
-      expect(response.body.pollutants.map((item) => item.code)).toEqual(["pm25"]);
+      expect(
+        response.body.pollutants.map((/** @type {{ code: string }} */ item) => item.code)
+      ).toEqual(["pm25"]);
     });
 
     // Stations report the same pollutant from more than one sensor. The first

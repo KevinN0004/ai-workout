@@ -8,6 +8,8 @@ import { createTokenCipher } from "../tokenCipher.js";
 // The repositories are in-memory fakes, fetch is stubbed, and the clock is fixed.
 
 /** @typedef {Parameters<typeof createStravaService>[0]} StravaDeps */
+/** @typedef {StravaDeps["connections"]} Connections */
+/** @typedef {StravaDeps["imports"]} Imports */
 /** @typedef {ReturnType<typeof import("../stravaConfig.js").readStravaConfig>} StravaConfig */
 /** @typedef {import("../../../repositories/stravaConnectionRepository.js").StravaConnectionRow} ConnectionRow */
 
@@ -82,12 +84,25 @@ const fakeConnections = (row, { underLock } = {}) => {
   return /** @satisfies {{ [K in keyof StravaDeps["connections"]]?: unknown } & { state: unknown }} */ ({
     state,
     findConnection: async () => (state.row ? { ...state.row } : null),
-    withRefreshLock: async (_args, fn) => {
+    withRefreshLock: async (
+      /** @type {Parameters<Connections["withRefreshLock"]>[0]} */ _args,
+      /** @type {Parameters<Connections["withRefreshLock"]>[1]} */ fn
+    ) => {
       state.locks += 1;
       const locked = underLock === undefined ? state.row : underLock;
-      return locked ? fn("tx", { ...locked }) : null;
+      // "tx" stands in for the transaction, which this fake store only records.
+      return locked
+        ? fn(/** @type {Parameters<typeof fn>[0]} */ (/** @type {unknown} */ ("tx")), { ...locked })
+        : null;
     },
-    updateTokens: async (tx, { accessToken, refreshToken, expiresAt }) => {
+    updateTokens: async (
+      /** @type {Parameters<Connections["updateTokens"]>[0]} */ tx,
+      /** @type {Parameters<Connections["updateTokens"]>[1]} */ {
+        accessToken,
+        refreshToken,
+        expiresAt
+      }
+    ) => {
       state.updates.push({ tx, accessToken, refreshToken, expiresAt });
       // A token update follows the read of the row it updates.
       state.row = /** @type {ConnectionRow} */ ({
@@ -105,23 +120,26 @@ const fakeConnections = (row, { underLock } = {}) => {
       return 1;
     },
     // `holder` is the user another account's link to the same athlete belongs to.
-    saveConnection: async (args) => {
+    saveConnection: async (/** @type {Parameters<Connections["saveConnection"]>[0]} */ args) => {
       if (state.holder && state.holder !== args.userId) return { conflict: true };
       if (state.unknownUser) return null;
       state.saved = args;
       state.row = connectionRow({ ...args, userPk: args.userId });
       return state.row;
     },
-    markSynced: async ({ at }) => {
+    markSynced: async (/** @type {Parameters<Connections["markSynced"]>[0]} */ { at }) => {
       state.synced = at;
       return 1;
     },
-    markSyncFailed: async ({ error }) => {
+    markSyncFailed: async (
+      /** @type {Parameters<Connections["markSyncFailed"]>[0]} */ { error }
+    ) => {
       state.failed = error;
       return 1;
     },
-    findConnectionByAthlete: async ({ athleteId }) =>
-      state.row && state.row.athleteId === athleteId ? { ...state.row } : null,
+    findConnectionByAthlete: async (
+      /** @type {Parameters<Connections["findConnectionByAthlete"]>[0]} */ { athleteId }
+    ) => (state.row && state.row.athleteId === athleteId ? { ...state.row } : null),
     removeConnectionAndImports: async () => {
       state.removedAll = (state.removedAll || 0) + 1;
       state.row = null;
@@ -144,22 +162,26 @@ const fakeImports = ({
   const state = { saved: [], removed: [], dayChecks: [], since: [] };
   return /** @satisfies {{ [K in keyof StravaDeps["imports"]]?: unknown } & { state: unknown }} */ ({
     state,
-    isDeletedHere: async ({ externalId }) => deleted.includes(externalId),
-    hasImport: async ({ externalId }) => existing.includes(externalId),
-    hasAppWorkoutOn: async ({ date }) => {
+    isDeletedHere: async (/** @type {Parameters<Imports["isDeletedHere"]>[0]} */ { externalId }) =>
+      deleted.includes(externalId),
+    hasImport: async (/** @type {Parameters<Imports["hasImport"]>[0]} */ { externalId }) =>
+      existing.includes(externalId),
+    hasAppWorkoutOn: async (/** @type {Parameters<Imports["hasAppWorkoutOn"]>[0]} */ { date }) => {
       state.dayChecks.push(date);
       return appDays.includes(date);
     },
-    saveImport: async ({ workout }) => {
+    saveImport: async (/** @type {Parameters<Imports["saveImport"]>[0]} */ { workout }) => {
       state.saved.push(workout);
       if (unchanged.includes(workout.externalId)) return "unchanged";
       return existing.includes(workout.externalId) ? "updated" : "created";
     },
-    listImportsSince: async ({ since }) => {
+    listImportsSince: async (
+      /** @type {Parameters<Imports["listImportsSince"]>[0]} */ { since }
+    ) => {
       state.since.push(since);
       return held;
     },
-    removeImport: async ({ externalId }) => {
+    removeImport: async (/** @type {Parameters<Imports["removeImport"]>[0]} */ { externalId }) => {
       state.removed.push(externalId);
       return 1;
     }

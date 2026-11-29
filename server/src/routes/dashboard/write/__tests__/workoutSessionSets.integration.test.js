@@ -100,7 +100,7 @@ describe("POST /api/dashboard/workout-sessions with sets", () => {
     expect(response.body.workoutSession.exerciseSets).toEqual(tagged);
     expect(response.body.workoutSession.exercises).toEqual(["Dumbbell bench press", "Plank"]);
     const listed = response.body.dashboard.workouts.find(
-      (workout) => workout.id === response.body.workoutSession.id
+      (/** @type {{ id: string }} */ workout) => workout.id === response.body.workoutSession.id
     );
     expect(listed.exerciseSets).toEqual(tagged);
     expect(await prisma.exerciseSet.count()).toBe(3);

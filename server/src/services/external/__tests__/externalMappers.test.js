@@ -392,6 +392,7 @@ describe("mapMealDbMeal", () => {
     });
 
     test("reads all twenty slots", () => {
+      /** @type {Record<string, string>} */
       const filled = {};
       for (let i = 1; i <= 20; i += 1) filled[`strIngredient${i}`] = `item ${i}`;
 
@@ -399,6 +400,7 @@ describe("mapMealDbMeal", () => {
     });
 
     test("stops at twenty even if the upstream adds more", () => {
+      /** @type {Record<string, string>} */
       const filled = {};
       for (let i = 1; i <= 25; i += 1) filled[`strIngredient${i}`] = `item ${i}`;
 

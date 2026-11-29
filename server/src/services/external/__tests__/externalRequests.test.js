@@ -375,6 +375,7 @@ describe("openAqRequest", () => {
   // What the cache stores is whatever requestFn returns, so a cache that keeps
   // that value shows what a lookup would leave in memory or Redis.
   const keepingCache = () => {
+    /** @type {unknown[]} */
     const stored = [];
     /** @type {ExternalDataDeps["readThroughExternalCache"]} */
     const readThroughExternalCache = async ({ requestFn }) => {

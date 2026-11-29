@@ -282,7 +282,7 @@ describe("findPlanForUser and rewritePlan", () => {
      * @param {string} suffix
      * @param {boolean} [wait]
      */
-    const appending = (suffix, wait) => async (plan) => {
+    const appending = (suffix, wait) => async (/** @type {{ plan: string }} */ plan) => {
       if (wait) {
         firstRead();
         await held;
