@@ -84,15 +84,16 @@ export const getLocalDateKey = () => {
 };
 
 /**
- * A value as a number, or null when it is absent (null, undefined or "") or
- * not a number. It guards before it coerces, because `Number(null)` and
- * `Number("")` are both 0: testing afterwards would turn a missing reading into
- * a measured zero, while a measured 0 stays 0. Same shape as toNumberOrNull in
- * the server's repositories/rowValues.js.
+ * A value as a number, or null when it is absent (null, undefined, or an empty
+ * or blank string) or not a number. It guards before it coerces, because
+ * `Number(null)`, `Number("")` and `Number(" ")` are all 0: testing afterwards
+ * would turn a missing reading into a measured zero, while a measured 0 stays
+ * 0. Same shape as toNumberOrNull in the server's repositories/rowValues.js.
  * @param {unknown} value
  */
 export const toNumberOrNull = (value) => {
-  if (value === null || value === undefined || value === "") return null;
+  if (value === null || value === undefined) return null;
+  if (typeof value === "string" && value.trim() === "") return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
@@ -135,14 +136,15 @@ export const toFeetInchesFromCm = (cmValue) => {
 /**
  * A weight in `fromUnit` to kilograms as a string: from "lb" it converts and
  * rounds to a whole kilogram, and any other unit passes the number through. A
- * falsy value (the number 0 included) gives "", and a non-numeric one comes back
- * unchanged.
+ * falsy value (the number 0 included) or a blank string gives "", and a
+ * non-numeric one comes back unchanged.
  * @param {string | number | null | undefined} value
  * @param {string} fromUnit
  * @returns {string}
  */
 export const toKg = (value, fromUnit) => {
   if (!value) return "";
+  if (typeof value === "string" && value.trim() === "") return "";
   const num = Number(value);
   // Only a string gets here not a number: NaN, the one number that is not one,
   // is falsy and returned above.
@@ -159,6 +161,7 @@ export const toKg = (value, fromUnit) => {
  */
 export const toLb = (value, fromUnit) => {
   if (!value) return "";
+  if (typeof value === "string" && value.trim() === "") return "";
   const num = Number(value);
   // Only a string gets here not a number: NaN, the one number that is not one,
   // is falsy and returned above.
@@ -202,8 +205,7 @@ export const fromBodyWeightLb = (lb, measurementSystem) => {
  * @returns {string}
  */
 export const toBodyWeightLb = (typed, measurementSystem) => {
-  // toNumberOrNull reads a blank of spaces as 0, as Number(" ") does.
-  const value = typeof typed === "string" && !typed.trim() ? null : toNumberOrNull(typed);
+  const value = toNumberOrNull(typed);
   if (value === null) return "";
   if (measurementSystem === "imperial") return String(value);
   return String(Math.round((value / KG_PER_LB) * 100) / 100);

@@ -253,7 +253,8 @@ describe.each([
     test.each([
       ["null", null],
       ["absent", undefined],
-      ["an empty string", ""]
+      ["an empty string", ""],
+      ["a blank string", String.fromCharCode(32, 9, 10)]
     ])("reports %s as unknown rather than as night", async (_label, value) => {
       const response = await get(buildApp(upstream(payload({ is_day: value }))), path);
 
@@ -276,7 +277,8 @@ describe.each([
       test.each([
         ["null", null],
         ["an empty string", ""],
-        ["absent", undefined]
+        ["absent", undefined],
+        ["a blank string", String.fromCharCode(32, 9, 10)]
       ])("reads as unknown when the code is %s", async (_label, code) => {
         const response = await get(buildApp(upstream(payload({ weather_code: code }))), path);
 
