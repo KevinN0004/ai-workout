@@ -196,6 +196,20 @@ describe("GET /api/air-quality/current", () => {
       expect(openAqRequest).not.toHaveBeenCalled();
     });
 
+    // Number("") and Number(" ") are both 0, a real place in the Gulf of Guinea
+    // (docs/adr/0001-absent-is-not-zero.md).
+    test.each([
+      ["an empty latitude and longitude", "latitude=&longitude="],
+      ["a blank longitude", "latitude=0&longitude=%20"]
+    ])("rejects %s", async (_label, query) => {
+      const openAqRequest = vi.fn();
+
+      const response = await get(buildApp(openAqRequest), query);
+
+      expect(response.status).toBe(400);
+      expect(openAqRequest).not.toHaveBeenCalled();
+    });
+
     test("rejects coordinates outside the real world", async () => {
       const openAqRequest = vi.fn();
 

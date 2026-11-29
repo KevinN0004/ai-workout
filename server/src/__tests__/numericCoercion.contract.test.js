@@ -3,7 +3,7 @@ import { toNumberOrNull } from "../repositories/rowValues.js";
 import { toNullableNumber } from "../services/dashboard/dashboardDataBuildersService.js";
 import { parseRedisPort } from "../services/auth/sessionService.js";
 import { __testables as errorTracking } from "../services/platform/errorTrackingService.js";
-import { __testables as apiSchema } from "../services/http/apiSchemaService.js";
+import { toNumberInput } from "../services/http/apiSchemaService.js";
 import { __testables as indexTestables } from "../index.js";
 import { validateEnv } from "../services/platform/envValidationService.js";
 import { createExternalDataService } from "../services/external/externalDataService.js";
@@ -232,10 +232,15 @@ describe.each(helpers)("$name", ({ call, absent, zeroIsValid }) => {
 // It still honours the invariant that matters: an empty form field becomes
 // null, never 0.
 describe("toNumberInput", () => {
-  const { toNumberInput } = apiSchema;
-
   test("normalizes an empty string to null rather than to zero", () => {
     expect(toNumberInput("")).toBeNull();
+  });
+
+  // Number(" ") is 0 as well, so a blank is empty, not zero.
+  test("normalizes a blank string to null as well", () => {
+    expect(toNumberInput(" ")).toBeNull();
+    // A tab and a newline.
+    expect(toNumberInput(String.fromCharCode(9, 10))).toBeNull();
   });
 
   test("passes null and undefined through for zod to tell apart", () => {
