@@ -12,7 +12,8 @@ measurement behind them are not repeated here.
 **Tech Stack:** Express 5.3, Prisma 7.10 over Postgres 18, Vitest 5 with v8 coverage,
 supertest, Playwright 1.64 (CI only), Node 24, GitHub Actions, gh CLI.
 
-**Status: a plan.** Every file and line below was read on `1e1fb96`. The measurement in the
+**Status: done 2026-11-02** (#295 to #298, all live; main `653bc77`). Every file and line
+below was read on `1e1fb96`. The measurement in the
 spec ran against local Postgres; nothing here has been applied yet.
 
 ---

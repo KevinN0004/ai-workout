@@ -11,6 +11,14 @@ The client is a React 19 + Vite application for the AI Workout user experience. 
   planner's last step is a four-question health check: a yes keeps the plan at a pace where
   you can talk and adds a note to check with a health professional, and the answers are sent
   with the request but never saved
+- Workout logging set by set, with progress records (estimated one-rep maxes) and the
+  week's adaptive progression for each lift of the newest plan
+- The in-gym session (`/workout`): a plan day or a blank workout logged set by set with a
+  rest timer, kept on the device while it is open
+- Exercise swaps on a plan day, under the rules the plan was built with
+- Offline use: the app shell is cached by a service worker, and workout, meal and calorie
+  entries made offline are kept on the device and sent when the connection is back
+- Strava connect, sync and disconnect in Settings, when the server has the `STRAVA_*` settings
 - CSRF-aware API helper for authenticated writes
 - Local caching for dashboard, weather, and air-quality data
 
@@ -69,6 +77,7 @@ Routing is handled in `src/App.jsx` with browser history state rather than a rou
 - `/` - Home onboarding flow
 - `/auth` - Login and signup
 - `/plan` - Generated workout plan result view
+- `/workout` - The in-gym session kept on this device; with none open it goes to the Logs
 - `/dashboard` - Dashboard summary
 - `/dashboard/workouts` - Workout and activity logs
 - `/dashboard/calories` - Calorie and goal tracking

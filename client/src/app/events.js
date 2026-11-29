@@ -538,17 +538,15 @@ export const createAppEventHandlers = ({
   // (roadmap B6): `id` is the replay key, and `exerciseSets` are in the API's
   // shape, in kg. A workout logged from a plan day carries its link; an ordinary
   // one leaves it out, since the server takes an absent planId, never a null one.
-  /** @param {Parameters<typeof workoutSessionBody>[0]} workout */
-  const queueWorkout = ({
-    id,
-    date,
-    focus,
-    duration,
-    notes,
-    exerciseSets,
-    planId,
-    planDayIndex
-  }) => {
+  // `onSecured` runs once the server or the outbox has it (useOptimisticLogs).
+  /**
+   * @param {Parameters<typeof workoutSessionBody>[0]} workout
+   * @param {() => void} [onSecured]
+   */
+  const queueWorkout = (
+    { id, date, focus, duration, notes, exerciseSets, planId, planDayIndex },
+    onSecured
+  ) => {
     const payload = workoutSessionBody({
       id,
       date,
@@ -563,8 +561,11 @@ export const createAppEventHandlers = ({
     // The entry shows at once and is sent only when the undo window closes,
     // unless it is undone first (useOptimisticLogs).
     const operationId = buildOptimisticId("workout");
+    // `clientId` is the replay key, which App matches to an in-gym session
+    // still kept on the device while its workout saves.
     const optimisticWorkout = {
       id: operationId,
+      clientId: payload.id,
       date: date || getLocalDateKey(),
       focus: focus || "General",
       duration: duration ? Number(duration) : null,
@@ -591,7 +592,8 @@ export const createAppEventHandlers = ({
       outbox: { clientId: payload.id, url: "/api/dashboard/workout-sessions", body: payload },
       pendingMessage: "Workout added. Undo?",
       successMessage: "Workout saved.",
-      undoMessage: "Workout entry removed."
+      undoMessage: "Workout entry removed.",
+      onSecured
     });
   };
 
@@ -622,12 +624,14 @@ export const createAppEventHandlers = ({
   };
 
   // Finish in the in-gym session: the session is saved like the form's
-  // workout, under its own replay key, then leaves the device, and the Logs
-  // open (roadmap B6).
+  // workout, under its own replay key, and the Logs open (roadmap B6). It
+  // leaves the device only once that workout is secured, and only if it is
+  // still the session kept there: undone or refused, it stays to be resumed.
   /** @param {WorkoutSession} session */
   const finishSession = (session) => {
-    queueWorkout(toWorkoutSave(session, Date.now()));
-    clearActiveSession(user);
+    queueWorkout(toWorkoutSave(session, Date.now()), () => {
+      if (readActiveSession(user)?.clientId === session.clientId) clearActiveSession(user);
+    });
     go("/dashboard/workouts");
   };
 

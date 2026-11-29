@@ -13,7 +13,8 @@ and the measurements are not repeated here.
 **Tech Stack:** TypeScript 7.0, JSDoc, Vite 8, Vitest 5 with v8 coverage, Node 24, GitHub
 Actions, gh CLI.
 
-**Status: a plan.** Every file and line below was read on `11fd8d0`.
+**Status: done 2026-11-02** (#303 to #305 and #307, all live; main `1bbc0ea`). The lane went
+on to M4, checkJs on, in #457. Every file and line below was read on `11fd8d0`.
 
 ---
 

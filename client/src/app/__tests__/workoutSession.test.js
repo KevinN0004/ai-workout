@@ -23,7 +23,7 @@ import {
   topOfRange,
   undoLastSet
 } from "../workoutSession.js";
-import { newCard } from "../exerciseSets.js";
+import { MAX_CARDS, MAX_SETS, newCard } from "../exerciseSets.js";
 
 const NOW = Date.UTC(2026, 10, 9, 17, 0, 0);
 const MINUTE = 60 * 1000;
@@ -219,6 +219,18 @@ describe("a blank session", () => {
 
     expect(addExercise(session, { name: "  ", kind: "reps" })).toBe(session);
   });
+
+  // The server takes at most 18 exercises, so a 19th would lose the workout.
+  test("adds no exercise past the most a workout holds", () => {
+    let session = blankSession({ now: NOW });
+    for (let count = 1; count < MAX_CARDS; count += 1) {
+      session = addExercise(session, { name: `Lift ${count}`, kind: "reps" });
+    }
+    const full = addExercise(session, { name: "Last", kind: "reps" });
+
+    expect(full.exercises).toHaveLength(MAX_CARDS);
+    expect(addExercise(full, { name: "One more", kind: "reps" })).toBe(full);
+  });
 });
 
 describe("the set Done would log", () => {
@@ -257,6 +269,19 @@ describe("logging, undoing and the rest", () => {
     expect(session.exercises[0].sets).toEqual([{ amount: 10, loadKg: 22.5, rpe: null }]);
     expect(session.restEndsAt).toBe(NOW + 90 * 1000);
     expect(loggedSetCount(session)).toBe(1);
+  });
+
+  // The server takes at most 20 sets of one exercise, so a 21st would lose the
+  // workout.
+  test("logs no set past the most one exercise holds", () => {
+    let session = fromPlan();
+    for (let count = 1; count < MAX_SETS; count += 1) {
+      session = logSet(session, { amount: 10, loadKg: 20, rpe: null }, NOW);
+    }
+    const full = logSet(session, { amount: 10, loadKg: 20, rpe: null }, NOW);
+
+    expect(full.exercises[0].sets).toHaveLength(MAX_SETS);
+    expect(logSet(full, { amount: 10, loadKg: 20, rpe: null }, NOW + MINUTE)).toBe(full);
   });
 
   test("undo removes the last set only, and ends the rest", () => {

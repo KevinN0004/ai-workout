@@ -160,6 +160,28 @@ describe("buildPlanWeek", () => {
       expect(counts(result)).toEqual({ planned: 3, done: 1, missed: 1 });
     });
 
+    // An import from Strava is not a workout of the plan's (owner decision,
+    // 2026-11-29), so a run on a training day leaves it as it was.
+    test("completes nothing when it is an import", () => {
+      const result = week({
+        workouts: [{ id: "w1", date: "2026-11-02", planId: null, source: "strava" }]
+      });
+
+      expect(stateOf(result).Mon).toBe("missed");
+      expect(counts(result)).toEqual({ planned: 3, done: 0, missed: 1 });
+    });
+
+    test("completes its day when it is an app workout beside an import", () => {
+      const result = week({
+        workouts: [
+          { id: "w1", date: "2026-11-02", planId: null, source: "strava" },
+          { id: "w2", date: "2026-11-02", planId: null, source: null }
+        ]
+      });
+
+      expect(stateOf(result).Mon).toBe("done");
+    });
+
     test("completes no other day", () => {
       const result = week({ workouts: [{ id: "w1", date: "2026-11-03", planId: null }] });
 

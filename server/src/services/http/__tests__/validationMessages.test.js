@@ -146,7 +146,9 @@ describe("query and params messages", () => {
       coordinateQuerySchema,
       { latitude: "north", longitude: "0" },
       "query",
-      "latitude: Expected number, received nan"
+      // toNumberInput hands zod the string itself, as for a body's numbers,
+      // rather than the NaN z.coerce made of it.
+      "latitude: Expected number, received string"
     ],
     [
       "a fractional id",
