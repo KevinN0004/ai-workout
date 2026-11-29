@@ -109,10 +109,10 @@ export const createUserRepository = ({ prisma }) => {
 
   /**
    * Inserts a calorie entry, or updates the existing row with the same legacy
-   * id. Its one caller, the calories route, mints a fresh uuid per submission,
-   * so every call inserts today; the update arm keeps a repeated id from
-   * colliding with calorie_entries_user_legacy_idx, as the workout, meal and
-   * metric saves do with theirs.
+   * id. Its one caller, the calories route, passes the client's replay key, or a
+   * fresh uuid when none is sent, so an entry the outbox resends updates its row
+   * rather than colliding with calorie_entries_user_legacy_idx, as the workout,
+   * meal and metric saves do with theirs.
    *
    * An entry that is not itself derived from meals also removes the day's
    * derived entry: a number the user typed outranks it (the rule

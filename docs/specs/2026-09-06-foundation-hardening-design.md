@@ -1,7 +1,7 @@
 # Foundation Hardening Design
 
 **Date:** 2026-09-06
-**Status:** Approved design, pending implementation plan.
+**Status:** Approved design. Its plan is `docs/plans/2026-09-06-foundation-hardening.md`.
 
 **Goal:** Raise the project's tooling floor — dev-environment parity via Docker Compose, Prettier, an
 expanded (still defect-scoped) ESLint, a restructured CI with a real dependency-security gate, and

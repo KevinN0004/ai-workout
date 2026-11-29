@@ -1,6 +1,7 @@
 # Type checking through JSDoc (roadmap lane D1), design
 
-Status: **decided 2026-11-02**, probed and measured, nothing applied. The plan is
+Status: **decided 2026-11-02**, probed and measured; phase 1 **applied 2026-11-02** in #304,
+#305 and #307, and the lane finished with checkJs on in #457, all live. The plan is
 `docs/plans/2026-11-02-jsdoc-type-checking.md`. This spec covers the whole lane and designs
 its first phase: the tooling, and the four files the roadmap converts first.
 

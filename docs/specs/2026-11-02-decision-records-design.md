@@ -1,6 +1,7 @@
 # Decision records (roadmap item E1), design
 
-Status: **decided 2026-11-02**, measured on a draft, nothing applied. The plan is
+Status: **decided 2026-11-02**, measured on a draft; **applied 2026-11-02** in #300 to #302,
+all live. The plan is
 `docs/plans/2026-11-02-decision-records.md`.
 
 `CLAUDE.md` is loaded whole into every agent session, and most of it is the story behind its
