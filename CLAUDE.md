@@ -187,7 +187,7 @@ when you add a helper.** Each row declares whether zero is meaningful for its he
 `z.preprocess`.
 
 Three shipped bugs in health advice came from this class, among them a `null` PM2.5
-reading published as AQI 0, and it has been found five times;
+reading published as AQI 0, and it has been found six times;
 [0001](docs/adr/0001-absent-is-not-zero.md) records each instance and what let it survive.
 Before changing the air-quality route, read [0002](docs/adr/0002-us-aqi-from-the-nowcast.md),
 on scoring the US AQI as the EPA NowCast of hourly PM2.5, and

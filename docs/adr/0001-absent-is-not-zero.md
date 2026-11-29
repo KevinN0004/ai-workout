@@ -147,3 +147,13 @@ calorie input is `type="number"` and the column is an Int, so nothing
 currently feeds it a non-number. Both sites now share `toMetricNumber`,
 which is the structural fix — two call sites that must agree will eventually
 stop agreeing.
+
+**A sixth instance sat in the coordinate query, and it is fixed too.** The weather
+and air-quality routes read `latitude` and `longitude` with `z.coerce.number()`,
+which calls `Number()` first, so `?latitude=&longitude=` passed as `0, 0`, a real
+place in the Gulf of Guinea, and the upstreams were asked for it. No route test
+sent an empty value. `routes/external/validation.js` now preprocesses both through
+`toNumberInput`, which also treats a blank string as empty, since `Number(" ")` is
+`0` as well. Found by the 2026-11-28 inspection. The lesson is the one above,
+seen from a new side: **`z.coerce.number()` is a `Number()` call**, so a field
+where absence can arrive must not use it.

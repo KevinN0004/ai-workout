@@ -128,7 +128,11 @@ describe.each([
     test.each([
       ["latitude past the pole", "latitude=91&longitude=0"],
       ["longitude past the meridian", "latitude=0&longitude=181"],
-      ["a non-numeric latitude", "latitude=north&longitude=0"]
+      ["a non-numeric latitude", "latitude=north&longitude=0"],
+      // Number("") and Number(" ") are both 0, a real place in the Gulf of
+      // Guinea (docs/adr/0001-absent-is-not-zero.md).
+      ["an empty latitude and longitude", "latitude=&longitude="],
+      ["a blank latitude", "latitude=%20&longitude=0"]
     ])("rejects %s", async (_label, query) => {
       const fetchOpenMeteo = vi.fn();
 
@@ -136,6 +140,15 @@ describe.each([
 
       expect(response.status).toBe(400);
       expect(fetchOpenMeteo).not.toHaveBeenCalled();
+    });
+
+    test("accepts a measured 0, the equator and the prime meridian", async () => {
+      const fetchOpenMeteo = upstream(payload());
+
+      const response = await get(buildApp(fetchOpenMeteo), path, "latitude=0&longitude=0");
+
+      expect(response.status).toBe(200);
+      expect(fetchOpenMeteo.mock.calls[0][0]).toMatchObject({ latitude: 0, longitude: 0 });
     });
 
     test("accepts the extremes of the range", async () => {

@@ -26,6 +26,8 @@ import { buildInjuryText, detectInjuryAreas } from "./injuryRules.js";
  * @property {string} date
  * @property {string} createdAt
  * @property {{ name: string, sets: Record<string, unknown>[] }[]} exerciseSets
+ * @property {string | null} [source] set for an import, "strava"; absent or null for
+ *   a workout logged in the app
  */
 
 /**
@@ -344,7 +346,8 @@ const answerOf = (decisions, key) => (Object.hasOwn(decisions, key) ? decisions[
 
 /**
  * The week's progression for `plan`'s lifts, from `sessions` logged before the
- * week of `today`, or null when the plan has no saved structure. `decisions`
+ * week of `today`, or null when the plan has no saved structure. Imports are
+ * not the plan's workouts, so they count for nothing here. `decisions`
  * maps a lift key, or "" for the week, to its stored answer; `notes` is the
  * profile note, read with the plan's injury answer.
  * @param {object} input
@@ -369,7 +372,7 @@ export const buildProgression = ({
   const index = indexOf(library);
   const areas = detectInjuryAreas(buildInjuryText(plan.injuries, notes));
   const workouts = sessions
-    .filter((session) => isDateKey(session.date) && session.date < weekStart)
+    .filter((session) => !session.source && isDateKey(session.date) && session.date < weekStart)
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
 
   // The level as the generator reads it, where only a beginner differs.

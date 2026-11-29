@@ -130,6 +130,22 @@ describe("POST /api/dashboard/meal-logs", () => {
     expect(rows[0].calories).toBe(260);
   });
 
+  // A resent id is the outbox replaying a meal logged offline: it keeps the
+  // time it was first logged, as a workout keeps its createdAt, so it does not
+  // jump to the top of the list.
+  test("keeps the first logged time when the same id is sent again", async () => {
+    const meal = { id: "meal-replayed", date: "2026-06-03", name: "Toast", calories: 200 };
+    await postMeal(agent, csrfToken, meal);
+    const firstLogged = new Date("2026-06-03T08:00:00.000Z");
+    await prisma.mealLog.updateMany({ data: { loggedAt: firstLogged } });
+
+    const replay = await postMeal(agent, csrfToken, meal);
+
+    expect(replay.status).toBe(200);
+    const rows = await prisma.mealLog.findMany({ where: { legacyId: "meal-replayed" } });
+    expect(rows.map((row) => row.loggedAt.toISOString())).toEqual([firstLogged.toISOString()]);
+  });
+
   test("defaults mealType to other when none is supplied", async () => {
     await postMeal(agent, csrfToken, { date: "2026-06-04", name: "Snack", calories: 120 });
 
