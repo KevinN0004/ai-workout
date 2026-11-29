@@ -7,7 +7,10 @@ import {
   validateBody,
   workoutSessionBodySchema
 } from "../../../../services/http/apiSchemaService.js";
-import { buildWorkoutSessionEntry } from "../../../../services/dashboard/dashboardDataBuildersService.js";
+import {
+  buildWorkoutSessionEntry,
+  cleanText
+} from "../../../../services/dashboard/dashboardDataBuildersService.js";
 
 // The workout route's side of a plan-day link: what it answers and what it
 // logs. The repository, which decides whether a link is kept, is stubbed here;
@@ -19,9 +22,9 @@ import { buildWorkoutSessionEntry } from "../../../../services/dashboard/dashboa
 // spied on.
 /** @typedef {Parameters<typeof registerWorkoutAndGoalRoutes>[1]} Deps */
 /**
- * @param {{ saveWorkoutSession: import("vitest").Mock }} options
+ * @param {{ saveWorkoutSession: import("vitest").Mock, removeImportsOn?: () => Promise<number> }} options
  */
-const buildApp = ({ saveWorkoutSession }) => {
+const buildApp = ({ saveWorkoutSession, removeImportsOn = async () => 0 }) => {
   const log = pino({ level: "silent" });
   const warn = vi.spyOn(log, "warn");
   const app = express();
@@ -46,8 +49,9 @@ const buildApp = ({ saveWorkoutSession }) => {
           validateBody,
           workoutSessionBodySchema,
           buildWorkoutSessionEntry,
+          cleanText,
           saveWorkoutSession,
-          removeImportsOn: async () => 0,
+          removeImportsOn,
           findUserWithDashboard: async () => ({ id: "u-1" }),
           mapDbDocToUser: (/** @type {unknown} */ doc) => doc,
           buildDashboardResponse: async () => ({ dashboard: {} })
@@ -72,6 +76,27 @@ const post = (app, body) =>
  */
 const linkDropped = (warn) =>
   warn.mock.calls.some(([entry]) => entry?.event === "workout_plan_link_dropped");
+
+describe("the workout route and a failed import removal", () => {
+  test("still answers the saved workout, and logs the failure", async () => {
+    const saved = { id: "w-1", planId: null };
+    const { app, warn } = buildApp({
+      saveWorkoutSession: vi.fn(async () => saved),
+      removeImportsOn: async () => {
+        throw new Error("db down");
+      }
+    });
+
+    const response = await post(app, {});
+
+    expect(response.status).toBe(200);
+    expect(response.body.workoutSession).toEqual(saved);
+    expect(warn).toHaveBeenCalledWith(
+      { event: "strava_import_replace_failed", error: "db down" },
+      expect.any(String)
+    );
+  });
+});
 
 describe("the workout route and a plan-day link", () => {
   test("answers the session as saved, not as sent", async () => {

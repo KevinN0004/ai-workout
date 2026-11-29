@@ -131,11 +131,17 @@ describe("POST /api/dashboard/workout-sessions", () => {
     });
 
     expect(response.status).toBe(200);
-    const sports = (await prisma.workoutSession.findMany({ where: { userId: user.id } })).map(
-      (row) => row.sport
-    );
-    expect(sports.sort()).toEqual(["Run", null]);
-    expect(await prisma.stravaDeletedActivity.count({ where: { externalId: "71" } })).toBe(1);
+    const rows = await prisma.workoutSession.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "asc" }
+    });
+    expect(rows.map((row) => [row.source, row.sport])).toEqual([
+      ["strava", "Run"],
+      [null, null]
+    ]);
+    expect(
+      await prisma.stravaDeletedActivity.count({ where: { userId: user.id, externalId: "71" } })
+    ).toBe(1);
     const shown = (response.body.dashboard?.workouts || []).map(
       (/** @type {{ sport?: string | null }} */ w) => w.sport
     );

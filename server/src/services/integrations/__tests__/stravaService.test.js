@@ -148,18 +148,20 @@ const fakeConnections = (row, { underLock } = {}) => {
   });
 };
 
+// `appAfterSave` lists days an app workout appears on once an import is saved,
 // `unchanged` lists the imports a save finds already up to date, and `held`
 // the imports a listing since a date answers.
-/** @param {{ deleted?: string[], existing?: string[], appDays?: (string | null)[], unchanged?: string[], held?: { id: string, externalId: string, date: string }[] }} [options] */
+/** @param {{ deleted?: string[], existing?: string[], appDays?: (string | null)[], appAfterSave?: string[], unchanged?: string[], held?: { id: string, externalId: string, date: string }[] }} [options] */
 const fakeImports = ({
   deleted = [],
   existing = [],
   appDays = [],
+  appAfterSave = [],
   unchanged = [],
   held = []
 } = {}) => {
-  /** @type {{ saved: { externalId: string }[], removed: string[], dayChecks: string[], since: string[] }} */
-  const state = { saved: [], removed: [], dayChecks: [], since: [] };
+  /** @type {{ saved: { externalId: string }[], removed: string[], removedOn: { date: string, sports: string[] }[], dayChecks: string[], since: string[] }} */
+  const state = { saved: [], removed: [], removedOn: [], dayChecks: [], since: [] };
   return /** @satisfies {{ [K in keyof StravaDeps["imports"]]?: unknown } & { state: unknown }} */ ({
     state,
     isDeletedHere: async (/** @type {Parameters<Imports["isDeletedHere"]>[0]} */ { externalId }) =>
@@ -168,12 +170,19 @@ const fakeImports = ({
       existing.includes(externalId),
     hasAppWorkoutOn: async (/** @type {Parameters<Imports["hasAppWorkoutOn"]>[0]} */ { date }) => {
       state.dayChecks.push(date);
-      return appDays.includes(date);
+      // `appAfterSave` is a workout the app saves while the sync is writing.
+      return appDays.includes(date) || (state.saved.length > 0 && appAfterSave.includes(date));
     },
     saveImport: async (/** @type {Parameters<Imports["saveImport"]>[0]} */ { workout }) => {
       state.saved.push(workout);
       if (unchanged.includes(workout.externalId)) return "unchanged";
       return existing.includes(workout.externalId) ? "updated" : "created";
+    },
+    removeImportsOn: async (
+      /** @type {Parameters<Imports["removeImportsOn"]>[0]} */ { date, sports }
+    ) => {
+      state.removedOn.push({ date, sports });
+      return 1;
     },
     listImportsSince: async (
       /** @type {Parameters<Imports["listImportsSince"]>[0]} */ { since }
@@ -453,6 +462,39 @@ describe("importActivity", () => {
 
     expect(await service.importActivity("u-1", "9001")).toBe("skip-duplicate");
     expect(imports.state.saved).toHaveLength(0);
+  });
+
+  test("a strength activity created as an app workout lands is removed again", async () => {
+    const imports = fakeImports({ appAfterSave: ["2026-11-12"] });
+    const { service } = serviceWith({
+      imports,
+      responses: [answer(200, { ...ACTIVITY, sport_type: "WeightTraining" })]
+    });
+
+    expect(await service.importActivity("u-1", "9001")).toBe("skip-duplicate");
+    expect(imports.state.removedOn).toEqual([
+      { date: "2026-11-12", sports: ["WeightTraining", "Workout", "Crossfit"] }
+    ]);
+  });
+
+  test("a strength activity created with no app workout after the save is kept", async () => {
+    const imports = fakeImports();
+    const { service } = serviceWith({
+      imports,
+      responses: [answer(200, { ...ACTIVITY, sport_type: "WeightTraining" })]
+    });
+
+    expect(await service.importActivity("u-1", "9001")).toBe("create");
+    expect(imports.state.removedOn).toEqual([]);
+  });
+
+  test("a cardio activity is not re-checked after the save", async () => {
+    const imports = fakeImports({ appAfterSave: ["2026-11-12"] });
+    const { service } = serviceWith({ imports, responses: [answer(200, ACTIVITY)] });
+
+    expect(await service.importActivity("u-1", "9001")).toBe("create");
+    expect(imports.state.dayChecks).toHaveLength(1);
+    expect(imports.state.removedOn).toEqual([]);
   });
 
   test("an activity with no date is never matched against an undated workout", async () => {

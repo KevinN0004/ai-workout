@@ -54,7 +54,8 @@ const sameImport = (row, workout) =>
 
 /**
  * Builds the import store over `prisma`. stravaService.js imports, updates and
- * removes through it, and the delete route deletes through it. Every function
+ * removes through it, the delete route deletes through it, and the workout
+ * route removes that day's strength imports through it. Every function
  * finds nothing for an unknown user, and none touches a workout logged in the
  * app: each one filters on the source.
  * @param {{ prisma: import("@prisma/client").PrismaClient }} deps

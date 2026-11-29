@@ -269,6 +269,11 @@ and what the user already has:
   the activity in.
 - **An import already in the app stays** when a workout is logged in the app on the
   same day afterwards. The skip applies only to bringing an activity in.
+  **Reversed 2026-11-29:** a workout logged in the app removes that day's
+  strength-type imports and remembers them as deleted; a cardio import stays
+  (inspection follow-ups, Task 4). A removed activity stays deleted even if Strava
+  later changes its sport or date, and a crafted date edit does not restore the old
+  day's import.
 - **An update changes only the fields Strava supplies.** It never touches a session
   whose `source` is NULL.
 

@@ -5,7 +5,7 @@
  */
 import { StravaError, createStravaClient } from "../external/stravaClient.js";
 import { readEvent } from "./stravaEvent.js";
-import { decideImport, deletionsFrom } from "./stravaImport.js";
+import { STRENGTH_SPORTS, decideImport, deletionsFrom } from "./stravaImport.js";
 import { toWorkout } from "./stravaMapping.js";
 import { TokenCipherError, createTokenCipher } from "./tokenCipher.js";
 
@@ -165,6 +165,23 @@ export const createStravaService = ({
       decision === "create" || decision === "update"
         ? await imports.saveImport({ userId, workout })
         : null;
+    // The check above and the save are not one step: an app workout saved in
+    // between removes nothing, as the import is not there yet. So a new strength
+    // import looks again once written, and whichever side commits second
+    // removes it (both removing is harmless).
+    if (
+      saved === "created" &&
+      workout.workoutDate &&
+      STRENGTH_SPORTS.has(String(workout.sport)) &&
+      (await imports.hasAppWorkoutOn({ userId, date: workout.workoutDate }))
+    ) {
+      await imports.removeImportsOn({
+        userId,
+        date: workout.workoutDate,
+        sports: [...STRENGTH_SPORTS]
+      });
+      return { decision: "skip-duplicate", saved: null };
+    }
     return { decision, saved };
   };
 

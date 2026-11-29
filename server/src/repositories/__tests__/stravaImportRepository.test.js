@@ -36,13 +36,16 @@ const RUN = {
   averageHeartrate: 148.2
 };
 
+const LIFT = { ...RUN, externalId: "9002", sport: "WeightTraining", focus: "Weight training" };
+
 /**
  * @param {string} userId
  * @param {string} [date]
+ * @param {string} [sport]
  */
-const appSession = (userId, date = "2026-11-12") =>
+const appSession = (userId, date = "2026-11-12", sport = undefined) =>
   prisma.workoutSession.create({
-    data: { userId, workoutDate: new Date(`${date}T00:00:00Z`), focus: "Upper body" }
+    data: { userId, workoutDate: new Date(`${date}T00:00:00Z`), focus: "Upper body", sport }
   });
 
 /**
@@ -256,8 +259,6 @@ describe("stravaImportRepository", () => {
     expect(await prisma.stravaDeletedActivity.count({ where: { userId: user.id } })).toBe(0);
   });
 
-  const LIFT = { ...RUN, externalId: "9002", sport: "WeightTraining", focus: "Weight training" };
-
   test("removeImportsOn removes that day's imports of the sports named, and remembers them", async () => {
     const user = await createUser(EMAILS[0]);
     await saveImport({ userId: user.id, workout: LIFT });
@@ -279,7 +280,7 @@ describe("stravaImportRepository", () => {
     const [a, b] = await Promise.all([createUser(EMAILS[0]), createUser(EMAILS[1])]);
     await saveImport({ userId: a.id, workout: { ...LIFT, workoutDate: "2026-11-11" } });
     await saveImport({ userId: b.id, workout: LIFT });
-    await appSession(a.id, "2026-11-12");
+    await appSession(a.id, "2026-11-12", "WeightTraining");
 
     expect(
       await removeImportsOn({ userId: a.id, date: "2026-11-12", sports: ["WeightTraining"] })

@@ -114,11 +114,25 @@ export const registerWorkoutAndGoalRoutes = (app, deps) => {
 
         // The app's own log of a day replaces a strength activity Strava brought in
         // first (owner decision, 2026-11-29); a cardio import that day stays.
-        await removeImportsOn({
-          userId: /** @type {AuthUser} */ (req.user).id,
-          date: session.date,
-          sports: [...STRENGTH_SPORTS]
-        });
+        // The workout is saved, so a failure here is only logged: answering 500
+        // would stall the client's outbox behind it. The next app save that day,
+        // or the sync's re-check after its own write, removes the import again.
+        try {
+          await removeImportsOn({
+            userId: /** @type {AuthUser} */ (req.user).id,
+            date: session.date,
+            sports: [...STRENGTH_SPORTS]
+          });
+        } catch (/** @type {any} */ removeErr) {
+          // removeImportsOn threw it, a database error, possibly a non-Error.
+          req.log?.warn(
+            {
+              event: "strava_import_replace_failed",
+              error: cleanText(removeErr?.message || String(removeErr), 240)
+            },
+            "Removing the day's strength imports after a workout save failed."
+          );
+        }
 
         // Re-read rather than answer from req.user, which was loaded before this
         // write: dashboard.workouts in the response has to include the session.
