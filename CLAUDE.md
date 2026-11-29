@@ -163,8 +163,8 @@ regression.
 
 ### External data: absent is not zero
 
-Upstreams spell "no reading" three ways — an omitted key, an explicit `null`, and `""` —
-and **`Number(null)` and `Number("")` are both `0`**. Any numeric coercion that converts
+Upstreams spell "no reading" four ways — an omitted key, an explicit `null`, `""`, and a blank
+string — and **`Number(null)`, `Number("")` and `Number(" ")` are all `0`**. Any numeric coercion that converts
 before testing turns missing data into a real-looking measurement.
 
 **Guard absent input before `Number()`, never after.** `toFiniteNumber` and
@@ -180,8 +180,8 @@ a measurement: 0 °C really is below the cold gate.
 
 **The invariant is asserted, not just described.**
 `server/src/__tests__/numericCoercion.contract.test.js` and its client counterpart
-enumerate every numeric helper and pin three things: that `null`, `""` and `undefined` all
-agree, that a non-numeric string is absent, and that a measured `0` survives. **Add a row
+enumerate every numeric helper and pin three things: that `null`, `""`, a blank string and
+`undefined` all agree, that a non-numeric string is absent, and that a measured `0` survives. **Add a row
 when you add a helper.** Each row declares whether zero is meaningful for its helper, and
 `toNumberInput` keeps `undefined` and `null` apart on purpose, because it feeds
 `z.preprocess`.

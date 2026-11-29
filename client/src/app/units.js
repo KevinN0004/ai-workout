@@ -84,11 +84,11 @@ export const getLocalDateKey = () => {
 };
 
 /**
- * A value as a number, or null when it is absent (null, undefined, or an empty or blank string) or
- * not a number. It guards before it coerces, because `Number(null)` and
- * `Number("")` are both 0: testing afterwards would turn a missing reading into
- * a measured zero, while a measured 0 stays 0. Same shape as toNumberOrNull in
- * the server's repositories/rowValues.js.
+ * A value as a number, or null when it is absent (null, undefined, or an empty
+ * or blank string) or not a number. It guards before it coerces, because
+ * `Number(null)`, `Number("")` and `Number(" ")` are all 0: testing afterwards
+ * would turn a missing reading into a measured zero, while a measured 0 stays
+ * 0. Same shape as toNumberOrNull in the server's repositories/rowValues.js.
  * @param {unknown} value
  */
 export const toNumberOrNull = (value) => {
@@ -144,6 +144,7 @@ export const toFeetInchesFromCm = (cmValue) => {
  */
 export const toKg = (value, fromUnit) => {
   if (!value) return "";
+  if (typeof value === "string" && value.trim() === "") return "";
   const num = Number(value);
   // Only a string gets here not a number: NaN, the one number that is not one,
   // is falsy and returned above.
@@ -160,6 +161,7 @@ export const toKg = (value, fromUnit) => {
  */
 export const toLb = (value, fromUnit) => {
   if (!value) return "";
+  if (typeof value === "string" && value.trim() === "") return "";
   const num = Number(value);
   // Only a string gets here not a number: NaN, the one number that is not one,
   // is falsy and returned above.

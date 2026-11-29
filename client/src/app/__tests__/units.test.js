@@ -268,6 +268,11 @@ describe("toFeetInchesFromCm", () => {
 });
 
 describe("weight conversion", () => {
+  test("reads a blank string as no weight, not as 0", () => {
+    expect(toKg(" ", "lb")).toBe("");
+    expect(toLb(" ", "kg")).toBe("");
+  });
+
   test("converts pounds to kilograms", () => {
     expect(toKg("168", "lb")).toBe("76");
   });

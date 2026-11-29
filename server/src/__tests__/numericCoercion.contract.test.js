@@ -62,7 +62,7 @@ const threeHoursOf = (value) =>
 // expected to be added.
 //
 // Note this asserts a CONTRACT, not an implementation. A helper is free to
-// guard however it likes as long as the three absent forms agree and a measured
+// guard however it likes as long as the absent forms agree and a measured
 // zero survives.
 
 // The startup check and the reader must agree on what a positive integer
@@ -82,13 +82,14 @@ describe("validateEnv accepts a positive integer setting exactly when toPositive
   );
 });
 
-/** @type {Array<[string, null | "" | " " | undefined]>} */
+/** @type {Array<[string, null | string | undefined]>} */
 const ABSENT = [
   ["null", null],
   ["an empty string", ""],
   ["undefined", undefined],
   // Number(" ") is 0 too, so a blank string is one more spelling of no reading.
-  ["a blank string", " "]
+  // Space, tab and newline, so a guard that tests for one space alone fails.
+  ["a blank string", String.fromCharCode(32, 9, 10)]
 ];
 
 // `zeroIsValid` is not decoration. `toPositiveInt` and `parseRedisPort`
@@ -192,7 +193,7 @@ const helpers = [
 describe.each(helpers)("$name", ({ call, absent, zeroIsValid }) => {
   // The asymmetry is the bug's signature: `undefined` behaved correctly all
   // along, so an omitted key and an explicit null gave opposite answers for the
-  // same missing data. That is what made it hard to see, so the three forms are
+  // same missing data. That is what made it hard to see, so the forms are
   // asserted together rather than one at a time.
   test.each(ABSENT)("treats %s as absent", (_label, value) => {
     expect(call(value)).toBe(absent);

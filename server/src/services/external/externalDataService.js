@@ -307,7 +307,8 @@ export const createExternalDataService = ({
   // half a user reads. A real code 0 is still a clear sky.
   /** @param {unknown} code */
   const weatherCodeToText = (code) => {
-    if (code === null || code === undefined || code === "") return "Unknown";
+    if (code === null || code === undefined) return "Unknown";
+    if (typeof code === "string" && code.trim() === "") return "Unknown";
     const value = Number(code);
     if (value === 0) return "Clear sky";
     if ([1, 2, 3].includes(value)) return "Partly cloudy";

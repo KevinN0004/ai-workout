@@ -4,8 +4,8 @@ Accepted. First recorded in `CLAUDE.md` on 2026-09-05 (`296e4af`); moved here on
 
 ## Decision
 
-Upstreams spell "no reading" as an omitted key, an explicit `null` or `""`, and
-`Number(null)` and `Number("")` are both `0`. So every numeric helper tests for absent input
+Upstreams spell "no reading" as an omitted key, an explicit `null`, `""` or a blank string, and
+`Number(null)`, `Number("")` and `Number(" ")` are all `0`. So every numeric helper tests for absent input
 before it calls `Number()`, never after, and never with `!value`, which swallows a measured
 zero. `server/src/__tests__/numericCoercion.contract.test.js` and its client counterpart
 hold every helper to that, one row per helper.
@@ -31,10 +31,11 @@ This is not hypothetical. Three shipped bugs came from it, all in health advice:
   and every day of the forecast after that fix, because those build `weatherText` from
   the raw value rather than from the guarded number
 
-The whole external-data path has since been swept for it. `pm25ToUsAqi`, `aqiBand`,
-`toFiniteNumber`, `weatherCodeToText`, `toNumberOrNull`, and `pm25NowCast`, which reads an
+The whole external-data path has since been swept for it. `toFiniteNumber`,
+`weatherCodeToText`, `toNumberOrNull`, and `pm25NowCast`, which reads an
 absent hour as a missing hour, all guard; `isSevereWeatherCode` is safe because `0` is not
-a severe code; the wger and mealdb routes only use `cleanText`, which tests
+a severe code; `pm25ToUsAqi` and `aqiBand` still guard only `""`, and are safe because
+their only callers pass the NowCast number or `null`; the wger and mealdb routes only use `cleanText`, which tests
 `typeof value === "string"`.
 
 `undefined` already behaved correctly, so an omitted key and an explicit `null` gave
@@ -51,7 +52,7 @@ going to catch it if the default ever changed.
 
 **The invariant is now asserted, not just described in `CLAUDE.md`.**
 `server/src/__tests__/numericCoercion.contract.test.js` and its client counterpart enumerate every
-numeric helper and pin three things: that `null`, `""` and `undefined` all agree, that a
+numeric helper and pin three things: that `null`, `""`, a blank string and `undefined` all agree, that a
 non-numeric string is absent, and that a measured `0` survives. **Add a row when you add a
 helper** — that is the whole mechanism, and it is why `toNumberOrNull`, the shape `CLAUDE.md`
 tells you to copy, is now tested directly rather than only incidentally through
@@ -161,5 +162,7 @@ where absence can arrive must not use it.
 **A blank string is absent too (2026-11-29).** `Number(" ")` is `0` as well, and every
 helper in both contracts guarded `""` but not `" "`. None was reachable, because each
 form input is `type="number"`, but the contracts now list `" "` with the other absent
-forms, and the six guards that missed it test for a blank string. Measured before the
+forms, and the six guards that missed it test for a blank string, as do `weatherCodeToText`
+and `toDayFlag`, which read the raw upstream value beside fields that go through
+`toFiniteNumber`. Measured before the
 fix: 5 client and 14 server contract tests failed.

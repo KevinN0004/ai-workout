@@ -44,7 +44,8 @@ export const collapseWhitespace = (value) =>
 
 /**
  * A finite number within [min, max], or null. Absent input (null, undefined,
- * or an empty or blank string) is null rather than the 0 `Number()` would make it.
+ * or an empty or blank string) is null rather than the 0 `Number()` would
+ * make it.
  *
  * @param {unknown} value
  * @param {number} min
@@ -70,7 +71,8 @@ export const toNullableNumber = (value, min, max) => {
  * @param {number} fallback
  */
 export const toPositiveInt = (value, fallback) => {
-  if (value === null || value === undefined || value === "") return fallback;
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === "string" && value.trim() === "") return fallback;
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 };

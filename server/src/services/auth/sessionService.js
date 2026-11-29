@@ -79,7 +79,8 @@ export const parseCookies = (cookieHeader = "") =>
 // see the note on `toPositiveInt` in index.js.
 /** @param {unknown} value */
 export const parseRedisPort = (value) => {
-  if (value === null || value === undefined || value === "") return null;
+  if (value === null || value === undefined) return null;
+  if (typeof value === "string" && value.trim() === "") return null;
   const parsed = Number(value);
   if (!Number.isInteger(parsed)) return null;
   if (parsed < 1 || parsed > 65535) return null;
