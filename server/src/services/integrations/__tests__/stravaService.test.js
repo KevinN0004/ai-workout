@@ -477,6 +477,37 @@ describe("importActivity", () => {
     ]);
   });
 
+  test("an already-imported strength activity on a day with an app workout is saved, then removed", async () => {
+    // A removal the workout route could not make (it is best-effort) is made by
+    // the next sync that lists the activity. The stored row may be older (a Run,
+    // or another day), so it is saved as Strava has it before the day's removal.
+    const imports = fakeImports({ existing: ["9002"], appDays: ["2026-11-12"] });
+    const removeImportsOn = imports.removeImportsOn;
+    /** @type {number[]} */
+    const savedAtRemoval = [];
+    imports.removeImportsOn = async (args) => {
+      savedAtRemoval.push(imports.state.saved.length);
+      return removeImportsOn(args);
+    };
+    const { service } = serviceWith({
+      imports,
+      responses: [answer(200, { ...ACTIVITY, id: 9002, sport_type: "WeightTraining" })]
+    });
+
+    expect(await service.importActivity("u-1", "9002")).toBe("skip-duplicate");
+    expect(imports.state.saved).toEqual([
+      expect.objectContaining({
+        externalId: "9002",
+        sport: "WeightTraining",
+        workoutDate: "2026-11-12"
+      })
+    ]);
+    expect(imports.state.removedOn).toEqual([
+      { date: "2026-11-12", sports: ["WeightTraining", "Workout", "Crossfit"] }
+    ]);
+    expect(savedAtRemoval).toEqual([1]);
+  });
+
   test("a strength activity created with no app workout after the save is kept", async () => {
     const imports = fakeImports();
     const { service } = serviceWith({

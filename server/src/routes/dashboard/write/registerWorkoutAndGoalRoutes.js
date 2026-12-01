@@ -116,7 +116,7 @@ export const registerWorkoutAndGoalRoutes = (app, deps) => {
         // first (owner decision, 2026-11-29); a cardio import that day stays.
         // The workout is saved, so a failure here is only logged: answering 500
         // would stall the client's outbox behind it. An import left by a failure
-        // stays until the next app save that day, or until the user deletes it.
+        // goes at the next app save that day, or the next sync that lists it.
         try {
           await removeImportsOn({
             userId: /** @type {AuthUser} */ (req.user).id,

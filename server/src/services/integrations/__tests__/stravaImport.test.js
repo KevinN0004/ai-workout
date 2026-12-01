@@ -2,8 +2,9 @@ import { describe, expect, test } from "vitest";
 import { STRENGTH_SPORTS, decideImport, deletionsFrom } from "../stravaImport.js";
 
 // The import rules (roadmap C2, docs/specs/2026-11-12-strava-import-design.md,
-// "The import rules"): a delete here wins, an import already here stays, and a
-// strength-type activity gives way to a workout logged in the app that day.
+// "The import rules"): a delete here wins, a strength-type activity gives way to
+// a workout logged in the app that day, imported or not, and any other import
+// already here is updated.
 
 /** @param {string | null} sport */
 const workoutOf = (sport) => ({ externalId: "9001", sport });
@@ -21,7 +22,7 @@ describe("decideImport", () => {
   });
 
   test.each([...STRENGTH_SPORTS])(
-    "an import already here is updated, even a %s on a day with an app workout",
+    "an imported %s on a day with an app workout is removed (owner decision, 2026-11-29)",
     (sport) => {
       expect(
         decideImport({
@@ -30,9 +31,20 @@ describe("decideImport", () => {
           appWorkoutThatDay: true,
           existing: true
         })
-      ).toBe("update");
+      ).toBe("remove-duplicate");
     }
   );
+
+  test("an imported run on a day with an app workout is updated", () => {
+    expect(
+      decideImport({
+        workout: workoutOf("Run"),
+        deletedHere: false,
+        appWorkoutThatDay: true,
+        existing: true
+      })
+    ).toBe("update");
+  });
 
   test.each([...STRENGTH_SPORTS])("a new %s gives way to an app workout that day", (sport) => {
     expect(
