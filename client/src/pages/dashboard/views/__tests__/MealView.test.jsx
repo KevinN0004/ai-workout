@@ -594,7 +594,7 @@ describe("MealView", () => {
       renderView();
       await openMeal();
 
-      fireEvent.keyDown(window, { key: "Escape" });
+      fireEvent.keyDown(document, { key: "Escape" });
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
 
@@ -603,7 +603,7 @@ describe("MealView", () => {
       renderView();
       await openMeal();
 
-      fireEvent.keyDown(window, { key: "Enter" });
+      fireEvent.keyDown(document, { key: "Enter" });
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
 
@@ -616,27 +616,28 @@ describe("MealView", () => {
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
 
-    test("removes the very listener it added, rather than a fresh reference", async () => {
-      // Nothing observable in the DOM distinguishes a leaked keydown listener
-      // here -- every copy sets the same id to null -- so this is asserted on
-      // the teardown directly. Removing a different function reference is the
-      // usual way this breaks, and it fails silently.
-      const added = vi.spyOn(window, "addEventListener");
-      const removed = vi.spyOn(window, "removeEventListener");
+    test("ModalPortal's Escape listener is removed when the details close, by the same reference", async () => {
+      // The focus trap adds its own capturing keydown on document, so only the
+      // bubbling one, useCloseOnEscape's, is followed. ModalPortal.test.jsx's
+      // "stops listening once unmounted" checks the same teardown by behaviour.
+      const added = vi.spyOn(document, "addEventListener");
+      const removed = vi.spyOn(document, "removeEventListener");
       /** @param {import("vitest").MockInstance} spy */
-      const keydownFns = (spy) =>
-        spy.mock.calls.filter(([type]) => type === "keydown").map(([, fn]) => fn);
+      const escapeFns = (spy) =>
+        spy.mock.calls
+          .filter(([type, , options]) => type === "keydown" && !options)
+          .map(([, fn]) => fn);
 
       richMeal();
       renderView();
       const dialog = await openMeal();
-      const listener = keydownFns(added).at(-1);
+      const listener = escapeFns(added).at(-1);
       expect(listener).toBeTypeOf("function");
 
       fireEvent.click(within(dialog).getByLabelText("Close"));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-      expect(keydownFns(removed)).toContain(listener);
+      expect(escapeFns(removed)).toContain(listener);
     });
 
     test("Escape after closing does not reopen or throw", async () => {
@@ -648,7 +649,7 @@ describe("MealView", () => {
       fireEvent.click(within(dialog).getByLabelText("Close"));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-      expect(() => fireEvent.keyDown(window, { key: "Escape" })).not.toThrow();
+      expect(() => fireEvent.keyDown(document, { key: "Escape" })).not.toThrow();
       expect(screen.queryByRole("dialog")).toBeNull();
     });
   });
