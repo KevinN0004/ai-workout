@@ -40,12 +40,13 @@ The four hook scripts are wired in `.claude/settings.json`, which knip cannot se
   relative link in a markdown file outside them resolves; `docs/adr/README.md` lists each
   record once and in order, and `CLAUDE.md` stays at or under `CLAUDE_MD_MAX_BYTES`;
 - `strict` and `checkJs` are on in all four tsconfigs, so every file under `client/src` and
-  `server/src` is checked and none carries a `// @ts-check` pragma; every named helper in a
-  test file types its parameters; every client `.json()` read is cast through `Wire` (or
-  `ErrorBody` for a refusal); each workspace's `tsconfig.test.json` is its source program
-  over the tests, with no option of its own; CI runs `npm run typecheck`, after generating
-  the Prisma client; and every body schema has a `DeclaredBody` typedef that a client file
-  names.
+  `server/src` is checked and none carries a `// @ts-check` pragma; each workspace's
+  `tsconfig.test.json` is its source program over the tests, with no option of its own, and
+  its `typecheck` script runs both programs; CI runs `npm run typecheck`, after generating
+  the Prisma client;
+- in those two trees, every named helper in a test file types its parameters, every client
+  `.json()` read is cast through `Wire` (or `ErrorBody` for a refusal), and every body schema
+  has a `DeclaredBody` typedef that a client file names.
 
 ```bash
 npm run test:scripts
