@@ -1,8 +1,8 @@
 /**
  * Units, locale and form-value helpers shared by the home flow and its preview,
- * sign-up, the dashboard and the profile mapping: name splitting, the visitor's
- * measurement system, local date keys, height and weight conversion, and
- * reading a value that may be absent as a number or null.
+ * sign-up, the dashboard, the workout page and the profile mapping: name
+ * splitting, the visitor's measurement system, local date keys, height and
+ * weight conversion, and reading a value that may be absent as a number or null.
  */
 
 /**

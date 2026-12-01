@@ -17,6 +17,9 @@ import {
   weightUnit
 } from "../units";
 
+// The zone the run started in, restored after each test that pins its own.
+const SYSTEM_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 // Measurement conversion and the locale guess that decides which units a user
 // is shown. Pure functions, previously at 54% and only reached incidentally
 // through page tests. A wrong conversion here is a wrong weight or height on
@@ -196,8 +199,6 @@ describe("getLocalDateKey", () => {
     expect(getLocalDateKey()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });
-
-const SYSTEM_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 describe("toLocalDateKey", () => {
   // CI runs in UTC, where a toISOString().slice(0, 10) reading agrees with the

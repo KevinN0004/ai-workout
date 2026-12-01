@@ -65,7 +65,7 @@ export const fetchWithTimeout = async (url, options = {}, timeoutMs = 15000) => 
  * The parsed answer to `apiFetch(path, options)`, or an Error with the server's
  * message, or `fallback` when the refusal says nothing it can read. The read
  * holds either, so it is typed as the refusal; each caller casts what it
- * returns to its route's answer. The swap and Strava requests share it.
+ * returns to its route's answer. The swap, Strava and progression-answer requests share it.
  * @param {ApiFetch} apiFetch
  * @param {string} path
  * @param {RequestInit | undefined} options
