@@ -6,6 +6,7 @@ import {
   getPreferredMeasurementSystem,
   preferredUnits,
   getRegionFromLocale,
+  KG_PER_LB,
   splitFullName,
   toCmFromFeetInches,
   toFeetInchesFromCm,
@@ -270,6 +271,13 @@ describe("toFeetInchesFromCm", () => {
 });
 
 describe("weight conversion", () => {
+  // The one constant is the exact definition. 190.7 lb is the first tenth of a
+  // pound where it and the 0.453592 the converters used to carry round apart.
+  test("converts with the exact pound", () => {
+    expect(toKg("190.7", "lb")).toBe("87");
+    expect(KG_PER_LB).toBe(0.45359237);
+  });
+
   test("reads a blank string as no weight, not as 0", () => {
     expect(toKg(" ", "lb")).toBe("");
     // A number never reaches the blank test, and passes through as before.

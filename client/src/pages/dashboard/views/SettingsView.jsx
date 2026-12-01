@@ -4,7 +4,7 @@
  * DashboardPage, which loads it lazily.
  */
 import { useMemo, useState } from "react";
-import { getPreferredMeasurementSystem } from "../../../app/units";
+import { getPreferredMeasurementSystem, KG_PER_LB } from "../../../app/units";
 import { profileToPersonal } from "../../../app/profileMapping";
 import SettingsEditForm from "../settings/SettingsEditForm";
 import SettingsAccountPanel from "../settings/SettingsAccountPanel";
@@ -43,7 +43,7 @@ const formatWeightByLocation = (weightKg, measurementSystem) => {
   const kgNum = Number(weightKg);
   if (!kgNum || Number.isNaN(kgNum)) return "Not set";
   if (measurementSystem !== "imperial") return `${Math.round(kgNum)} kg`;
-  return `${Math.round(kgNum / 0.453592)} lb`;
+  return `${Math.round(kgNum / KG_PER_LB)} lb`;
 };
 
 /** @param {unknown} value */

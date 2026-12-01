@@ -143,6 +143,9 @@ export const toFeetInchesFromCm = (cmValue) => {
   return { feet: String(feet), inches: String(inches) };
 };
 
+/** Kilograms in one pound, exact by definition; every conversion uses it. */
+export const KG_PER_LB = 0.45359237;
+
 /**
  * A weight in `fromUnit` to kilograms as a string: from "lb" it converts and
  * rounds to a whole kilogram, and any other unit passes the number through. A
@@ -159,7 +162,7 @@ export const toKg = (value, fromUnit) => {
   // Only a string gets here not a number: NaN, the one number that is not one,
   // is falsy and returned above.
   if (Number.isNaN(num)) return /** @type {string} */ (value);
-  return fromUnit === "lb" ? String(Math.round(num * 0.453592)) : String(num);
+  return fromUnit === "lb" ? String(Math.round(num * KG_PER_LB)) : String(num);
 };
 
 /**
@@ -176,11 +179,8 @@ export const toLb = (value, fromUnit) => {
   // Only a string gets here not a number: NaN, the one number that is not one,
   // is falsy and returned above.
   if (Number.isNaN(num)) return /** @type {string} */ (value);
-  return fromUnit === "kg" ? String(Math.round(num / 0.453592)) : String(num);
+  return fromUnit === "kg" ? String(Math.round(num / KG_PER_LB)) : String(num);
 };
-
-// Exact by definition, as exerciseSets.js converts loads.
-const KG_PER_LB = 0.45359237;
 
 /**
  * The unit body weight is shown and typed in: kg, or lb for the imperial

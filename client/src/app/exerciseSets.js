@@ -4,7 +4,7 @@
  * conversion to the API's exerciseSets in kg, and the Logs line for a session.
  */
 import { NO_PLAN_LINK } from "./plans";
-import { getLocalDateKey, toNumberOrNull } from "./units";
+import { getLocalDateKey, KG_PER_LB, toNumberOrNull } from "./units";
 
 /**
  * One set row as typed: the reps or seconds, the load in the region's unit,
@@ -42,7 +42,6 @@ import { getLocalDateKey, toNumberOrNull } from "./units";
 export const MAX_CARDS = 18;
 export const MAX_SETS = 20;
 
-const KG_PER_LB = 0.45359237;
 const MAX_LOAD_KG = 1000;
 
 let lastKey = 0;
