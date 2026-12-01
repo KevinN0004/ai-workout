@@ -14,7 +14,7 @@ import { createUserReadRepository } from "../userReadRepository.js";
 // dashboard reads them in, so the tests compare against that read rather than
 // restating the order.
 
-const { saveGeneratedPlan, pruneGeneratedPlans, findPlanForUser, rewritePlan } =
+const { saveGeneratedPlan, pruneGeneratedPlans, findPlanForUser, findNewestPlan, rewritePlan } =
   createGeneratedPlanRepository({ prisma });
 
 // One of the real answers planPayloadService's tests are built on.
@@ -353,5 +353,60 @@ describe("findPlanForUser and rewritePlan", () => {
     expect(await first).toEqual({ conflict: true });
     await deleted;
     expect(await second).toBeNull();
+  });
+});
+
+// The progression routes read the newest plan alone, in the order the dashboard
+// reads plans (GENERATED_PLAN_ORDER).
+describe("findNewestPlan", () => {
+  test("is the user's newest plan, mapped as the dashboard maps it", async () => {
+    const user = await createUser("newest-plan@example.com", "legacy-newest");
+    await prisma.generatedPlan.create({
+      data: { userId: user.id, planText: "old", createdAt: new Date("2026-11-01T10:00:00Z") }
+    });
+    await prisma.generatedPlan.create({
+      data: { userId: user.id, planText: "new", createdAt: new Date("2026-11-02T10:00:00Z") }
+    });
+
+    const plan = await findNewestPlan({ userId: user.id });
+
+    expect(plan?.plan).toBe("new");
+    expect(plan).toEqual(
+      /** @type {LoadedUser} */ (await findUserWithDashboard(user.id)).dashboard.plans[0]
+    );
+    // A session can hold the legacy id instead of the UUID (commit 19cc8ac).
+    expect(await findNewestPlan({ userId: "legacy-newest" })).toEqual(plan);
+  });
+
+  // The index on (user_id, created_at desc) gives the newest time first even
+  // unordered, so only a tie shows the read's own order: the higher id first.
+  test("breaks a tie on time by id, as the dashboard read does", async () => {
+    const user = await createUser("tied-plan@example.com");
+    const createdAt = new Date("2026-11-02T10:00:00Z");
+    // The lower id is saved first, so the table's own order would give it.
+    for (const [id, planText] of [
+      ["00000000-0000-4000-8000-000000000001", "lower"],
+      ["ffffffff-ffff-4fff-bfff-ffffffffffff", "higher"]
+    ]) {
+      await prisma.generatedPlan.create({ data: { id, userId: user.id, planText, createdAt } });
+    }
+
+    expect((await findNewestPlan({ userId: user.id }))?.plan).toBe("higher");
+  });
+
+  test("is null for a user with no plan, and for an unknown user", async () => {
+    const user = await createUser("no-plan@example.com");
+    expect(await findNewestPlan({ userId: user.id })).toBeNull();
+    expect(await findNewestPlan({ userId: "nobody" })).toBeNull();
+    expect(await findNewestPlan({ userId: crypto.randomUUID() })).toBeNull();
+  });
+
+  test("never returns another user's plan", async () => {
+    const [a, b] = await Promise.all([
+      createUser("plan-a@example.com"),
+      createUser("plan-b@example.com")
+    ]);
+    await prisma.generatedPlan.create({ data: { userId: b.id, planText: "b's" } });
+    expect(await findNewestPlan({ userId: a.id })).toBeNull();
   });
 });

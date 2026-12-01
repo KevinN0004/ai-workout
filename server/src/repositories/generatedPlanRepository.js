@@ -1,8 +1,8 @@
 /**
  * Prisma-native persistence for generated workout plans: the insert, the prune
- * that keeps each user's newest GENERATED_PLAN_LIMIT, which is every plan the
- * dashboard reads (userReadRepository.js), and a swap's read and locked rewrite.
- * A foreign key to a plan must be ON DELETE SET NULL, so a prune never blocks.
+ * that keeps each user's newest GENERATED_PLAN_LIMIT (every plan the dashboard
+ * reads), the newest plan's read, and a swap's read and locked rewrite. A
+ * foreign key to a plan must be ON DELETE SET NULL, so a prune never blocks.
  */
 import { toPlanPayload } from "../services/dashboard/planPayloadService.js";
 import { toIso, toJsonArray } from "./rowValues.js";
@@ -70,8 +70,9 @@ export const mapGeneratedPlan = (
 /**
  * Builds the plan writer over `prisma`. Returns `saveGeneratedPlan`, which the
  * generate route calls once it has a plan for a signed-in user, and
- * `pruneGeneratedPlans`, which it calls straight after; and `findPlanForUser`
- * and `rewritePlan`, which the plan swap routes call (roadmap C4).
+ * `pruneGeneratedPlans`, which it calls straight after; `findPlanForUser`
+ * and `rewritePlan`, which the plan swap routes call (roadmap C4); and
+ * `findNewestPlan`, which the progression routes call (roadmap B4).
  *
  * @param {{ prisma: import("@prisma/client").PrismaClient }} deps
  */
@@ -160,6 +161,23 @@ export const createGeneratedPlanRepository = ({ prisma }) => {
   };
 
   /**
+   * The user's newest plan, mapped as the dashboard read maps it, or null when
+   * the user or any plan of theirs is missing. The progression routes read this
+   * one plan only.
+   *
+   * @param {{ userId: string }} args
+   */
+  const findNewestPlan = async ({ userId }) => {
+    const userPk = await getUserPk(prisma, userId);
+    if (!userPk) return null;
+    const row = await prisma.generatedPlan.findFirst({
+      where: { userId: userPk },
+      orderBy: GENERATED_PLAN_ORDER
+    });
+    return row ? mapGeneratedPlan(row) : null;
+  };
+
+  /**
    * Rewrites the user's plan `planId` with what `rewrite(plan)` returns, given
    * the plan mapped: `{ payload, planText }`, or null to change nothing. It runs
    * in one transaction that locks the plan's row before reading it, so two
@@ -197,5 +215,5 @@ export const createGeneratedPlanRepository = ({ prisma }) => {
     });
   };
 
-  return { saveGeneratedPlan, pruneGeneratedPlans, findPlanForUser, rewritePlan };
+  return { saveGeneratedPlan, pruneGeneratedPlans, findPlanForUser, findNewestPlan, rewritePlan };
 };
