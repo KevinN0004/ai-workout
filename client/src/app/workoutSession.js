@@ -3,7 +3,7 @@
  * change to it, as pure functions of a session. Kept on the device by
  * activeSession.js, and saved at Finish through events.js's queueWorkout.
  */
-import { MAX_CARDS, MAX_SETS, fromLoadKg, toLoadKg } from "./exerciseSets";
+import { MAX_CARDS, MAX_LOAD_KG, MAX_SETS, fromLoadKg, toLoadKg } from "./exerciseSets";
 import { getLocalDateKey, toNumberOrNull } from "./units";
 
 /**
@@ -81,7 +81,6 @@ const MS_PER_MINUTE = 60 * 1000;
 // The server's bounds on a session's duration, in minutes.
 const MIN_DURATION_MINUTES = 5;
 const MAX_DURATION_MINUTES = 360;
-const MAX_LOAD_KG = 1000;
 // Where an exercise with no target starts.
 const UNTARGETED_REPS = 10;
 const UNTARGETED_SECONDS = 30;

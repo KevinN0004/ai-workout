@@ -42,7 +42,8 @@ import { getLocalDateKey, KG_PER_LB, toNumberOrNull } from "./units";
 export const MAX_CARDS = 18;
 export const MAX_SETS = 20;
 
-const MAX_LOAD_KG = 1000;
+/** The heaviest load the API takes, in kg (006_exercise_sets.sql's check). */
+export const MAX_LOAD_KG = 1000;
 
 let lastKey = 0;
 const nextKey = () => `set-log-${(lastKey += 1)}`;

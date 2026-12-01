@@ -5,11 +5,7 @@
  * other views.
  */
 import { useMemo, useState } from "react";
-import {
-  bodyWeightUnit,
-  fromBodyWeightLb,
-  getPreferredMeasurementSystem
-} from "../../../app/units";
+import { fromBodyWeightLb, getPreferredMeasurementSystem, weightUnit } from "../../../app/units";
 import "./SummaryView.css";
 
 /** @typedef {import("../DashboardPage.jsx").DashboardPageProps} DashboardPageProps */
@@ -34,7 +30,7 @@ const PLAN_DAY_STATES = {
  */
 const targetWeightLabel = ({ state, target, remaining }, system) => {
   if (state === "no-target") return "Target weight: not set";
-  const unit = bodyWeightUnit(system);
+  const unit = weightUnit(system);
   const shown = `${fromBodyWeightLb(target, system)} ${unit}`;
   if (state === "no-weight") return `Target weight: ${shown}. Log a weight to see progress.`;
   if (state === "reached") return `Target weight: ${shown}. Target reached.`;
@@ -116,7 +112,7 @@ export default function SummaryView({
   // ---- Derived values -------------------------------------------------------
   // Body weight arrives in pounds and shows in the region's unit.
   const system = useMemo(() => getPreferredMeasurementSystem(), []);
-  const weightUnit = bodyWeightUnit(system);
+  const weightLabel = weightUnit(system);
   const latestWeight = fromBodyWeightLb(weeklyTrends?.latestWeight, system);
   const [trendRange, setTrendRange] = useState(
     /** @type {keyof NonNullable<DashboardMetrics["trendRanges"]>} */ ("week")
@@ -483,10 +479,10 @@ export default function SummaryView({
             <div>
               <p className="muted">Latest weight</p>
               <div className="summary-stat-main">
-                <h3>{latestWeight === null ? "--" : `${latestWeight} ${weightUnit}`}</h3>
+                <h3>{latestWeight === null ? "--" : `${latestWeight} ${weightLabel}`}</h3>
                 {renderTrendBadge(fromBodyWeightLb(weeklyTrends?.weightDelta, system), {
                   suffix: "vs last log",
-                  unit: weightUnit,
+                  unit: weightLabel,
                   decimals: 1
                 })}
               </div>

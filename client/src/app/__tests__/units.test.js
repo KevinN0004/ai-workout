@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
-  bodyWeightUnit,
   fromBodyWeightLb,
   getLocalDateKey,
+  toLocalDateKey,
   getPreferredMeasurementSystem,
   preferredUnits,
   getRegionFromLocale,
@@ -13,7 +13,8 @@ import {
   toKg,
   toBodyWeightLb,
   toKmOrMi,
-  toLb
+  toLb,
+  weightUnit
 } from "../units";
 
 // Measurement conversion and the locale guess that decides which units a user
@@ -196,6 +197,14 @@ describe("getLocalDateKey", () => {
   });
 });
 
+describe("toLocalDateKey", () => {
+  test("is a date's own local day, padded, whatever its UTC day", () => {
+    // 23:30 local on 2 March: west of UTC that is already 3 March in UTC.
+    expect(toLocalDateKey(new Date(2026, 2, 2, 23, 30, 0))).toBe("2026-03-02");
+    expect(toLocalDateKey(new Date(2026, 0, 5, 0, 0, 0))).toBe("2026-01-05");
+  });
+});
+
 describe("toCmFromFeetInches", () => {
   test.each([
     [5, 10, "178"],
@@ -339,9 +348,9 @@ describe("weight conversion", () => {
 // and shown and typed in the region's unit, as lift loads are (owner decision,
 // 2026-11-29).
 describe("body weight in the region's unit", () => {
-  test("is kg, or lb for the imperial system", () => {
-    expect(bodyWeightUnit("metric")).toBe("kg");
-    expect(bodyWeightUnit("imperial")).toBe("lb");
+  test("is kg, or lb for the imperial system, for body weight and loads alike", () => {
+    expect(weightUnit("metric")).toBe("kg");
+    expect(weightUnit("imperial")).toBe("lb");
   });
 
   test("a stored weight shows in kg to a tenth, and in pounds as stored", () => {

@@ -5,22 +5,15 @@
  */
 import { weekDays } from "../../app/constants";
 import { isRestDay, readPlan } from "../../app/plans";
+import { toLocalDateKey } from "../../app/units";
 
 /** @typedef {import("../../app/dashboard.js").Dashboard} Dashboard */
-
-/** @param {Date} date */
-const toDateKey = (date) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
 
 // The local date a plan was saved on, or "" when its timestamp does not parse.
 /** @param {string} createdAt */
 const savedOnKey = (createdAt) => {
   const saved = new Date(createdAt);
-  return Number.isNaN(saved.getTime()) ? "" : toDateKey(saved);
+  return Number.isNaN(saved.getTime()) ? "" : toLocalDateKey(saved);
 };
 
 /**
@@ -34,7 +27,7 @@ export const weekDateKeys = (today) => {
   return weekDays.map((_day, offset) => {
     const date = new Date(monday);
     date.setDate(monday.getDate() + offset);
-    return toDateKey(date);
+    return toLocalDateKey(date);
   });
 };
 
@@ -61,7 +54,7 @@ export const buildPlanWeek = ({ plan, workouts, today }) => {
     (day) => day.weekday !== null && !isRestDay(day.lines)
   );
   const savedOn = savedOnKey(plan.createdAt);
-  const todayKey = toDateKey(today);
+  const todayKey = toLocalDateKey(today);
 
   const dates = weekDateKeys(today);
   const week = weekDays.map(({ key, label }, offset) => ({ key, label, date: dates[offset] }));

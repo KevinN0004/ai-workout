@@ -7,6 +7,7 @@ import { useState } from "react";
 import "./SessionPage.css";
 import { readJsonCache, writeJsonCache } from "../../app/cache";
 import { fromLoadKg } from "../../app/exerciseSets";
+import { weightUnit } from "../../app/units";
 import {
   addExercise,
   adjustRest,
@@ -45,7 +46,6 @@ import { beep, buzz, unlockAudio } from "./restAlert";
  * @property {(plan: import("../../components/SwapStep.jsx").SwappedPlan) => void} onPlanChanged
  */
 
-const UNIT = { metric: "kg", imperial: "lb" };
 // The Sound switch, kept for the device rather than the account, and on until
 // turned off.
 const SOUND_KEY = "ai-workout-session-sound-v1";
@@ -57,7 +57,7 @@ const SOUND_KEY = "ai-workout-session-sound-v1";
  */
 const loadText = (loadKg, system) => {
   const shown = fromLoadKg(loadKg, system);
-  return shown ? `${shown} ${UNIT[system]}` : null;
+  return shown ? `${shown} ${weightUnit(system)}` : null;
 };
 
 /**

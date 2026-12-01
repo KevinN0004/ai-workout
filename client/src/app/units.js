@@ -1,7 +1,7 @@
 /**
  * Units, locale and form-value helpers shared by the home flow and its preview,
  * sign-up, the dashboard and the profile mapping: name splitting, the visitor's
- * measurement system, today's local date key, height and weight conversion, and
+ * measurement system, local date keys, height and weight conversion, and
  * reading a value that may be absent as a number or null.
  */
 
@@ -81,17 +81,20 @@ export const preferredUnits = () =>
     : { heightUnit: "cm", weightUnit: "kg" };
 
 /**
- * Today as YYYY-MM-DD in the visitor's own time zone, the date the log forms
- * default to. Built from local getters, because toISOString would give the UTC
- * date.
+ * `date` as YYYY-MM-DD in the visitor's own time zone. Built from local getters,
+ * because toISOString would give the UTC date. getLocalDateKey and the
+ * dashboard's date keys share it.
+ * @param {Date} date
  */
-export const getLocalDateKey = () => {
-  const date = new Date();
+export const toLocalDateKey = (date) => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 };
+
+/** Today as YYYY-MM-DD in the visitor's own time zone, the date the log forms default to. */
+export const getLocalDateKey = () => toLocalDateKey(new Date());
 
 /**
  * A value as a number, or null when it is absent (null, undefined, or an empty
@@ -183,13 +186,13 @@ export const toLb = (value, fromUnit) => {
 };
 
 /**
- * The unit body weight is shown and typed in: kg, or lb for the imperial
- * system. It is stored in pounds whatever the region (owner decision, 2026-11-29).
+ * The unit a weight is shown and typed in, body weight and loads alike: kg, or
+ * lb for the imperial system. Body weight is stored in pounds and loads in kg,
+ * whatever the region (owner decision, 2026-11-29).
  * @param {string} measurementSystem
  * @returns {"kg" | "lb"}
  */
-export const bodyWeightUnit = (measurementSystem) =>
-  measurementSystem === "imperial" ? "lb" : "kg";
+export const weightUnit = (measurementSystem) => (measurementSystem === "imperial" ? "lb" : "kg");
 
 /**
  * A body weight stored in pounds, or a difference of two, as the region shows

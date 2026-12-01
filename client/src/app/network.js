@@ -1,7 +1,7 @@
 /**
- * fetch with a deadline, for the dashboard's reads (useDashboardData's and
- * useOlderLogPages'), App's session check and every apiFetch request. Each
- * request also tells the connection store whether it got an answer.
+ * fetch with a deadline, for the dashboard's reads, App's session check and
+ * every apiFetch request, telling the connection store whether each got an
+ * answer; and requestJson, an API request's answer or its error.
  */
 import { markAnswered, markUnanswered } from "./connection";
 
@@ -57,4 +57,24 @@ export const fetchWithTimeout = async (url, options = {}, timeoutMs = 15000) => 
   } finally {
     clearTimeout(timeoutId);
   }
+};
+
+/** @typedef {import("../../../server/src/services/http/errorResponseService.js").ErrorBody} ErrorBody */
+
+/**
+ * The parsed answer to `apiFetch(path, options)`, or an Error with the server's
+ * message, or `fallback` when the refusal says nothing it can read. The read
+ * holds either, so it is typed as the refusal; each caller casts what it
+ * returns to its route's answer. The swap and Strava requests share it.
+ * @param {ApiFetch} apiFetch
+ * @param {string} path
+ * @param {RequestInit | undefined} options
+ * @param {string} fallback
+ * @returns {Promise<unknown>}
+ */
+export const requestJson = async (apiFetch, path, options, fallback) => {
+  const response = await apiFetch(path, options);
+  const data = /** @type {ErrorBody} */ (await response.json().catch(() => ({})));
+  if (!response.ok) throw new Error(data?.error || fallback);
+  return data;
 };

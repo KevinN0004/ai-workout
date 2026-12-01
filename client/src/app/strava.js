@@ -3,6 +3,7 @@
  * the connection's state, the authorize link, the sync and the disconnect, over
  * App's apiFetch. Each returns what the server answers, or throws its message.
  */
+import { requestJson } from "./network";
 
 const BASE = "/api/integrations/strava";
 const STATE_FAILED = "Could not load your Strava connection. Try again.";
@@ -11,7 +12,6 @@ const SYNC_FAILED = "Could not sync with Strava. Try again.";
 const DISCONNECT_FAILED = "Could not disconnect Strava. Try again.";
 
 /** @typedef {import("./network.js").ApiFetch} ApiFetch */
-/** @typedef {import("../../../server/src/services/http/errorResponseService.js").ErrorBody} ErrorBody */
 /**
  * @template T
  * @typedef {import("./network.js").Wire<T>} Wire
@@ -22,30 +22,15 @@ const DISCONNECT_FAILED = "Could not disconnect Strava. Try again.";
 /** @typedef {import("../../../server/src/routes/integrations/registerStravaRoutes.js").StravaDisconnectedResponse} StravaDisconnectedResponse */
 
 /**
- * The parsed answer, or an Error with the server's message, or `fallback` when
- * the refusal says nothing it can read. The read holds either, so it is typed
- * as the refusal; each request below casts what it returns to its route's answer.
- * @param {ApiFetch} apiFetch
- * @param {string} path
- * @param {RequestInit | undefined} options
- * @param {string} fallback
- * @returns {Promise<unknown>}
- */
-const send = async (apiFetch, path, options, fallback) => {
-  const response = await apiFetch(path, options);
-  const data = /** @type {ErrorBody} */ (await response.json().catch(() => ({})));
-  if (!response.ok) throw new Error(data?.error || fallback);
-  return data;
-};
-
-/**
  * What Settings shows: `{ available, connected, athleteName, lastSyncedAt,
  * lastSyncError, needsReconnect }`, with `available` false when the server
  * has no Strava settings.
  * @param {ApiFetch} apiFetch
  */
 export const fetchStravaState = (apiFetch) =>
-  /** @type {Promise<Wire<StravaStateResponse>>} */ (send(apiFetch, BASE, undefined, STATE_FAILED));
+  /** @type {Promise<Wire<StravaStateResponse>>} */ (
+    requestJson(apiFetch, BASE, undefined, STATE_FAILED)
+  );
 
 /**
  * The Strava page to send the visitor to, to grant access.
@@ -53,7 +38,7 @@ export const fetchStravaState = (apiFetch) =>
  */
 export const startStravaConnect = async (apiFetch) =>
   /** @type {Wire<StravaConnectResponse>} */ (
-    await send(apiFetch, `${BASE}/connect`, { method: "POST" }, CONNECT_FAILED)
+    await requestJson(apiFetch, `${BASE}/connect`, { method: "POST" }, CONNECT_FAILED)
   ).url;
 
 /**
@@ -65,7 +50,7 @@ export const startStravaConnect = async (apiFetch) =>
  */
 export const syncStrava = (apiFetch, { manual }) =>
   /** @type {Promise<Wire<StravaSyncResponse>>} */ (
-    send(
+    requestJson(
       apiFetch,
       `${BASE}/sync`,
       {
@@ -94,7 +79,7 @@ export const syncChangedWorkouts = (answer) =>
  */
 export const disconnectStrava = (apiFetch) =>
   /** @type {Promise<Wire<StravaDisconnectedResponse>>} */ (
-    send(apiFetch, BASE, { method: "DELETE" }, DISCONNECT_FAILED)
+    requestJson(apiFetch, BASE, { method: "DELETE" }, DISCONNECT_FAILED)
   );
 
 /**
