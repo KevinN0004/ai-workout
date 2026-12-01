@@ -174,18 +174,6 @@ export default function MealView({
     : [];
   const activeMealRecipes = Array.isArray(activeMeal?.recipes) ? activeMeal.recipes : [];
 
-  // Escape closes the meal details while they are open. ModalPortal's own
-  // Escape handling already does the same, so this listener is a second copy.
-  useEffect(() => {
-    if (!activeMeal) return undefined;
-    /** @param {KeyboardEvent} event */
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") setActiveMealId(null);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeMeal]);
-
   // A chosen course that is no longer among the sections falls back to "All
   // courses": the suggestions failed and were cleared, or reloaded for a new
   // goal track with different keys.
