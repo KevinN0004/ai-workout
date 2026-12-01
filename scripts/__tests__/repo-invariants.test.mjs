@@ -190,8 +190,9 @@ describe("env.example stays in sync with the code", () => {
   test("the README's environment tables list exactly env.example's keys", () => {
     // README.md's "Environment Variables" tables are a second, hand-kept copy of
     // env.example, so a key added to one alone drifts unseen: CLIENT_DIST_PATH was
-    // missing from them until 2026-12-01. NODE_ENV is described in the prose
-    // beside them, because it is read rather than configured.
+    // missing from them until 2026-12-01. NODE_ENV has no row: the prose under
+    // the tables covers it, so PROSE_ONLY leaves it out.
+    const PROSE_ONLY = new Set(["NODE_ENV"]);
     const readme = readFileSync(path.join(repoRoot, "README.md"), "utf8").replace(/\r\n/g, "\n");
     const start = readme.indexOf("\n## Environment Variables\n");
     expect(start, "README.md has no Environment Variables section").toBeGreaterThan(-1);
@@ -204,8 +205,11 @@ describe("env.example stays in sync with the code", () => {
         .flatMap((line) => line.split("|")[1].match(/`[A-Z][A-Z_0-9]*`/g) ?? [])
         .map((name) => name.slice(1, -1))
     );
-    const expected = [...exampleKeys].filter((key) => !RUNTIME_SET.has(key)).sort();
-    expect([...documented].sort()).toEqual(expected);
+    const expected = [...exampleKeys].filter((key) => !PROSE_ONLY.has(key)).sort();
+    expect(
+      [...documented].sort(),
+      "README.md's Environment Variables tables (received) against env.example's keys less PROSE_ONLY (expected)"
+    ).toEqual(expected);
   });
 });
 
@@ -940,18 +944,23 @@ describe("relative links in the living docs", () => {
   test("every relative link resolves to a tracked file or folder", () => {
     expect(docs.length, "the sweep found too few markdown files").toBeGreaterThanOrEqual(25);
     const broken = [];
+    let checked = 0;
     for (const doc of docs) {
       const text = readFileSync(path.join(repoRoot, doc), "utf8");
       for (const match of text.matchAll(/\]\(([^)\s]+)\)/g)) {
         const target = match[1].replace(/#.*$/, "");
         // An anchor in the same file, or a URL with a scheme.
         if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+        checked += 1;
         const resolved = path.posix
           .normalize(path.posix.join(path.posix.dirname(doc), target))
           .replace(/\/$/, "");
-        if (!known.has(resolved)) broken.push(`${doc} -> ${match[1]}`);
+        if (!known.has(resolved)) {
+          broken.push(`${doc} -> ${match[1]} (resolves to ${resolved})`);
+        }
       }
     }
+    expect(checked, "the sweep found too few links").toBeGreaterThanOrEqual(120);
     expect(broken, "point each link at a file the repository holds").toEqual([]);
   });
 });
