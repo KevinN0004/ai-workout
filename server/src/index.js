@@ -373,7 +373,7 @@ const { updateProfile, updateGoals, updatePasswordHash, saveCalorieEntry, delete
   createUserRepository({
     prisma
   });
-const { saveGeneratedPlan, pruneGeneratedPlans, findPlanForUser, rewritePlan } =
+const { saveGeneratedPlan, pruneGeneratedPlans, findPlanForUser, findNewestPlan, rewritePlan } =
   createGeneratedPlanRepository({ prisma });
 
 // Strava import (roadmap C2). The settings are read on every call, so a server
@@ -827,6 +827,8 @@ registerApiRoutes(app, {
   buildSavedExerciseEntry,
   saveExercise,
   removeExercise,
+  findUserRow,
+  findNewestPlan,
   listWeekDecisions,
   listProgressionHistory,
   saveDecision,
