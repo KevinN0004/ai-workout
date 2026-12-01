@@ -276,6 +276,26 @@ describe("stravaImportRepository", () => {
     expect(await isDeletedHere({ userId: user.id, externalId: "9001" })).toBe(false);
   });
 
+  test("an import edited into a strength activity on another day is moved, then removed there", async () => {
+    const user = await createUser(EMAILS[0]);
+    await saveImport({ userId: user.id, workout: { ...RUN, workoutDate: "2026-11-10" } });
+
+    await saveImport({
+      userId: user.id,
+      workout: { ...RUN, sport: "WeightTraining", focus: "Weight training" }
+    });
+    const removed = await removeImportsOn({
+      userId: user.id,
+      date: "2026-11-12",
+      sports: ["WeightTraining", "Workout", "Crossfit"]
+    });
+
+    expect(removed).toBe(1);
+    expect(await rowsOf(user.id)).toEqual([]);
+    expect(await hasImport({ userId: user.id, externalId: "9001" })).toBe(false);
+    expect(await isDeletedHere({ userId: user.id, externalId: "9001" })).toBe(true);
+  });
+
   test("removeImportsOn leaves another day, another user, and a workout logged in the app", async () => {
     const [a, b] = await Promise.all([createUser(EMAILS[0]), createUser(EMAILS[1])]);
     await saveImport({ userId: a.id, workout: { ...LIFT, workoutDate: "2026-11-11" } });

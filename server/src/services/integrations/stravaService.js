@@ -148,7 +148,8 @@ export const createStravaService = ({
    * strength import that a workout logged in the app that day replaces, for the
    * webhook and the catch-up alike. `{ decision, saved }`: the rule's decision
    * ("skip-duplicate" for a removal), and what the save did ("created",
-   * "updated" or "unchanged"), or null when nothing was saved.
+   * "updated" or "unchanged"), or null when nothing was saved or the import
+   * was removed.
    * @param {string} userId
    * @param {ReturnType<typeof toWorkout>} workout
    */
@@ -164,6 +165,9 @@ export const createStravaService = ({
     const decision = decideImport({ workout, deletedHere, appWorkoutThatDay, existing });
     // An import the app log replaces goes, as the workout route would have removed it.
     if (decision === "remove-duplicate") {
+      // Saved first: the stored row may still carry an older sport or date,
+      // which removeImportsOn would not match.
+      await imports.saveImport({ userId, workout });
       await imports.removeImportsOn({
         userId,
         // appWorkoutThatDay is only true for a dated workout.
