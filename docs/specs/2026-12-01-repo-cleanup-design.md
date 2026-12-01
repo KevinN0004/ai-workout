@@ -40,18 +40,19 @@ green.
    checks it: the env invariant (`repo-invariants.test.mjs:152-189`) compares `env.example`
    with what the server reads. The two agree except `CLIENT_DIST_PATH`, which the README
    explains under Deployment (`README.md:335`) but not in the table.
-5. Six plan status lines say the plan has not run, though each did:
+5. Five plan status lines say the plan has not run, though each did:
 
-   | Plan                             | Its status line says             | Shipped as                               |
-   | -------------------------------- | -------------------------------- | ---------------------------------------- |
-   | 2026-09-22 deployment readiness  | "applied, verified, uncommitted" | #151                                     |
-   | 2026-10-16 phase 5               | "nothing in it has been run"     | #236 to #245                             |
-   | 2026-10-17 phase 6               | "nothing in it has been run"     | #247 to #251                             |
-   | 2026-10-22 open items            | "nothing in it has been run"     | #254 to #277, less #258 and #273 to #275 |
-   | 2026-10-24 parked items          | "a plan, not a measurement"      | #285, #287 to #290 and #292 to #294      |
-   | 2026-11-29 inspection follow-ups | "a plan."                        | #476 to #482                             |
+   | Plan                             | Its status line says         | Shipped as                               |
+   | -------------------------------- | ---------------------------- | ---------------------------------------- |
+   | 2026-10-16 phase 5               | "nothing in it has been run" | #236 to #245                             |
+   | 2026-10-17 phase 6               | "nothing in it has been run" | #247 to #251                             |
+   | 2026-10-22 open items            | "nothing in it has been run" | #254 to #277, less #258 and #273 to #275 |
+   | 2026-10-24 parked items          | "a plan, not a measurement"  | #285, #287 to #290 and #292 to #294      |
+   | 2026-11-29 inspection follow-ups | "a plan."                    | #476 to #482                             |
 
-   Nine older plans carry no status line and make no claim, so they stay as they are.
+   The 2026-09-22 plan's "applied, verified, uncommitted" is its Task 1 as written, and its
+   Outcome section records all eight tasks done (#151), so it stays. So do nine older plans
+   that carry no status line and make no claim.
 
 6. The PR template's checklist names lint, format:check, test and build, but not typecheck or
    knip, which CLAUDE.md says to run after every change.
