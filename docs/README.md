@@ -49,6 +49,7 @@
 - [2026-11-17 — Type-checking the server's source, D1 phase 4](plans/2026-11-17-server-source-types.md)
 - [2026-11-19 — Type-checking the pages and the tests, then checkJs on, D1 phase 5 and M4](plans/2026-11-19-pages-tests-and-checkjs.md)
 - [2026-11-29 — Inspection follow-ups: blank strings, sign-up units, one pound constant, Strava same-day imports, one Escape handler, the 500-workout cap](plans/2026-11-29-inspection-follow-ups.md)
+- [2026-11-30 — Review follow-ups: MealView's Escape handler, progression's lean read, a sync removing a leftover strength import, Dependabot #418](plans/2026-11-30-review-follow-ups.md)
 
 ## Specs
 
