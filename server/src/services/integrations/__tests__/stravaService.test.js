@@ -477,6 +477,22 @@ describe("importActivity", () => {
     ]);
   });
 
+  test("an already-imported strength activity on a day with an app workout is removed", async () => {
+    // A removal the workout route could not make (it is best-effort) is made by
+    // the next sync that lists the activity.
+    const imports = fakeImports({ existing: ["9002"], appDays: ["2026-11-12"] });
+    const { service } = serviceWith({
+      imports,
+      responses: [answer(200, { ...ACTIVITY, id: 9002, sport_type: "WeightTraining" })]
+    });
+
+    expect(await service.importActivity("u-1", "9002")).toBe("skip-duplicate");
+    expect(imports.state.removedOn).toEqual([
+      { date: "2026-11-12", sports: ["WeightTraining", "Workout", "Crossfit"] }
+    ]);
+    expect(imports.state.saved).toEqual([]);
+  });
+
   test("a strength activity created with no app workout after the save is kept", async () => {
     const imports = fakeImports();
     const { service } = serviceWith({

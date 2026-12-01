@@ -273,7 +273,10 @@ and what the user already has:
   strength-type imports and remembers them as deleted; a cardio import stays
   (inspection follow-ups, Task 4). A removed activity stays deleted even if Strava
   later changes its sport or date, and a crafted date edit does not restore the old
-  day's import.
+  day's import. A sync, or a webhook event, that lists an already-imported
+  strength-type activity on a day with an app workout removes it the same way, so an
+  import the workout route failed to remove goes once the catch-up lists it (the last
+  seven days).
 - **An update changes only the fields Strava supplies.** It never touches a session
   whose `source` is NULL.
 

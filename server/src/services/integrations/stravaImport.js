@@ -8,15 +8,18 @@
 export const STRENGTH_SPORTS = new Set(["WeightTraining", "Workout", "Crossfit"]);
 
 /**
- * What to do with an activity: "skip-deleted" when the user deleted it here,
- * "update" when it is already imported, "skip-duplicate" for a new strength-type
- * activity on a day with an app-logged workout, and "create" otherwise.
+ * What to do with an activity: "skip-deleted" when the user deleted it here;
+ * "remove-duplicate" for an imported strength-type activity on a day with an
+ * app-logged workout, which the app log replaces (owner decision, 2026-11-29);
+ * "update" for any other import already here; "skip-duplicate" for a new
+ * strength-type activity on such a day; and "create" otherwise.
  * @param {{ workout: { sport: string | null }, deletedHere: boolean, appWorkoutThatDay: boolean, existing: boolean }} facts
  */
 export const decideImport = ({ workout, deletedHere, appWorkoutThatDay, existing }) => {
   if (deletedHere) return "skip-deleted";
-  if (existing) return "update";
-  if (appWorkoutThatDay && STRENGTH_SPORTS.has(String(workout.sport))) return "skip-duplicate";
+  const duplicate = appWorkoutThatDay && STRENGTH_SPORTS.has(String(workout.sport));
+  if (existing) return duplicate ? "remove-duplicate" : "update";
+  if (duplicate) return "skip-duplicate";
   return "create";
 };
 
