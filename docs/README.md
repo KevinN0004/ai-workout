@@ -50,6 +50,7 @@
 - [2026-11-19 — Type-checking the pages and the tests, then checkJs on, D1 phase 5 and M4](plans/2026-11-19-pages-tests-and-checkjs.md)
 - [2026-11-29 — Inspection follow-ups: blank strings, sign-up units, one pound constant, Strava same-day imports, one Escape handler, the 500-workout cap](plans/2026-11-29-inspection-follow-ups.md)
 - [2026-11-30 — Review follow-ups: MealView's Escape handler, progression's lean read, a sync removing a leftover strength import, Dependabot #418](plans/2026-11-30-review-follow-ups.md)
+- [2026-12-01 — Repository clean-up: docs drift, a dead CSS block, copies of one rule, the agent tooling, local clutter](plans/2026-12-01-repo-cleanup.md)
 
 ## Specs
 
@@ -79,3 +80,4 @@
 - [2026-11-16 — Type-checking the client's data layer, D1 phase 3](specs/2026-11-16-client-data-layer-types-design.md)
 - [2026-11-17 — Type-checking the server's source, D1 phase 4](specs/2026-11-17-server-source-types-design.md)
 - [2026-11-19 — Type-checking the pages and the tests, then checkJs on, D1 phase 5 and M4](specs/2026-11-19-pages-tests-and-checkjs-design.md)
+- [2026-12-01 — Repository clean-up](specs/2026-12-01-repo-cleanup-design.md)
