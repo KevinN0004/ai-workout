@@ -186,6 +186,27 @@ describe("env.example stays in sync with the code", () => {
     const missing = [...codeKeys].filter((k) => !exampleKeys.has(k) && !RUNTIME_SET.has(k)).sort();
     expect(missing).toEqual([]);
   });
+
+  test("the README's environment tables list exactly env.example's keys", () => {
+    // README.md's "Environment Variables" tables are a second, hand-kept copy of
+    // env.example, so a key added to one alone drifts unseen: CLIENT_DIST_PATH was
+    // missing from them until 2026-12-01. NODE_ENV is described in the prose
+    // beside them, because it is read rather than configured.
+    const readme = readFileSync(path.join(repoRoot, "README.md"), "utf8").replace(/\r\n/g, "\n");
+    const start = readme.indexOf("\n## Environment Variables\n");
+    expect(start, "README.md has no Environment Variables section").toBeGreaterThan(-1);
+    const end = readme.indexOf("\n## ", start + 1);
+    const documented = new Set(
+      readme
+        .slice(start, end === -1 ? undefined : end)
+        .split("\n")
+        .filter((line) => line.startsWith("| `"))
+        .flatMap((line) => line.split("|")[1].match(/`[A-Z][A-Z_0-9]*`/g) ?? [])
+        .map((name) => name.slice(1, -1))
+    );
+    const expected = [...exampleKeys].filter((key) => !RUNTIME_SET.has(key)).sort();
+    expect([...documented].sort()).toEqual(expected);
+  });
 });
 
 describe("Claude Code hook wiring", () => {
@@ -892,6 +913,46 @@ describe("the decision records", () => {
       Buffer.byteLength(text, "utf8"),
       "keep the rule in CLAUDE.md and move the story behind it to a record in docs/adr/"
     ).toBeLessThanOrEqual(CLAUDE_MD_MAX_BYTES);
+  });
+});
+
+describe("relative links in the living docs", () => {
+  // Plans and specs are dated records, so a link in one may name what has since
+  // moved. Every other markdown file is kept current, and a link that resolves
+  // nowhere is a pointer nobody can follow: docs/adr/README.md linked
+  // ../CLAUDE.md, one folder short, until 2026-12-01.
+  const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: repoRoot, encoding: "utf8" })
+    .split("\0")
+    .filter(Boolean);
+  const known = new Set(tracked);
+  for (const file of tracked) {
+    for (let dir = path.posix.dirname(file); dir !== "."; dir = path.posix.dirname(dir)) {
+      known.add(dir);
+    }
+  }
+  const docs = tracked.filter(
+    (file) =>
+      file.endsWith(".md") &&
+      !/^docs\/(plans|specs)\//.test(file) &&
+      existsSync(path.join(repoRoot, file))
+  );
+
+  test("every relative link resolves to a tracked file or folder", () => {
+    expect(docs.length, "the sweep found too few markdown files").toBeGreaterThanOrEqual(25);
+    const broken = [];
+    for (const doc of docs) {
+      const text = readFileSync(path.join(repoRoot, doc), "utf8");
+      for (const match of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+        const target = match[1].replace(/#.*$/, "");
+        // An anchor in the same file, or a URL with a scheme.
+        if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+        const resolved = path.posix
+          .normalize(path.posix.join(path.posix.dirname(doc), target))
+          .replace(/\/$/, "");
+        if (!known.has(resolved)) broken.push(`${doc} -> ${match[1]}`);
+      }
+    }
+    expect(broken, "point each link at a file the repository holds").toEqual([]);
   });
 });
 
