@@ -17,9 +17,20 @@ or a fix already made elsewhere.
 **Tech Stack:** React 19 + Vite, Express 5, Prisma 7 on Postgres, Vitest with v8 coverage,
 Playwright, JSDoc type checking, gh CLI.
 
-**Status: a plan.** Every file, line and figure below was read or measured on `27f7a20`
-(#481 merged). #482 (one pound constant) is open and CLEAN. Merge it first, then re-read the
-lines cited here.
+**Status: done, 2026-11-30.** Task 1 is #485, Task 2 #486 and Task 3 #487. Task 4 is PR
+483, Dependabot's replacement for #418, with 24 updates; it was rebased and merged with
+server coverage above every floor under coverage-v8 5.1.2. The pound constant, #482, merged
+first. Every file, line and figure below was read or measured on `27f7a20`, before any of
+them.
+
+Task 3 also removes an import that Strava edits into a strength activity on an app-workout
+day: it saves the edit first, so the row reaches the day `removeImportsOn` matches. After
+#483, locally:
+
+- every gate and all 52 E2E tests passed under Playwright 1.65.1;
+- the main chunk measured 482.59 kB, up from 473.00 kB;
+- `npm ci` failed while VS Code held a native ESLint resolver binary open, and `npm install`
+  repaired the tree.
 
 ---
 

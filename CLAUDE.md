@@ -405,7 +405,7 @@ expected symptom of switching sides, not a broken container
 
   - **Prettier rewrites number literals, not comments.** In JS, `93.80` becomes `93.8`
     and `5.` becomes `5`, but `99.0` stays `99.0`; in CSS, `99.0%` becomes `99%`
-    (Prettier 3.9.10, measured). So a floor in `thresholds` is never written with two
+    (Prettier 3.10.1, measured). So a floor in `thresholds` is never written with two
     decimals, while the measurement note above it, a comment, keeps `99.50`. The
     phase plans' "Prettier writes a whole number without `.0`" is wrong for JS: a
     floor reads `99` because it was written so.
