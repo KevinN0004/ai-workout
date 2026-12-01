@@ -8,7 +8,7 @@
 
 **Tech Stack:** React 19, Vite 8 (Lightning CSS), Vitest 5 with v8 coverage, jsdom 30, Express 5, Prisma, Postgres 18, Playwright 1.60 (E2E, axe, and the capture tool), GitHub (gh CLI).
 
-**Status:** complete as a plan; nothing in it has been run against the repository. Every count and every expected tool output in it was measured in scratch copies of `a8aad22` on 2026-10-16.
+**Status: done 2026-10-17** (#236 to #245; main `a86daa3`). Every count and every expected tool output in it was measured in scratch copies of `a8aad22` on 2026-10-16.
 
 **Owner's decisions, 2026-10-16.** The four calls this plan left open are settled, and every task below runs as written:
 

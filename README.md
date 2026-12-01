@@ -23,11 +23,13 @@ AI Workout is a full-stack fitness planning app. The client guides a user throug
 |       |-- app/              # app-wide logic: API client, cache, events, routing,
 |       |                     #   units; the planner setup modal, the error boundary,
 |       |                     #   and the planner's CSS and images
-|       |-- components/       # shared components: modal portal
-|       |-- hooks/            # shared hooks: scroll lock, close on Escape
-|       |-- pages/            # one folder per route: auth, dashboard, home,
-|       |                     #   workout-result; home also holds the preview
-|       |                     #   walkthrough and physique silhouette, which only it uses
+|       |-- components/       # shared components: modal portal, offline hint, swap step
+|       |-- hooks/            # shared hooks: scroll lock, close on Escape, focus trap,
+|       |                     #   connection state
+|       |-- pages/            # one folder per route: auth, dashboard, home, workout (the
+|       |                     #   in-gym session), workout-result; home also holds the
+|       |                     #   preview walkthrough and physique silhouette, which only
+|       |                     #   it uses
 |       |-- styles/           # global CSS
 |       `-- test/             # Vitest setup
 |-- server/                   # Express 5 API (npm workspace)
@@ -44,7 +46,7 @@ AI Workout is a full-stack fitness planning app. The client guides a user throug
 |-- e2e/                      # Playwright suites: smoke, a11y, deployable, plan, session,
 |                             #   offline, strava (against a fake Strava)
 |-- scripts/                  # repo tooling and Claude Code hook targets
-|-- security/                 # audit-ci allowlist and advisory reviews
+|-- security/                 # audit-ci allowlist, advisory reviews, gitleaks config
 |-- docs/                     # deploy runbook, decision records, plans, specs
 |-- .github/                  # CI and deploy workflows, Dependabot, PR template, CODEOWNERS
 |-- .vscode/                  # hides generated output from the file tree
@@ -172,6 +174,7 @@ Common server variables:
 | `POSTGRES_SSL`                                                              | Enable TLS — **only when `DATABASE_URL` carries no `sslmode`**, which otherwise wins     | `false`                                                     |
 | `POSTGRES_SSL_REJECT_UNAUTHORIZED`                                          | Reject untrusted TLS certificates; same precedence caveat as `POSTGRES_SSL`              | `true`                                                      |
 | `CLIENT_ORIGIN` / `CLIENT_ORIGINS`                                          | Allowed CORS origins, comma-separated, besides the server's own (loopback only in dev)   | own origin in production; loopback origins only, outside it |
+| `CLIENT_DIST_PATH`                                                          | Where the built client is; set it only when the bundle is not at `client/dist`           | `client/dist` beside the server                             |
 | `GEMINI_API_KEY`                                                            | Lets Gemini write the coach notes; without it the rules write them                       | unset                                                       |
 | `ANON_GENERATE_RATE_LIMIT_MAX`                                              | Plan generations allowed per IP without signing in                                       | `3`                                                         |
 | `ANON_GENERATE_RATE_LIMIT_WINDOW_MS`                                        | Window for the anonymous generation quota                                                | `86400000` (24h)                                            |

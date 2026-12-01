@@ -8,7 +8,7 @@
 
 **Tech Stack:** Node 24 (22 in CI too), Vitest 5 (the root `test:scripts` project), Prettier 3.9, ESLint, knip, GitHub (gh CLI). No browser, no Postgres for the new tests; `test:coverage` still needs Postgres as a gate.
 
-**Status:** complete as a plan; nothing in it has been run against the repository except read-only commands. Every count and expected output was measured on `main` at `a86daa3` on 2026-10-17: the two new test blocks were run, as written here, from a scratch file against the real tree (43 tests, all passing), and their mutations were checked in memory (see each task).
+**Status: done 2026-10-18** (#247 to #251; main `cb821a1`). Every count and expected output was measured on `main` at `a86daa3` on 2026-10-17: the two new test blocks were run, as written here, from a scratch file against the real tree (43 tests, all passing), and their mutations were checked in memory (see each task).
 
 **Owner's decisions, 2026-10-18.** The calls this plan left open are settled, and every task below runs as written:
 

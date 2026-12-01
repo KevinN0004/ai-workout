@@ -1,6 +1,6 @@
 # Decision records
 
-Why the rules in [`CLAUDE.md`](../CLAUDE.md) are what they are. `CLAUDE.md` keeps each rule
+Why the rules in [`CLAUDE.md`](../../CLAUDE.md) are what they are. `CLAUDE.md` keeps each rule
 in a few lines and points here; a record holds the reasoning, the measurements and the
 history behind one decision.
 

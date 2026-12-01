@@ -18,7 +18,7 @@ and 5 are client or shared helpers and change nothing a user sees, except as eac
 **Tech Stack:** React 19 + Vite, Express 5, Prisma 7 on Postgres, zod 4, Vitest with v8
 coverage, Playwright, JSDoc type checking (`checkJs`), gh CLI.
 
-**Status: a plan.** Every file, line and count below was read or measured on `b145e43`.
+**Status: done 2026-11-30** (Tasks 1 to 7 are #477, #478, #482, #480, #479, #476 and #481, all live; main `ac9dcb4`). Every file, line and count below was read or measured on `b145e43`.
 
 **Prerequisite:** merge #465 to #474 first. Task 1 edits `toBodyWeightLb`, which #474 adds, and
 Tasks 4 and 7 build on #469's import filter in `progression.js`. Branch every task from

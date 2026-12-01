@@ -18,7 +18,10 @@ The four hook scripts are wired in `.claude/settings.json`, which knip cannot se
 `__tests__/repo-invariants.test.mjs` pins repository-wide facts that nothing else checks:
 
 - every resolved `qs` stays on a patched release;
-- `env.example` lists exactly the variables the server reads;
+- every resolved `effect` stays on a patched release, and the `package.json` override stays
+  only while `@prisma/config` pins a vulnerable one;
+- `env.example` lists exactly the variables the server reads, and the README's environment
+  tables list exactly its keys, less `NODE_ENV`;
 - every `scripts/` path in `.claude/settings.json` exists, and no hook reaches an
   untracked `.claude/` file except through `run-claude-helper.cjs`, whose behaviour it
   also tests;
@@ -27,16 +30,23 @@ The four hook scripts are wired in `.claude/settings.json`, which knip cannot se
 - the rate-limit store and limiter majors are a pairing this repo has actually run;
 - the deploy workflow only deploys this repository's own pushes, from the commit CI
   passed;
+- the secret scan runs gitleaks with the config in `security/`, which extends gitleaks'
+  default rules, over a full-history checkout;
 - every source file opens with a header of at most four lines of text
   ([`docs/code-readability-sop.md`](../docs/code-readability-sop.md), rule 1);
 - each coverage floor is its config's measurement note truncated to one decimal, and
   `CLAUDE.md` points at both configs for them;
-- every decision-record path named outside the dated plans and specs exists,
-  `docs/adr/README.md` lists each record once and in order, and `CLAUDE.md` stays at or
-  under `CLAUDE_MD_MAX_BYTES`;
-- every `// @ts-check` sits before its file's first statement, where TypeScript reads it,
-  `TYPE_CHECKED_FILES` matches the files that carry one, both tsconfigs keep `strict` on and
-  `checkJs` off, and CI runs `npm run typecheck`.
+- every decision-record path named outside the dated plans and specs exists, and every
+  relative link in a markdown file outside them resolves; `docs/adr/README.md` lists each
+  record once and in order, and `CLAUDE.md` stays at or under `CLAUDE_MD_MAX_BYTES`;
+- `strict` and `checkJs` are on in all four tsconfigs, so every file under `client/src` and
+  `server/src` is checked and none carries a `// @ts-check` pragma; each workspace's
+  `tsconfig.test.json` is its source program over the tests, with no option of its own, and
+  its `typecheck` script runs both programs; CI runs `npm run typecheck`, after generating
+  the Prisma client;
+- in those two trees, every named helper in a test file types its parameters, every client
+  `.json()` read is cast through `Wire` (or `ErrorBody` for a refusal), and every body schema
+  has a `DeclaredBody` typedef that a client file names.
 
 ```bash
 npm run test:scripts
