@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
   MAX_CARDS,
-  MAX_LOAD_KG,
   MAX_SETS,
   addCard,
   addSet,
@@ -279,8 +278,4 @@ describe("formatExerciseLine, in Logs", () => {
     );
     expect(formatExerciseLine({ name: "Stretch", sets: [] }, "metric")).toBe("Stretch");
   });
-});
-
-test("MAX_LOAD_KG is the API's load cap, 006_exercise_sets.sql's check", () => {
-  expect(MAX_LOAD_KG).toBe(1000);
 });

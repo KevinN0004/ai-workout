@@ -4,6 +4,7 @@
  * DashboardPage, above its signed-out return.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { requestJson } from "../../../app/network";
 import { liftDecisionBody, weekDecisionBody } from "../../../app/requestBodies";
 import { getLocalDateKey } from "../../../app/units";
 
@@ -13,7 +14,6 @@ import { getLocalDateKey } from "../../../app/units";
  */
 /** @typedef {import("../../../../../server/src/routes/dashboard/registerProgressionRoutes.js").ProgressionResponse} ProgressionResponse */
 /** @typedef {import("../../../../../server/src/routes/dashboard/registerProgressionRoutes.js").ProgressionAnsweredResponse} ProgressionAnsweredResponse */
-/** @typedef {import("../../../../../server/src/services/http/errorResponseService.js").ErrorBody} ErrorBody */
 /** @typedef {import("../../../app/requestBodies.js").LiftDecisionBody["decision"]} LiftDecision */
 
 /**
@@ -98,13 +98,9 @@ export default function useProgression({ dashboard, notes, apiFetch }) {
       const requestId = requestRef.current + 1;
       requestRef.current = requestId;
       try {
-        const response = await apiFetch(path, options);
-        // One read for both outcomes: a refusal's ErrorBody or the answered
-        // week, each of whose fields is optional.
-        const data = /** @type {Wire<ProgressionAnsweredResponse> & ErrorBody} */ (
-          await response.json().catch(() => ({}))
+        const data = /** @type {Wire<ProgressionAnsweredResponse>} */ (
+          await requestJson(apiFetch, path, options, ANSWER_FAILED)
         );
-        if (!response.ok) throw new Error(data?.error || ANSWER_FAILED);
         if (requestRef.current !== requestId) return;
         setProgression(data.progression ?? null);
         setError("");

@@ -187,8 +187,8 @@ export const toLb = (value, fromUnit) => {
 
 /**
  * The unit a weight is shown and typed in, body weight and loads alike: kg, or
- * lb for the imperial system. Body weight is stored in pounds and loads in kg,
- * whatever the region (owner decision, 2026-11-29).
+ * lb for the imperial system. Body weight is stored in pounds (owner decision,
+ * 2026-11-29) and loads in kg (006_exercise_sets.sql), whatever the region.
  * @param {string} measurementSystem
  * @returns {"kg" | "lb"}
  */

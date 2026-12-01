@@ -420,7 +420,7 @@ export const stepAmount = (amount, direction, kind) => {
 
 /**
  * A load in kg moved one step, in the region's unit: 2.5 kg or 5 lb. Down from
- * the lightest step is bodyweight (null), never 0 kg, and up stops at 1000 kg.
+ * the lightest step is bodyweight (null), never 0 kg, and up stops at MAX_LOAD_KG, the API's cap.
  * @param {number | null} loadKg
  * @param {1 | -1} direction
  * @param {"metric" | "imperial"} system

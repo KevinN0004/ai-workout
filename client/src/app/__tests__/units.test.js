@@ -197,12 +197,25 @@ describe("getLocalDateKey", () => {
   });
 });
 
+const SYSTEM_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 describe("toLocalDateKey", () => {
-  test("is a date's own local day, padded, whatever its UTC day", () => {
-    // 23:30 local on 2 March: west of UTC that is already 3 March in UTC.
-    expect(toLocalDateKey(new Date(2026, 2, 2, 23, 30, 0))).toBe("2026-03-02");
-    expect(toLocalDateKey(new Date(2026, 0, 5, 0, 0, 0))).toBe("2026-01-05");
-  });
+  // CI runs in UTC, where a toISOString().slice(0, 10) reading agrees with the
+  // local one, so the zones are set here: 23:30 on 2 March is already 3 March in
+  // UTC west of it (Los Angeles), and 00:00 on 5 January is still 4 January in
+  // UTC east of it (Tokyo).
+  test.each(["America/Los_Angeles", "UTC", "Asia/Tokyo"])(
+    "is a date's own local day, padded, whatever its UTC day, in %s",
+    (zone) => {
+      process.env.TZ = zone;
+      try {
+        expect(toLocalDateKey(new Date(2026, 2, 2, 23, 30, 0))).toBe("2026-03-02");
+        expect(toLocalDateKey(new Date(2026, 0, 5, 0, 0, 0))).toBe("2026-01-05");
+      } finally {
+        process.env.TZ = SYSTEM_ZONE;
+      }
+    }
+  );
 });
 
 describe("toCmFromFeetInches", () => {
@@ -351,6 +364,7 @@ describe("body weight in the region's unit", () => {
   test("is kg, or lb for the imperial system, for body weight and loads alike", () => {
     expect(weightUnit("metric")).toBe("kg");
     expect(weightUnit("imperial")).toBe("lb");
+    expect(weightUnit("")).toBe("kg");
   });
 
   test("a stored weight shows in kg to a tenth, and in pounds as stored", () => {
