@@ -1,6 +1,7 @@
 /**
- * Query, params and body schemas for the dashboard routes.
- * requestValidationService.js validates a request against them.
+ * Query, params and body schemas for the dashboard routes. requestValidationService.js
+ * validates the query and params against them, and apiSchemaService.js's validateBody
+ * the bodies.
  */
 import { z } from "zod";
 import { SWAP_AREAS } from "../../services/planning/swaps.js";

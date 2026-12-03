@@ -91,7 +91,8 @@ describe("validateQuery and validateParams", () => {
   test("answers with options.message in place of the issue when one is given", () => {
     const { res, sent } = fakeRes();
 
-    validateQuery({ query: {} }, res, schema, { message: "Pick a limit." });
+    expect(validateQuery({ query: {} }, res, schema, { message: "Pick a limit." })).toBeNull();
+    expect(sent.statusCode).toBe(400);
     expect(sent.body).toEqual({ error: "Pick a limit." });
   });
 
@@ -109,5 +110,18 @@ describe("validateQuery and validateParams", () => {
     expect(validateParams({ params: { limit: "2" } }, res, schema)).toEqual({ limit: 2 });
     expect(validateParams({ params: {} }, res, schema)).toBeNull();
     expect(sent.statusCode).toBe(400);
+  });
+
+  test("validateParams names `params` for an issue with no path, and uses options.message when given", () => {
+    const rootSchema = z.object({}).refine(() => false, { message: "never" });
+    const first = fakeRes();
+    const second = fakeRes();
+
+    expect(validateParams({ params: {} }, first.res, rootSchema)).toBeNull();
+    expect(first.sent.body).toEqual({ error: "params: never" });
+    expect(
+      validateParams({ params: {} }, second.res, rootSchema, { message: "Pick one." })
+    ).toBeNull();
+    expect(second.sent.body).toEqual({ error: "Pick one." });
   });
 });
