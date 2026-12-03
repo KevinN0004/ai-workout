@@ -5,9 +5,9 @@
 import { useState } from "react";
 import { MAX_SETS, fromLoadKg } from "../../../app/exerciseSets";
 import { draftFor, stepAmount, stepLoad } from "../../../app/workoutSession";
+import { weightUnit } from "../../../app/units";
 
 const RPE_CHOICES = [5, 6, 7, 8, 9, 10];
-const UNIT = { metric: "kg", imperial: "lb" };
 const LOAD_STEP_TEXT = { metric: "2.5 kg", imperial: "5 lb" };
 
 /**
@@ -30,7 +30,7 @@ export default function SetPanel({ exercise, system, onDone }) {
   const seconds = exercise.kind === "seconds";
   const full = exercise.sets.length >= MAX_SETS;
   const loadText =
-    set.loadKg === null ? "Bodyweight" : `${fromLoadKg(set.loadKg, system)} ${UNIT[system]}`;
+    set.loadKg === null ? "Bodyweight" : `${fromLoadKg(set.loadKg, system)} ${weightUnit(system)}`;
 
   /** @param {1 | -1} direction */
   const stepAmountBy = (direction) =>

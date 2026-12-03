@@ -162,7 +162,7 @@ export const caloriesBody = (calorieForm, id, date) => ({ ...calorieForm, id, da
 export const mealLogBody = (mealLogForm, id) => ({ ...mealLogForm, id });
 
 /**
- * The progress form as sent: its weight, typed in `system`'s unit (bodyWeightUnit),
+ * The progress form as sent: its weight, typed in `system`'s unit (weightUnit),
  * in the pounds the server stores, and the rest as typed.
  * @param {ProgressForm} progressForm
  * @param {string} system

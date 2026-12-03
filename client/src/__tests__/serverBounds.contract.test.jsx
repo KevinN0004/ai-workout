@@ -17,7 +17,7 @@ import {
   progressMetricBodySchema,
   workoutSessionBodySchema
 } from "../../../server/src/services/http/apiSchemaService.js";
-import { newCard, toLoadKg } from "../app/exerciseSets";
+import { MAX_LOAD_KG, newCard, toLoadKg } from "../app/exerciseSets";
 
 // Every numeric input whose value is posted to a route with a numeric schema,
 // held to that schema's range. The client's bounds are attributes on rendered
@@ -381,6 +381,13 @@ describe("client input bounds match the server's", () => {
 
     expect(setFields.loadKg.safeParse(toLoadKg(input.min, "imperial")).success).toBe(true);
     expect(setFields.loadKg.safeParse(toLoadKg(input.max, "imperial")).success).toBe(true);
+  });
+
+  // The client's load cap is the server's: the cap parses, and a hair past it
+  // does not.
+  test("Workout: MAX_LOAD_KG is the server's load bound", () => {
+    expect(setFields.loadKg.safeParse(MAX_LOAD_KG).success).toBe(true);
+    expect(setFields.loadKg.safeParse(MAX_LOAD_KG + 0.01).success).toBe(false);
   });
 
   // Body weight is typed in kg in a metric region and sent in pounds

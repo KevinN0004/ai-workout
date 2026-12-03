@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import { buildWeeklyMealPlan } from "../planUtils";
 import { buildPlanWeek } from "../planWeek";
 import { buildLinePath } from "../../../app/linePath";
-import { toNumberOrNull } from "../../../app/units";
+import { toLocalDateKey, toNumberOrNull } from "../../../app/units";
 
 /** @typedef {import("../../../app/dashboard.js").Dashboard} Dashboard */
 
@@ -26,14 +26,6 @@ export const parseDateValue = (value) => {
   }
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
-};
-
-/** @param {Date} date */
-const toDateKey = (date) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
 };
 
 /**
@@ -234,7 +226,7 @@ export default function useDashboardMetrics({
     for (const item of calories) {
       const parsedDate = parseDateValue(item?.date);
       if (!parsedDate) continue;
-      const key = toDateKey(parsedDate);
+      const key = toLocalDateKey(parsedDate);
       caloriesByDate[key] = (caloriesByDate[key] || 0) + toMetricNumber(item?.calories);
       if (inLast7Days(parsedDate)) {
         last7Calories.push(item);
@@ -250,7 +242,7 @@ export default function useDashboardMetrics({
     for (const item of workouts) {
       const parsedDate = parseDateValue(item?.date);
       if (!parsedDate) continue;
-      const key = toDateKey(parsedDate);
+      const key = toLocalDateKey(parsedDate);
       workoutsByDate[key] = (workoutsByDate[key] || 0) + 1;
       workoutMinutesByDate[key] = (workoutMinutesByDate[key] || 0) + toMetricNumber(item?.duration);
       if (inLast7Days(parsedDate)) {
@@ -279,7 +271,7 @@ export default function useDashboardMetrics({
       Array.from({ length: days }, (_, index) => {
         const date = new Date(todayDate);
         date.setDate(date.getDate() - (days - 1 - index));
-        return toDateKey(date);
+        return toLocalDateKey(date);
       });
 
     /** @param {string} key */

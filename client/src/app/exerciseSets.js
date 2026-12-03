@@ -4,7 +4,7 @@
  * conversion to the API's exerciseSets in kg, and the Logs line for a session.
  */
 import { NO_PLAN_LINK } from "./plans";
-import { getLocalDateKey, KG_PER_LB, toNumberOrNull } from "./units";
+import { getLocalDateKey, KG_PER_LB, toNumberOrNull, weightUnit } from "./units";
 
 /**
  * One set row as typed: the reps or seconds, the load in the region's unit,
@@ -42,7 +42,8 @@ import { getLocalDateKey, KG_PER_LB, toNumberOrNull } from "./units";
 export const MAX_CARDS = 18;
 export const MAX_SETS = 20;
 
-const MAX_LOAD_KG = 1000;
+/** The heaviest load the API takes, in kg (006_exercise_sets.sql's check). */
+export const MAX_LOAD_KG = 1000;
 
 let lastKey = 0;
 const nextKey = () => `set-log-${(lastKey += 1)}`;
@@ -294,7 +295,7 @@ export const formatExerciseLine = (exercise, system) => {
     .filter((kg) => kg !== null)
     .sort((a, b) => a - b)
     .map((kg) => fromLoadKg(kg, system));
-  if (loads.length) parts.push(`${spanOf(loads)} ${system === "imperial" ? "lb" : "kg"}`);
+  if (loads.length) parts.push(`${spanOf(loads)} ${weightUnit(system)}`);
   const rpes = exercise.sets
     .map((set) => toNumberOrNull(set.rpe))
     .filter((rpe) => rpe !== null)
