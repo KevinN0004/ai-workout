@@ -450,23 +450,13 @@
 }
 
 /* ---- Weather and air-quality badges -------------------------------------- */
-/* SummaryView.css gives each air-quality band its own gradient. These selectors are more
-   specific, so every band shows this one background instead. */
+/* One gray for every air-quality level: the badge names its level in words, so
+   SummaryView's air-quality-<level> class has no rule. */
 .dashboard-page .summary-view .weather-badge,
 .dashboard-page .summary-view .air-quality-badge {
   background: #303030;
   color: #fff;
   border: 1px solid #6a6a6a;
-}
-
-.dashboard-page .summary-view .air-quality-good,
-.dashboard-page .summary-view .air-quality-moderate,
-.dashboard-page .summary-view .air-quality-unhealthy-for-sensitive-groups,
-.dashboard-page .summary-view .air-quality-unhealthy,
-.dashboard-page .summary-view .air-quality-very-unhealthy,
-.dashboard-page .summary-view .air-quality-hazardous,
-.dashboard-page .summary-view .air-quality-unknown {
-  background: #303030;
 }
 
 /* ---- Narrow screens and reduced motion ----------------------------------- */
