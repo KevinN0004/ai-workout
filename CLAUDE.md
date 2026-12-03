@@ -515,8 +515,8 @@ catches that, and any hook that calls `.claude/` directly instead of through the
   effort: the E2E ports, the local Postgres and the checkout are shared, so two implementers
   collide. Agents never merge; each merge is its own `gh pr merge N --merge`, after the
   owner names that PR.
-- `scripts/skill-router.mjs`, the `UserPromptSubmit` hook, names the skill a prompt starts
-  with. Its `RULES` are the one list of skill triggers: add a trigger there, with a test.
+- `scripts/skill-router.mjs`, the `UserPromptSubmit` hook, names the skill to invoke first
+  for a prompt. Its `RULES` are the one list of skill triggers: add a trigger there, with a test.
 - MCP servers are in `.mcp.json`: `context7` (library docs), `codebase-memory-mcp`
   (structural code search) and `ruflo` (swarm, memory, hooks). Find their tools with
   `ToolSearch`.

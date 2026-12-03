@@ -3,9 +3,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 
-// scripts/skill-router.mjs is the UserPromptSubmit hook and, since 2026-12-01,
-// the one list of skill triggers (docs/specs/2026-12-01-repo-cleanup-design.md).
-// It runs here as Claude Code runs it: a JSON prompt on stdin, a note on stdout.
+// scripts/skill-router.mjs is the UserPromptSubmit hook and the one list of skill
+// triggers. It runs here as Claude Code runs it: a JSON prompt on stdin, a note on stdout.
 const ROUTER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "skill-router.mjs");
 
 const run = (input) => spawnSync(process.execPath, [ROUTER], { input, encoding: "utf8" });
@@ -32,7 +31,11 @@ describe("skill-router", () => {
     ["sketch a wireframe", "stitch"],
     ["grab one from 21st.dev", "21st-dev"],
     ["write an e2e test", "playwright"],
-    ["install skill packs", "skillui"],
+    ["install a skill for charts", "skillui"],
+    ["Pick a Typeface", "fonts"],
+    ["style the button on the plans page", "ui-ux-pro-max"],
+    ["pick a font for the hero", "fonts"],
+    ["make a clickable prototype", "stitch"],
     ["browse skills for charts", "awesome-design"],
     ["/frontend the plans page", "frontend"],
     ["how do i use zod refine", "context7-mcp"],
@@ -57,18 +60,22 @@ describe("skill-router", () => {
     expect(skillFor("how do i use playwright traces")).toBe("playwright");
   });
 
-  test("names nothing for a prompt no rule matches", () => {
-    expect(skillFor("thanks, that reads well")).toBeNull();
-  });
-
-  test("names nothing for a bare word that only sits inside another", () => {
+  test.each([
+    ["a prompt no rule matches", "thanks, that reads well"],
     // "form" is not a trigger: as a substring it would match "information".
-    expect(skillFor("update the information panel")).toBeNull();
-  });
+    ["a bare word that only sits inside another", "update the information panel"],
+    ["a modal bug that no skill keyword names", "the modal does not close on Escape"],
+    ["a button that is not about its design", "the save button throws on submit"],
+    ["Object.prototype, not a prototype", "Object.prototype check in units.js"],
+    ["fontFamily, not a font choice", "check the fontFamily in base.css"],
+    ["work on the router itself", "add skill trigger for Strava to the router"],
+    ["a merge gate, not a review", "run the gates before merging"],
+    ["a phrase only the removed agentdb rule matched", "remember this for later"]
+  ])("prints nothing for %s", (_label, prompt) => {
+    const { stdout, status } = run(JSON.stringify({ prompt }));
 
-  test("names no skill that is not installed", () => {
-    // agentdb-vector-search was a rule until 2026-12-01, for a skill never installed.
-    expect(skillFor("remember this for later")).toBeNull();
+    expect(status).toBe(0);
+    expect(stdout).toBe("");
   });
 
   test("prints nothing and exits 0 on input it cannot parse", () => {

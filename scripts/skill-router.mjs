@@ -58,14 +58,13 @@ const RULES = [
       "mark complete"
     ]
   },
-  // The skills CLAUDE.md's trigger table named and this list lacked, moved here on
-  // 2026-12-01 with the table's own terms, less any a substring would misread
-  // ("form" sits inside "information", "review pr" inside "review process") or an
-  // earlier rule already claims ("code review"). After the process rules above,
-  // before the general ones below.
+  // Named-tool rules: after the process rules above, before the general ones below.
+  // A keyword matches as a substring of the lowercased prompt, so a bare word that
+  // sits inside another ("form" in "information", "prototype" in "Object.prototype")
+  // is left out, and a phrase an earlier rule claims is not repeated.
   {
     skill: "github:code-review",
-    keywords: ["check diff", "pre-merge", "before merging", "review branch"]
+    keywords: ["check diff", "pre-merge", "review branch"]
   },
   {
     skill: "impeccable",
@@ -79,11 +78,13 @@ const RULES = [
       "ui style",
       "professional ui",
       "reasoning rules",
-      "button",
-      "modal",
+      "button style",
+      "style the button",
+      "modal design",
+      "modal layout",
       "card component",
-      "navbar",
-      "sidebar",
+      "navbar design",
+      "sidebar layout",
       "table component"
     ]
   },
@@ -98,10 +99,28 @@ const RULES = [
       "design quality"
     ]
   },
-  { skill: "fonts", keywords: ["font", "typeface", "typography selection"] },
+  {
+    skill: "fonts",
+    keywords: [
+      "pick a font",
+      "font pairing",
+      "google fonts",
+      "variable font",
+      "typeface",
+      "typography selection"
+    ]
+  },
   {
     skill: "stitch",
-    keywords: ["stitch", "mockup", "wireframe", "prototype", "generate ui design", "design with ai"]
+    keywords: [
+      "stitch",
+      "mockup",
+      "wireframe",
+      "ui prototype",
+      "clickable prototype",
+      "generate ui design",
+      "design with ai"
+    ]
   },
   {
     skill: "21st-dev",
@@ -119,13 +138,13 @@ const RULES = [
   },
   {
     skill: "skillui",
-    keywords: ["skillui", "install skill", "add skill", "skill manager", "npx skills add"]
+    keywords: ["skillui", "install a skill", "add a skill from", "skill manager", "npx skills add"]
   },
   {
     skill: "awesome-design",
     keywords: [
       "awesome skills",
-      "find skill",
+      "find a skill for",
       "discover skill",
       "skill collection",
       "browse skills"
