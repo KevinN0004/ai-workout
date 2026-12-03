@@ -2,19 +2,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import request from "supertest";
 import { app } from "../../../../index.js";
 import { prisma } from "../../../../db/prisma.js";
+import { getCsrf } from "../../../../__tests__/csrf.js";
 
 // Pins the saved-exercise routes against real Postgres: saving, the two-way
 // deduplication savedExerciseRepository does (by external exercise id, or by
 // name compared case-insensitively), removal by id, and that one user cannot
 // remove another's.
-
-/**
- * @param {ReturnType<typeof request.agent>} agent
- */
-const getCsrf = async (agent) => {
-  const response = await agent.get("/api/csrf-token");
-  return String(response.body?.csrfToken || "");
-};
 
 /**
  * @param {ReturnType<typeof request.agent>} agent

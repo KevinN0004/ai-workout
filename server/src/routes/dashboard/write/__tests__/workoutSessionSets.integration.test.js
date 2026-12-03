@@ -2,20 +2,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import request from "supertest";
 import { app } from "../../../../index.js";
 import { prisma } from "../../../../db/prisma.js";
+import { getCsrf } from "../../../../__tests__/csrf.js";
 
 // A workout's sets (roadmap B1) through POST /api/dashboard/workout-sessions
 // against real Postgres: saved and answered, refused whole when one set is
 // wrong, and absent from the old body. In a file of their own because every
 // test signs up, and workoutSessions.integration.test.js already spends most
 // of the auth limiter's 25 a window, which each file gets afresh.
-
-/**
- * @param {ReturnType<typeof request.agent>} agent
- */
-const getCsrf = async (agent) => {
-  const response = await agent.get("/api/csrf-token");
-  return String(response.body?.csrfToken || "");
-};
 
 /**
  * @param {ReturnType<typeof request.agent>} agent
