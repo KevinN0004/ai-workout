@@ -5,6 +5,7 @@
  */
 import { newCard } from "../../app/exerciseSets";
 import { isRestDay } from "../../app/plans";
+import { weightUnit } from "../../app/units";
 import { hasWord } from "./wordMatch";
 
 // Meal ideas per track, which buildWeeklyMealPlan cycles through by day.
@@ -303,9 +304,7 @@ export const buildPlanDayPrefill = (day, week = null, system = "metric") => ({
   exerciseSets: Array.isArray(day.prescriptions)
     ? day.prescriptions
         .slice(0, PREFILL_MAX_EXERCISES)
-        .map((prescription) =>
-          cardFromPrescription(prescription, week, system === "imperial" ? "lb" : "kg")
-        )
+        .map((prescription) => cardFromPrescription(prescription, week, weightUnit(system)))
     : day.lines
         .map(exerciseNameOf)
         .filter(Boolean)

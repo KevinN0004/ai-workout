@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { fetchWithTimeout } from "../network.js";
+import { fetchWithTimeout, requestJson } from "../network.js";
 import { getConnection, markAnswered, markUnanswered } from "../connection.js";
 
 const abortError = () => {
@@ -120,5 +120,49 @@ describe("what fetchWithTimeout tells the connection store", () => {
     await expect(fetchWithTimeout("/api/thing")).rejects.toThrow("Request timed out.");
 
     expect(getConnection()).toBe("offline");
+  });
+});
+
+/**
+ * A stand-in for apiFetch's answer: `ok`, and a body that parses to `body`, or
+ * fails to parse when `body` is an Error.
+ * @param {boolean} ok
+ * @param {unknown} body
+ */
+const answer = (ok, body) => ({
+  ok,
+  json: () => (body instanceof Error ? Promise.reject(body) : Promise.resolve(body))
+});
+
+describe("requestJson", () => {
+  test("returns the parsed answer of a request that succeeds", async () => {
+    const apiFetch = vi.fn().mockResolvedValue(answer(true, { done: 1 }));
+
+    await expect(
+      requestJson(apiFetch, "/api/x", { method: "POST" }, "Try again.")
+    ).resolves.toEqual({
+      done: 1
+    });
+    expect(apiFetch).toHaveBeenCalledWith("/api/x", { method: "POST" });
+  });
+
+  test("throws the server's message for a refusal", async () => {
+    const apiFetch = vi.fn().mockResolvedValue(answer(false, { error: "No such plan." }));
+
+    await expect(requestJson(apiFetch, "/api/x", undefined, "Try again.")).rejects.toThrow(
+      "No such plan."
+    );
+  });
+
+  test("throws the fallback when the refusal says nothing it can read", async () => {
+    const unreadable = vi.fn().mockResolvedValue(answer(false, new SyntaxError("bad json")));
+    const silent = vi.fn().mockResolvedValue(answer(false, {}));
+
+    await expect(requestJson(unreadable, "/api/x", undefined, "Try again.")).rejects.toThrow(
+      "Try again."
+    );
+    await expect(requestJson(silent, "/api/x", undefined, "Try again.")).rejects.toThrow(
+      "Try again."
+    );
   });
 });

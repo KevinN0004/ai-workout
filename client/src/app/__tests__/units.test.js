@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
-  bodyWeightUnit,
   fromBodyWeightLb,
   getLocalDateKey,
+  toLocalDateKey,
   getPreferredMeasurementSystem,
   preferredUnits,
   getRegionFromLocale,
@@ -13,8 +13,12 @@ import {
   toKg,
   toBodyWeightLb,
   toKmOrMi,
-  toLb
+  toLb,
+  weightUnit
 } from "../units";
+
+// The zone the run started in, restored after each test that pins its own.
+const SYSTEM_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 // Measurement conversion and the locale guess that decides which units a user
 // is shown. Pure functions, previously at 54% and only reached incidentally
@@ -196,6 +200,25 @@ describe("getLocalDateKey", () => {
   });
 });
 
+describe("toLocalDateKey", () => {
+  // CI runs in UTC, where a toISOString().slice(0, 10) reading agrees with the
+  // local one, so the zones are set here: 23:30 on 2 March is already 3 March in
+  // UTC west of it (Los Angeles), and 00:00 on 5 January is still 4 January in
+  // UTC east of it (Tokyo).
+  test.each(["America/Los_Angeles", "UTC", "Asia/Tokyo"])(
+    "is a date's own local day, padded, whatever its UTC day, in %s",
+    (zone) => {
+      process.env.TZ = zone;
+      try {
+        expect(toLocalDateKey(new Date(2026, 2, 2, 23, 30, 0))).toBe("2026-03-02");
+        expect(toLocalDateKey(new Date(2026, 0, 5, 0, 0, 0))).toBe("2026-01-05");
+      } finally {
+        process.env.TZ = SYSTEM_ZONE;
+      }
+    }
+  );
+});
+
 describe("toCmFromFeetInches", () => {
   test.each([
     [5, 10, "178"],
@@ -339,9 +362,10 @@ describe("weight conversion", () => {
 // and shown and typed in the region's unit, as lift loads are (owner decision,
 // 2026-11-29).
 describe("body weight in the region's unit", () => {
-  test("is kg, or lb for the imperial system", () => {
-    expect(bodyWeightUnit("metric")).toBe("kg");
-    expect(bodyWeightUnit("imperial")).toBe("lb");
+  test("is kg, or lb for the imperial system, for body weight and loads alike", () => {
+    expect(weightUnit("metric")).toBe("kg");
+    expect(weightUnit("imperial")).toBe("lb");
+    expect(weightUnit("")).toBe("kg");
   });
 
   test("a stored weight shows in kg to a tenth, and in pounds as stored", () => {

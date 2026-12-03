@@ -5,12 +5,12 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  bodyWeightUnit,
   fromBodyWeightLb,
   getLocalDateKey,
   getPreferredMeasurementSystem,
   toKmOrMi,
-  toNumberOrNull
+  toNumberOrNull,
+  weightUnit
 } from "../../../app/units";
 import OfflineHint from "../../../components/OfflineHint";
 import useConnection from "../../../hooks/useConnection";
@@ -489,7 +489,7 @@ export default function WorkoutsView({
                   <strong>{item.date || "--"}</strong>
                   <p className="muted workout-detail">
                     W {fromBodyWeightLb(item.weightLb, measurementSystem) ?? "--"}{" "}
-                    {bodyWeightUnit(measurementSystem)} | BF {item.bodyFatPct ?? "--"}% | Waist{" "}
+                    {weightUnit(measurementSystem)} | BF {item.bodyFatPct ?? "--"}% | Waist{" "}
                     {item.waistCm ?? "--"} cm | RHR {item.restingHr ?? "--"}
                   </p>
                   {!!item.notes && <p className="muted workout-detail">{item.notes}</p>}

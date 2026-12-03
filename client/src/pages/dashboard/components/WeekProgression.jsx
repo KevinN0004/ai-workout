@@ -5,6 +5,7 @@
  */
 import OfflineHint from "../../../components/OfflineHint";
 import useConnection from "../../../hooks/useConnection";
+import { weightUnit } from "../../../app/units";
 import { liftKeyOf } from "../planUtils";
 
 // What each change reads as, from the load in the unit shown.
@@ -51,7 +52,7 @@ const AnswerButton = ({ label, rest, onClick, disabled }) => (
 export default function WeekProgression({ week, prescriptions, system, onAnswer, error }) {
   const offline = useConnection() === "offline";
   if (!week) return null;
-  const unit = system === "imperial" ? "lb" : "kg";
+  const unit = weightUnit(system);
   const byKey = new Map(week.lifts.map((lift) => [lift.key, lift]));
   const lifts = prescriptions.flatMap((prescription) => {
     const lift = prescription.reps ? byKey.get(liftKeyOf(prescription.name)) : undefined;

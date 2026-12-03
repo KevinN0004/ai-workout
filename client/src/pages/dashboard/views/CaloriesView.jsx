@@ -3,11 +3,7 @@
  * and log, and the goals form. Rendered by DashboardPage, which loads it lazily.
  */
 import { useMemo } from "react";
-import {
-  bodyWeightUnit,
-  fromBodyWeightLb,
-  getPreferredMeasurementSystem
-} from "../../../app/units";
+import { fromBodyWeightLb, getPreferredMeasurementSystem, weightUnit } from "../../../app/units";
 import OfflineHint from "../../../components/OfflineHint";
 import useConnection from "../../../hooks/useConnection";
 import "./CaloriesView.css";
@@ -65,7 +61,7 @@ export default function CaloriesView({
   const metricEntries = Array.isArray(progressMetrics) ? progressMetrics : [];
   const offline = useConnection() === "offline";
   const system = useMemo(() => getPreferredMeasurementSystem(), []);
-  const unit = bodyWeightUnit(system);
+  const unit = weightUnit(system);
   const weightInputs = WEIGHT_INPUTS[unit];
 
   return (

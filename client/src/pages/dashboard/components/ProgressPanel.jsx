@@ -5,6 +5,7 @@
  */
 import { useId, useMemo, useState } from "react";
 import { fromLoadKg } from "../../../app/exerciseSets";
+import { weightUnit } from "../../../app/units";
 import { liftRecords, weeklySets } from "../progress";
 
 const RECORDS_SHOWN = 8;
@@ -22,7 +23,7 @@ const RECORD_WORDS = { e1rm: "best e1RM", heaviest: "heaviest set", reps: "most 
  * @param {"metric" | "imperial"} system
  */
 const recordLine = ({ name, e1rm, heaviest, mostReps }, system) => {
-  const unit = system === "imperial" ? "lb" : "kg";
+  const unit = weightUnit(system);
   /** @param {number | null} kg */
   const load = (kg) => `${fromLoadKg(kg, system)} ${unit}`;
   /**
