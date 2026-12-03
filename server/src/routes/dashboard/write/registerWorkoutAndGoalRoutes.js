@@ -5,7 +5,8 @@
 import crypto from "crypto";
 import { STRENGTH_SPORTS } from "../../../services/integrations/stravaImport.js";
 import { sendErrorResponse } from "../../../services/http/errorResponseService.js";
-import { validateParams, workoutParamsSchema } from "../validation.js";
+import { validateParams } from "../../../services/http/requestValidationService.js";
+import { workoutParamsSchema } from "../validation.js";
 
 /** @typedef {import("../../../services/auth/authUserService.js").AuthUser} AuthUser */
 /** @typedef {import("../registerDashboardReadRoutes.js").DashboardResponse} DashboardResponse */

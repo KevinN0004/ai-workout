@@ -2,7 +2,8 @@
  * The Open-Meteo routes: current conditions, and current conditions with a
  * training recommendation and a daily forecast. Registered by externalRoutes.js.
  */
-import { coordinateQuerySchema, validateQuery } from "./validation.js";
+import { validateQuery } from "../../services/http/requestValidationService.js";
+import { coordinateQuerySchema } from "./validation.js";
 import { sendErrorResponse } from "../../services/http/errorResponseService.js";
 
 // `is_day` is a 0/1 flag rather than a measurement, so it does not go through

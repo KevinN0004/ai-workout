@@ -3,7 +3,8 @@
  * current, its latest readings, and the EPA NowCast of its PM2.5 hourly means scored
  * as a US AQI with a training recommendation. Registered by externalRoutes.js.
  */
-import { airQualityQuerySchema, validateQuery } from "./validation.js";
+import { validateQuery } from "../../services/http/requestValidationService.js";
+import { airQualityQuerySchema } from "./validation.js";
 import { sendErrorResponse } from "../../services/http/errorResponseService.js";
 
 // OpenAQ's id for the PM2.5 parameter (seen live for every PM2.5 sensor in New

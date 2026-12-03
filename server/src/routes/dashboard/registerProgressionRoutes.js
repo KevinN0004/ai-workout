@@ -4,6 +4,7 @@
  * by dashboardRoutes.js.
  */
 import { sendErrorResponse } from "../../services/http/errorResponseService.js";
+import { validateParams, validateQuery } from "../../services/http/requestValidationService.js";
 import {
   allowedWeekStarts,
   buildProgression,
@@ -17,8 +18,6 @@ import {
   progressionLiftParamsSchema,
   progressionQuerySchema,
   progressionWeekParamsSchema,
-  validateParams,
-  validateQuery,
   weekDecisionBodySchema
 } from "./validation.js";
 

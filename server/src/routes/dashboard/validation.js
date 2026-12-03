@@ -1,9 +1,8 @@
 /**
- * Query and params schemas for the dashboard routes, and the helpers that
- * validate a request against them.
+ * Query, params and body schemas for the dashboard routes.
+ * requestValidationService.js validates a request against them.
  */
 import { z } from "zod";
-import { validateSchemaInput } from "../../services/http/requestValidationService.js";
 import { SWAP_AREAS } from "../../services/planning/swaps.js";
 
 export const dashboardPaginationQuerySchema = z
@@ -45,40 +44,6 @@ export const liftDecisionBodySchema = z.object({ decision: z.enum(["undo", "acce
 /** What the week can be answered: train a deload week normally. */
 export const weekDecisionBodySchema = z.object({ decision: z.literal("normal") });
 /** @typedef {import("../../services/http/apiSchemaService.js").DeclaredBody<typeof weekDecisionBodySchema>} WeekDecisionBody */
-
-/**
- * Validates `req.query` against `schema` and returns the parsed data. On failure
- * it answers 400 with the first issue and returns null, so the route stops on a
- * null.
- * @template {import("zod").ZodType} S
- * @param {{ query?: unknown }} req
- * @param {import("../../services/http/apiSchemaService.js").JsonResponse} res
- * @param {S} schema
- * @param {string} [fallbackPath]
- * @returns {import("zod").output<S> | null}
- */
-export const validateQuery = (req, res, schema, fallbackPath = "query") => {
-  const { data, error } = validateSchemaInput(schema, req.query || {}, fallbackPath);
-  if (!error) return data;
-  res.status(400).json({ error });
-  return null;
-};
-
-/**
- * The same as validateQuery, for `req.params`.
- * @template {import("zod").ZodType} S
- * @param {{ params?: unknown }} req
- * @param {import("../../services/http/apiSchemaService.js").JsonResponse} res
- * @param {S} schema
- * @param {string} [fallbackPath]
- * @returns {import("zod").output<S> | null}
- */
-export const validateParams = (req, res, schema, fallbackPath = "params") => {
-  const { data, error } = validateSchemaInput(schema, req.params || {}, fallbackPath);
-  if (!error) return data;
-  res.status(400).json({ error });
-  return null;
-};
 
 // Roadmap C4: a plan's id as the client knows it, an exercise's name as the
 // plan writes it, and an area a swap can name.

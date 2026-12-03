@@ -1,6 +1,7 @@
 /**
- * Validates a query string or route params against a zod schema without
- * answering the request, so the caller decides the response. Used by the
+ * Validates a query string or route params against a zod schema.
+ * validateSchemaInput returns the result for the caller to answer; validateQuery
+ * and validateParams answer a failure with a 400 themselves. Used by the
  * dashboard and external routes.
  */
 import { validationMessage } from "./validationMessages.js";
@@ -45,4 +46,49 @@ export const validateSchemaInput = (schema, input, fallbackPath = "request") => 
     data: null,
     error: getSchemaValidationMessage(result.error, fallbackPath)
   };
+};
+
+/**
+ * How validateQuery and validateParams answer a failure: the field to name when
+ * the issue carries no path, and a fixed message in place of the issue's.
+ * @typedef {{ fallbackPath?: string, message?: string }} ValidationOptions
+ */
+
+/**
+ * Validates `req.query` against `schema` and returns the parsed data. On failure
+ * it answers 400 and returns null, so the route stops on a null. The error is
+ * the first schema issue unless `options.message` gives a fixed one instead;
+ * `options.fallbackPath` names the field when that issue carries no path.
+ *
+ * @template {import("zod").ZodType} S
+ * @param {{ query?: unknown }} req
+ * @param {import("./apiSchemaService.js").JsonResponse} res
+ * @param {S} schema
+ * @param {ValidationOptions} [options]
+ * @returns {import("zod").output<S> | null}
+ */
+export const validateQuery = (req, res, schema, options = {}) => {
+  const { fallbackPath = "query", message = "" } = options;
+  const { data, error } = validateSchemaInput(schema, req.query || {}, fallbackPath);
+  if (!error) return data;
+  res.status(400).json({ error: message || error });
+  return null;
+};
+
+/**
+ * The same as validateQuery, for `req.params`.
+ *
+ * @template {import("zod").ZodType} S
+ * @param {{ params?: unknown }} req
+ * @param {import("./apiSchemaService.js").JsonResponse} res
+ * @param {S} schema
+ * @param {ValidationOptions} [options]
+ * @returns {import("zod").output<S> | null}
+ */
+export const validateParams = (req, res, schema, options = {}) => {
+  const { fallbackPath = "params", message = "" } = options;
+  const { data, error } = validateSchemaInput(schema, req.params || {}, fallbackPath);
+  if (!error) return data;
+  res.status(400).json({ error: message || error });
+  return null;
 };

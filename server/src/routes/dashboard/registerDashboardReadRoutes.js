@@ -2,7 +2,8 @@
  * The dashboard's read routes: the whole dashboard in one response, and one
  * paginated route per collection. Registered by dashboardRoutes.js.
  */
-import { dashboardPaginationQuerySchema, validateQuery } from "./validation.js";
+import { validateQuery } from "../../services/http/requestValidationService.js";
+import { dashboardPaginationQuerySchema } from "./validation.js";
 import { sendErrorResponse } from "../../services/http/errorResponseService.js";
 
 /** @typedef {ReturnType<typeof import("../../services/dashboard/dashboardCollectionService.js").createDashboardCollectionService>} DashboardCollectionService */

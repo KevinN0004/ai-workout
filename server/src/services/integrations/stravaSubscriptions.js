@@ -3,8 +3,8 @@
  * docs/specs/2026-11-12-strava-import-design.md, "The webhook"): create, view or
  * delete the app's one subscription. server/scripts/strava-webhook.js runs it.
  */
+import { stravaWebBase } from "./stravaConfig.js";
 
-const STRAVA_WEB = "https://www.strava.com";
 const USAGE = [
   "Usage: node --env-file=server/.env server/scripts/strava-webhook.js <command>",
   "  create --callback https://<host>/webhooks/strava",
@@ -55,7 +55,7 @@ export const runWebhookCommand = async ({ argv, env, fetchImpl, print }) => {
     return 2;
   }
 
-  const base = `${(text(env.STRAVA_BASE_URL) || STRAVA_WEB).replace(/\/+$/, "")}/api/v3/push_subscriptions`;
+  const base = `${stravaWebBase(env)}/api/v3/push_subscriptions`;
   const credentials = new URLSearchParams({ client_id: clientId, client_secret: clientSecret });
   /** @type {[string, RequestInit]} */
   const [url, init] =

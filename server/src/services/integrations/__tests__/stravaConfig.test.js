@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { readStravaConfig } from "../stravaConfig.js";
+import { readStravaConfig, stravaWebBase } from "../stravaConfig.js";
 
 // Reading the Strava settings (docs/specs/2026-11-12-strava-import-design.md,
 // "Settings, the server's environment"): all of the client id, the secret and a
@@ -67,5 +67,15 @@ describe("readStravaConfig", () => {
     expect(
       readStravaConfig({ ...BASE, STRAVA_WEBHOOK_SUBSCRIPTION_ID: value })?.subscriptionId
     ).toBeNull();
+  });
+});
+
+describe("stravaWebBase", () => {
+  test("is Strava's web origin, or STRAVA_BASE_URL in its place, with no trailing slash", () => {
+    expect(stravaWebBase({})).toBe("https://www.strava.com");
+    expect(stravaWebBase({ STRAVA_BASE_URL: "  " })).toBe("https://www.strava.com");
+    expect(stravaWebBase({ STRAVA_BASE_URL: " http://127.0.0.1:5099// " })).toBe(
+      "http://127.0.0.1:5099"
+    );
   });
 });
