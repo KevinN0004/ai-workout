@@ -11,6 +11,14 @@ const STRAVA_WEB = "https://www.strava.com";
 const text = (value) => (typeof value === "string" ? value.trim() : "");
 
 /**
+ * Strava's web origin with no trailing slash: https://www.strava.com, or
+ * STRAVA_BASE_URL in its place for the E2E fake. The OAuth and API paths and the
+ * webhook command start from it.
+ * @param {Record<string, string | undefined>} env
+ */
+export const stravaWebBase = (env) => (text(env.STRAVA_BASE_URL) || STRAVA_WEB).replace(/\/+$/, "");
+
+/**
  * The webhook subscription id `value` holds, a whole number above 0 in plain
  * digits, or null. The startup check and the reader share it, so the check passes
  * exactly what the reader keeps.
@@ -36,7 +44,7 @@ export const readStravaConfig = (env) => {
     clientId,
     clientSecret,
     key,
-    webBase: (text(env.STRAVA_BASE_URL) || STRAVA_WEB).replace(/\/+$/, ""),
+    webBase: stravaWebBase(env),
     verifyToken: text(env.STRAVA_WEBHOOK_VERIFY_TOKEN) || null,
     subscriptionId: parseSubscriptionId(env.STRAVA_WEBHOOK_SUBSCRIPTION_ID)
   };

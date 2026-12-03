@@ -2,7 +2,8 @@
  * Routes that save an exercise to the user's dashboard and remove one from it.
  * Registered by registerDashboardWriteRoutes.js.
  */
-import { savedExerciseParamsSchema, validateParams } from "../validation.js";
+import { validateParams } from "../../../services/http/requestValidationService.js";
+import { savedExerciseParamsSchema } from "../validation.js";
 import { sendErrorResponse } from "../../../services/http/errorResponseService.js";
 
 /** @typedef {import("../../../services/auth/authUserService.js").AuthUser} AuthUser */

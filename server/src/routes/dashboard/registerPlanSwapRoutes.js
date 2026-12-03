@@ -4,6 +4,7 @@
  * with (services/planning/swaps.js). Registered by dashboardRoutes.js.
  */
 import { sendErrorResponse } from "../../services/http/errorResponseService.js";
+import { validateParams, validateQuery } from "../../services/http/requestValidationService.js";
 import {
   SWAP_AREAS,
   applySwap,
@@ -15,9 +16,7 @@ import {
   planSwapBodySchema,
   planSwapParamsSchema,
   planSwapQuerySchema,
-  planUndoBodySchema,
-  validateParams,
-  validateQuery
+  planUndoBodySchema
 } from "./validation.js";
 
 /** @typedef {import("../../services/auth/authUserService.js").AuthUser} AuthUser */

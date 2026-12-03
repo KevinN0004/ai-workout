@@ -2,8 +2,11 @@
  * GET /api/mealdb/search: meal search against TheMealDB, answered with mapped
  * meals. Registered by externalRoutes.js.
  */
-import { validateSchemaInput } from "../../services/http/requestValidationService.js";
-import { mealDbSearchQuerySchema, validateQuery } from "./validation.js";
+import {
+  validateQuery,
+  validateSchemaInput
+} from "../../services/http/requestValidationService.js";
+import { mealDbSearchQuerySchema } from "./validation.js";
 import { sendErrorResponse } from "../../services/http/errorResponseService.js";
 
 /** @typedef {ReturnType<typeof import("../../services/external/externalDataService.js").createExternalDataService>} ExternalDataService */
