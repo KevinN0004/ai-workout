@@ -73,8 +73,8 @@ export const DEFAULT_REST_SECONDS = 90;
 // The shortest and longest rest the ±15 s buttons reach, in seconds.
 const MIN_REST_SECONDS = 15;
 const MAX_REST_SECONDS = 600;
-// A load step in the region's unit: 2.5 kg, or 5 lb.
-const LOAD_STEP = { metric: 2.5, imperial: 5 };
+/** A load step in the region's unit: 2.5 kg, or 5 lb. SetPanel's labels name it. */
+export const LOAD_STEP = { metric: 2.5, imperial: 5 };
 
 const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = 60 * 1000;

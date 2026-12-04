@@ -5,15 +5,7 @@
 import { useState } from "react";
 import OfflineHint from "../../../components/OfflineHint";
 import useConnection from "../../../hooks/useConnection";
-
-/**
- * @param {string} measurementSystem
- * @returns {{ heightUnit: "ft" | "cm", weightUnit: "lb" | "kg" }}
- */
-const unitsFor = (measurementSystem) =>
-  measurementSystem === "imperial"
-    ? { heightUnit: "ft", weightUnit: "lb" }
-    : { heightUnit: "cm", weightUnit: "kg" };
+import { unitsForSystem } from "../../../app/units";
 
 /**
  * Edits a draft copied once from `values`, the whole stored profile rather than
@@ -21,7 +13,7 @@ const unitsFor = (measurementSystem) =>
  * and weight render in `measurementSystem`'s units, which go to `onSave` with
  * the draft. `error` and `saving` belong to SettingsView's save. Offline, Save
  * is disabled: a profile edit cannot be kept for later.
- * @param {{ fields: import("./settingsFields.js").SettingsField[], values: import("./settingsFields.js").PersonalForm, measurementSystem: string, onSave: (draft: import("./settingsFields.js").PersonalForm, units: ReturnType<typeof unitsFor>) => void, onCancel: () => void, error: string, saving: boolean }} props
+ * @param {{ fields: import("./settingsFields.js").SettingsField[], values: import("./settingsFields.js").PersonalForm, measurementSystem: string, onSave: (draft: import("./settingsFields.js").PersonalForm, units: ReturnType<typeof unitsForSystem>) => void, onCancel: () => void, error: string, saving: boolean }} props
  */
 export default function SettingsEditForm({
   fields,
@@ -33,7 +25,7 @@ export default function SettingsEditForm({
   saving
 }) {
   const [draft, setDraft] = useState(() => ({ ...values }));
-  const units = unitsFor(measurementSystem);
+  const units = unitsForSystem(measurementSystem);
   const offline = useConnection() === "offline";
 
   /**
