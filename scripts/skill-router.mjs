@@ -1,8 +1,8 @@
 /**
- * Claude Code's UserPromptSubmit hook, run from .claude/settings.json, which
- * knip cannot see: hence this file's entry in knip.jsonc. Prints a note naming
- * the skill of the first rule in RULES with a keyword in the prompt, unless the
- * prompt is a task's hand-back, and exits 0 even on input it cannot parse.
+ * Claude Code's UserPromptSubmit hook, run from .claude/settings.json, which knip cannot
+ * see: hence this file's entry in knip.jsonc. Prints a note naming the skill of the first
+ * rule in RULES with a keyword in the prompt, unless the prompt is a background task's or
+ * subagent's hand-back, and exits 0 even on input it cannot parse.
  */
 import { createInterface } from "node:readline";
 
@@ -197,8 +197,10 @@ const RULES = [
 ];
 
 // A hand-back reaches this hook as a prompt: a background task's carries the
-// <task-notification> tag, a subagent's opens with "[Subagent hand-back]". Its
-// text often says "fail" or "error", but it names no task to route.
+// <task-notification> tag, a subagent's carries "[Subagent hand-back]". Its text
+// often says "fail" or "error", but it names no task to route. A marker counts
+// anywhere in the prompt, so a person who pastes one gets no note: a lost hint,
+// never a wrong one.
 const HAND_BACK_MARKERS = ["<task-notification>", "[subagent hand-back]"];
 
 const rl = createInterface({ input: process.stdin, terminal: false });
