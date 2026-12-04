@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi 
 import request from "supertest";
 import { app } from "../../../index.js";
 import { prisma } from "../../../db/prisma.js";
+import { getCsrf } from "../../../__tests__/csrf.js";
 
 // Strava's webhook over the wire (roadmap C2,
 // docs/specs/2026-11-12-strava-import-design.md, "The webhook"), against real
@@ -100,11 +101,6 @@ const eventOf = (overrides = {}) => ({
   event_time: 1794600000,
   ...overrides
 });
-
-/**
- * @param {ReturnType<typeof request.agent>} agent
- */
-const getCsrf = async (agent) => String((await agent.get("/api/csrf-token")).body?.csrfToken || "");
 
 // Signs up and connects through the routes, as a browser would.
 const connectedUser = async () => {

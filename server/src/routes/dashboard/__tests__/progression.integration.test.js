@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi 
 import request from "supertest";
 import { app } from "../../../index.js";
 import { prisma } from "../../../db/prisma.js";
+import { getCsrf } from "../../../__tests__/csrf.js";
 
 // The week's progression over the wire (roadmap B4,
 // docs/specs/2026-11-06-adaptive-progression-design.md, "Answers and undo"):
@@ -47,14 +48,6 @@ const payloadOf = (names) => ({
   ],
   notes: []
 });
-
-/**
- * @param {ReturnType<typeof request.agent>} agent
- */
-const getCsrf = async (agent) => {
-  const response = await agent.get("/api/csrf-token");
-  return String(response.body?.csrfToken || "");
-};
 
 /**
  * @param {ReturnType<typeof request.agent>} agent

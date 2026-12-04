@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi 
 import request from "supertest";
 import { app } from "../../../index.js";
 import { prisma } from "../../../db/prisma.js";
+import { getCsrf } from "../../../__tests__/csrf.js";
 
 // The catch-up sync and deleting an import over the wire (roadmap C2,
 // docs/specs/2026-11-12-strava-import-design.md, "Catch-up sync" and
@@ -66,11 +67,6 @@ const activityOf = (id, overrides = {}) => ({
   has_heartrate: false,
   ...overrides
 });
-
-/**
- * @param {ReturnType<typeof request.agent>} agent
- */
-const getCsrf = async (agent) => String((await agent.get("/api/csrf-token")).body?.csrfToken || "");
 
 /** @type {ReturnType<typeof request.agent>} */
 let agent;

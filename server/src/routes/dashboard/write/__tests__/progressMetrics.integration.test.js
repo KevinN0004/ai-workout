@@ -2,19 +2,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import request from "supertest";
 import { app } from "../../../../index.js";
 import { prisma } from "../../../../db/prisma.js";
+import { getCsrf } from "../../../../__tests__/csrf.js";
 
 // Pins POST /api/dashboard/progress-metrics against real Postgres: the
 // response and what ends up in the database, an update in place for a resent
 // id, the validation, and that each user sees only their own metrics. It
 // asserts observable behaviour only, not how the repository writes the row.
-
-/**
- * @param {ReturnType<typeof request.agent>} agent
- */
-const getCsrf = async (agent) => {
-  const response = await agent.get("/api/csrf-token");
-  return String(response.body?.csrfToken || "");
-};
 
 /**
  * @param {ReturnType<typeof request.agent>} agent
