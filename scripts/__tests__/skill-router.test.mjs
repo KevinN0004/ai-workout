@@ -74,7 +74,7 @@ describe("skill-router", () => {
     ["a red pre-merge check, not a review", "pre-merge checks are red"],
     [
       "a hand-back that reports a failure",
-      '<task-notification>\n<task-id>b0ej05rba</task-id>\n<status>completed</status>\n<summary>Background command "Watch main\'s CI" completed (exit code 1)</summary>\n</task-notification>'
+      '<task-notification>\n<task-id>b0ej05rba</task-id>\n<status>completed</status>\n<summary>Background command "Watch main\'s CI" failed (exit code 1)</summary>\n</task-notification>'
     ],
     [
       "a hand-back after a preamble",
