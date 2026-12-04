@@ -73,6 +73,7 @@ export const getPreferredMeasurementSystem = () => {
 /**
  * The height and weight units the region reads: cm and kg, or ft and lb for the
  * imperial system. The home flow and sign-up both start in them.
+ * @returns {{ heightUnit: string, weightUnit: string }}
  */
 export const preferredUnits = () => unitsForSystem(getPreferredMeasurementSystem());
 
