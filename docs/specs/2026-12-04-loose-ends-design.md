@@ -36,9 +36,10 @@ clean-up plan's own "Found while it ran" list and three security items on GitHub
 - `docs/adr/0008-knip-and-dead-code.md:21-22` says the Fresh Clone Setup checklist "runs" the
   three hook scripts. It runs `scrub-junk-files.cjs` and `skill-router.mjs`, and checks the
   helper directly rather than through `run-claude-helper.cjs`, on purpose. The sentence says so.
-- `scripts/skill-router.mjs` prints nothing for a prompt that contains `<task-notification>`:
-  that is how a background task's or subagent's hand-back arrives, and its text often holds
-  "fail" or "error". A person's prompt does not carry that tag.
+- `scripts/skill-router.mjs` prints nothing for a task's hand-back. It reaches the hook as a
+  prompt, and its text often holds "fail" or "error". It comes in two forms: a background task's
+  carries the `<task-notification>` tag, and a subagent's report opens with
+  `[Subagent hand-back]`. A person's prompt carries neither.
 - The code-review rule's `"pre-merge"` becomes `"pre-merge review"`, so "pre-merge checks are
   red" no longer routes to code review.
 - The router's message gains one line: if no skill by that name is available, carry on without
@@ -137,6 +138,7 @@ behaviour, are mutation-checked. No floor line changes.
 
 - That each of the 19 declarations is overridden in every state: the scan reads text, and PR 7's
   screenshot compare is the proof.
-- That a hand-back reaches the hook with `<task-notification>` in its text: taken from the
-  notifications this session received. The controller confirms it on the first hand-back after
-  PR 1 merges: no router note should follow it.
+- That the hook sees each hand-back's text as written here. Both forms come from this session:
+  a `<task-notification>` drew no note once PR 1's branch was checked out, and Task 1's own report
+  drew one, which is how the second form was found. The controller confirms both after PR 1
+  merges: no router note should follow either.

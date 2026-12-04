@@ -130,6 +130,10 @@ Spec section 1. **Branch:** `chore/router-hand-backs`.
         "a hand-back that reports a failure",
         "<task-notification>\n<status>completed</status>\nthe build failed with an error\n</task-notification>"
       ],
+      [
+        "a subagent's hand-back that reports a failure",
+        "[Subagent hand-back] The text below is the final report of a subagent this session delegated to.\n  Status: DONE. Step 2 (red): exit 1, \"3 failed | 38 passed (41)\"."
+      ],
   ```
 
   and before the test "prints nothing and exits 0 on input it cannot parse", add:
@@ -145,9 +149,9 @@ Spec section 1. **Branch:** `chore/router-hand-backs`.
 
 - [ ] **Step 2: Run them and see three fail.**
       `npx vitest run scripts/__tests__/skill-router.test.mjs > "$S/t1-red.txt" 2>&1; echo "exit=$?"`.
-      Expected: exit 1. The red pre-merge row names `github:code-review`, the hand-back row
-      names `superpowers:systematic-debugging`, and the new test finds no such line. The new
-      "pre-merge review" row passes already, since "pre-merge" matches it.
+      Expected: exit 1, four failures. The red pre-merge row names `github:code-review`, the two
+      hand-back rows name `superpowers:systematic-debugging`, and the new test finds no such
+      line. The new "pre-merge review" row passes already, since "pre-merge" matches it.
 - [ ] **Step 3: Narrow the keyword.** In `scripts/skill-router.mjs`, change the code-review rule
       to:
 
@@ -165,9 +169,7 @@ Spec section 1. **Branch:** `chore/router-hand-backs`.
   const data = JSON.parse(raw);
   const prompt = (data.prompt || "").toLowerCase();
 
-  // A background task's or subagent's hand-back arrives as a prompt carrying
-  // this tag, and its text often says "fail" or "error": it names no task.
-  if (!prompt.includes("<task-notification>")) {
+  if (!HAND_BACK_MARKERS.some((marker) => prompt.includes(marker))) {
     for (const { skill, keywords } of RULES) {
       if (keywords.some((kw) => prompt.includes(kw))) {
         process.stdout.write(
@@ -181,6 +183,15 @@ Spec section 1. **Branch:** `chore/router-hand-backs`.
   }
   ```
 
+  with, after `RULES`:
+
+  ```js
+  // A hand-back reaches this hook as a prompt: a background task's carries the
+  // <task-notification> tag, a subagent's opens with "[Subagent hand-back]". Its
+  // text often says "fail" or "error", but it names no task to route.
+  const HAND_BACK_MARKERS = ["<task-notification>", "[subagent hand-back]"];
+  ```
+
   and make the header read:
 
   ```js
@@ -192,8 +203,8 @@ Spec section 1. **Branch:** `chore/router-hand-backs`.
    */
   ```
 
-- [ ] **Step 5: Run the router tests.** Same command as Step 2. Expected: exit 0, 41 tests: the
-      37 on `main`, three new rows and one new test.
+- [ ] **Step 5: Run the router tests.** Same command as Step 2. Expected: exit 0, 42 tests: the
+      37 on `main`, four new rows and one new test.
 - [ ] **Step 6: Fix ADR 0008.** In `docs/adr/0008-knip-and-dead-code.md`, replace
       "They are live; see the Fresh Clone Setup checklist in `CLAUDE.md` that runs them." with:
 
@@ -208,7 +219,8 @@ Spec section 1. **Branch:** `chore/router-hand-backs`.
       and commit "chore(scripts): skip hand-backs in the skill router, and say how to carry on
       without a skill".
 - [ ] **Step 8: Mutate.** On the committed tree, one at a time: change
-      `"<task-notification>"` to `"<task-notificatio_>"`; delete the
+      `"<task-notification>"` to `"<task-notificatio_>"`; change `"[subagent hand-back]"` to
+      `"[subagent hand-bac_]"`; delete the
       `"If no skill…\n"` line (and the `+` before it); change `"pre-merge review"` back to
       `"pre-merge"`. Each must fail the router tests. Restore with
       `git checkout -- scripts/skill-router.mjs`.
