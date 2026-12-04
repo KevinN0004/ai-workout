@@ -404,7 +404,6 @@ describe("Neon agent-skills scaffolding stays out of the build", () => {
 
     expect(entries).toEqual(
       expect.arrayContaining([
-        "scripts/codex-handoff.mjs",
         "scripts/run-claude-helper.cjs",
         "scripts/scrub-junk-files.cjs",
         "scripts/skill-router.mjs",
