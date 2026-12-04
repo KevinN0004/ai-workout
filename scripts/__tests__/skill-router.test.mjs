@@ -24,6 +24,7 @@ describe("skill-router", () => {
     ["please review this change", "superpowers:requesting-code-review"],
     ["is it ready to merge", "superpowers:verification-before-completion"],
     ["check diff of the branch", "github:code-review"],
+    ["pre-merge review of the swaps branch", "github:code-review"],
     ["polish ui on the settings page", "impeccable"],
     ["set up a design system", "ui-ux-pro-max"],
     ["this looks like boilerplate ui", "taste"],
@@ -70,12 +71,24 @@ describe("skill-router", () => {
     ["fontFamily, not a font choice", "check the fontFamily in base.css"],
     ["work on the router itself", "add skill trigger for Strava to the router"],
     ["a merge gate, not a review", "run the gates before merging"],
+    ["a red pre-merge check, not a review", "pre-merge checks are red"],
+    [
+      "a hand-back that reports a failure",
+      "<task-notification>\n<status>completed</status>\nthe build failed with an error\n</task-notification>"
+    ],
     ["a phrase only the removed agentdb rule matched", "remember this for later"]
   ])("prints nothing for %s", (_label, prompt) => {
     const { stdout, status } = run(JSON.stringify({ prompt }));
 
     expect(status).toBe(0);
     expect(stdout).toBe("");
+  });
+
+  test("says to carry on when the named skill is not installed", () => {
+    // The skills it names live outside the repository, so a fresh clone can lack them.
+    const { stdout } = run(JSON.stringify({ prompt: "the page crashes on load" }));
+
+    expect(stdout).toContain("If no skill by that name is available, continue without it.");
   });
 
   test("prints nothing and exits 0 on input it cannot parse", () => {

@@ -1,8 +1,8 @@
 /**
  * Claude Code's UserPromptSubmit hook, run from .claude/settings.json, which
  * knip cannot see: hence this file's entry in knip.jsonc. Prints a note naming
- * the skill of the first rule in RULES with a keyword in the prompt, which
- * Claude Code adds to the context, and exits 0 even on input it cannot parse.
+ * the skill of the first rule in RULES with a keyword in the prompt, unless the
+ * prompt is a task's hand-back, and exits 0 even on input it cannot parse.
  */
 import { createInterface } from "node:readline";
 
@@ -64,7 +64,7 @@ const RULES = [
   // is left out, and a phrase an earlier rule claims is not repeated.
   {
     skill: "github:code-review",
-    keywords: ["check diff", "pre-merge", "review branch"]
+    keywords: ["check diff", "pre-merge review", "review branch"]
   },
   {
     skill: "impeccable",
@@ -206,13 +206,18 @@ rl.on("close", () => {
     const data = JSON.parse(raw);
     const prompt = (data.prompt || "").toLowerCase();
 
-    for (const { skill, keywords } of RULES) {
-      if (keywords.some((kw) => prompt.includes(kw))) {
-        process.stdout.write(
-          `[SKILL-ROUTER] Your task matches the skill: ${skill}.\n` +
-            `You MUST invoke Skill('${skill}') before generating any other response.\n`
-        );
-        break;
+    // A background task's or subagent's hand-back arrives as a prompt carrying
+    // this tag, and its text often says "fail" or "error": it names no task.
+    if (!prompt.includes("<task-notification>")) {
+      for (const { skill, keywords } of RULES) {
+        if (keywords.some((kw) => prompt.includes(kw))) {
+          process.stdout.write(
+            `[SKILL-ROUTER] Your task matches the skill: ${skill}.\n` +
+              `You MUST invoke Skill('${skill}') before generating any other response.\n` +
+              "If no skill by that name is available, continue without it.\n"
+          );
+          break;
+        }
       }
     }
   } catch {
