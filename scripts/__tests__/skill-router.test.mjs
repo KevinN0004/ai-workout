@@ -76,6 +76,10 @@ describe("skill-router", () => {
       "a hand-back that reports a failure",
       "<task-notification>\n<status>completed</status>\nthe build failed with an error\n</task-notification>"
     ],
+    [
+      "a subagent's hand-back that reports a failure",
+      '[Subagent hand-back] The text below is the final report of a subagent this session delegated to.\n  Status: DONE. Step 2 (red): exit 1, "3 failed | 38 passed (41)".'
+    ],
     ["a phrase only the removed agentdb rule matched", "remember this for later"]
   ])("prints nothing for %s", (_label, prompt) => {
     const { stdout, status } = run(JSON.stringify({ prompt }));

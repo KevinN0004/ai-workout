@@ -196,6 +196,11 @@ const RULES = [
   }
 ];
 
+// A hand-back reaches this hook as a prompt: a background task's carries the
+// <task-notification> tag, a subagent's opens with "[Subagent hand-back]". Its
+// text often says "fail" or "error", but it names no task to route.
+const HAND_BACK_MARKERS = ["<task-notification>", "[subagent hand-back]"];
+
 const rl = createInterface({ input: process.stdin, terminal: false });
 let raw = "";
 rl.on("line", (line) => {
@@ -206,9 +211,7 @@ rl.on("close", () => {
     const data = JSON.parse(raw);
     const prompt = (data.prompt || "").toLowerCase();
 
-    // A background task's or subagent's hand-back arrives as a prompt carrying
-    // this tag, and its text often says "fail" or "error": it names no task.
-    if (!prompt.includes("<task-notification>")) {
+    if (!HAND_BACK_MARKERS.some((marker) => prompt.includes(marker))) {
       for (const { skill, keywords } of RULES) {
         if (keywords.some((kw) => prompt.includes(kw))) {
           process.stdout.write(
