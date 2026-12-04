@@ -58,6 +58,102 @@ const RULES = [
       "mark complete"
     ]
   },
+  // Named-tool rules: after the process rules above, before the general ones below.
+  // A keyword matches as a substring of the lowercased prompt, so a bare word that
+  // sits inside another ("form" in "information", "prototype" in "Object.prototype")
+  // is left out, and a phrase an earlier rule claims is not repeated.
+  {
+    skill: "github:code-review",
+    keywords: ["check diff", "pre-merge", "review branch"]
+  },
+  {
+    skill: "impeccable",
+    keywords: ["impeccable", "audit design", "polish ui", "critique layout", "design anti-pattern"]
+  },
+  {
+    skill: "ui-ux-pro-max",
+    keywords: [
+      "ui-ux-pro-max",
+      "design system",
+      "ui style",
+      "professional ui",
+      "reasoning rules",
+      "button style",
+      "style the button",
+      "modal design",
+      "modal layout",
+      "card component",
+      "navbar design",
+      "sidebar layout",
+      "table component"
+    ]
+  },
+  {
+    skill: "taste",
+    keywords: [
+      "taste skill",
+      "anti-slop",
+      "premium frontend",
+      "boilerplate ui",
+      "generic design",
+      "design quality"
+    ]
+  },
+  {
+    skill: "fonts",
+    keywords: [
+      "pick a font",
+      "font pairing",
+      "google fonts",
+      "variable font",
+      "typeface",
+      "typography selection"
+    ]
+  },
+  {
+    skill: "stitch",
+    keywords: [
+      "stitch",
+      "mockup",
+      "wireframe",
+      "ui prototype",
+      "clickable prototype",
+      "generate ui design",
+      "design with ai"
+    ]
+  },
+  {
+    skill: "21st-dev",
+    keywords: [
+      "21st.dev",
+      "component registry",
+      "pre-built component",
+      "ai component",
+      "copy component"
+    ]
+  },
+  {
+    skill: "playwright",
+    keywords: ["playwright", "e2e test", "end-to-end test", "browser automation"]
+  },
+  {
+    skill: "skillui",
+    keywords: ["skillui", "install a skill", "add a skill from", "skill manager", "npx skills add"]
+  },
+  {
+    skill: "awesome-design",
+    keywords: [
+      "awesome skills",
+      "find a skill for",
+      "discover skill",
+      "skill collection",
+      "browse skills"
+    ]
+  },
+  {
+    skill: "frontend",
+    keywords: ["/frontend", "run frontend workflow", "design and implement", "polish and verify"]
+  },
   {
     skill: "context7-mcp",
     keywords: [
@@ -97,17 +193,6 @@ const RULES = [
   {
     skill: "superpowers:test-driven-development",
     keywords: ["write tests for", "add tests", "unit tests", "tdd this", "test driven"]
-  },
-  {
-    skill: "agentdb-vector-search",
-    keywords: [
-      "search memory",
-      "store this pattern",
-      "look up in memory",
-      "remember this",
-      "find in agentdb",
-      "semantic search"
-    ]
   }
 ];
 
