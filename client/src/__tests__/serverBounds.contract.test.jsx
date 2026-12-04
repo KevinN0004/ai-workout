@@ -372,15 +372,18 @@ describe("client input bounds match the server's", () => {
   });
 
   // A load typed in pounds has no schema of its own: both of the input's ends,
-  // converted as the save converts them, must land inside the server's range.
+  // converted as the save converts them, land inside the server's range, and
+  // the max is the last one-decimal pound load inside it, so a tenth more is out.
   test("Workout: a set's load in pounds converts into the server's range", () => {
     renderWorkoutModal({ locale: "en-US" });
     const input = /** @type {HTMLInputElement} */ (
       screen.getByLabelText("Set 1 load in lb, Squat")
     );
+    const pastMax = String(Number(input.max) + 0.1);
 
     expect(setFields.loadKg.safeParse(toLoadKg(input.min, "imperial")).success).toBe(true);
     expect(setFields.loadKg.safeParse(toLoadKg(input.max, "imperial")).success).toBe(true);
+    expect(setFields.loadKg.safeParse(toLoadKg(pastMax, "imperial")).success).toBe(false);
   });
 
   // The client's load cap is the server's: the cap parses, and a hair past it
