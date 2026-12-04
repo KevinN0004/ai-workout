@@ -14,9 +14,89 @@ tests passing with exact coverage counts read before and after.
 **Tech Stack:** React 19 + Vite, Express 5, Vitest with v8 coverage, Playwright, JSDoc type
 checking, Prettier, knip, gh CLI.
 
-**Status: a plan.** Every file, line and figure below was read or measured on `e45feb8`, where
-CI and Deploy were green. The spec, `docs/specs/2026-12-01-repo-cleanup-design.md`, holds the
-owner's decisions and the findings each task cites by number.
+**Status: done, 2026-12-04.**
+
+- **Tasks:** 0 is #491, 1 #492, 2 #493, 3 #494, 4 #495, 5 #498, 6 #499, 7 #502 and 8 #500, all
+  live; main is `59adef3`.
+- **Advisory fixes:** two PRs outside the plan cleared new high advisories that failed every
+  branch's audit while it ran. #496 moved `ws` to 8.23.0 and #501 `dompurify` to 3.5.0.
+- **Local clean-up:** done. 102 merged branches deleted, the two `.claude-flow` folders
+  removed, and the files at `D:\` deleted on the owner's OK.
+
+Every file, line and figure below was read or measured on `e45feb8`, where CI and Deploy were
+green. The spec, `docs/specs/2026-12-01-repo-cleanup-design.md`, holds the owner's decisions and
+the findings each task cites by number.
+
+Departures from the text below:
+
+- **Every task: commit, then mutate.** Each task's mutation step comes before its commit, but
+  `git checkout -- <file>` would then discard the uncommitted change, or fail on a new file. Each
+  implementer committed first and ran the mutations on the committed tree.
+- **Task 1:** the review added:
+  - a floor of 120 links checked to the link guard (133 today), and the place each link resolves
+    to in its message;
+  - a prose-only list of its own to the env guard;
+  - the full list of type-check assertions to `scripts/README.md`.
+- **Task 2:**
+  - It also deleted `theme.css`'s per-level `#303030` rule and its stale comment. The task
+    listed `SummaryView.css` only.
+  - Its probe could not succeed as written. Removing the per-level line changed nothing, because
+    the base `.air-quality-badge` rule paints every level `#303030` on its own. Removing both
+    rules changed the `good` capture by 1,486 px.
+- **Task 3:**
+  - The review found six more copies that the deep dive's scan of named definitions missed, and
+    they are folded in: five inline `"lb" : "kg"` ternaries and `useProgression`'s copy of the
+    `requestJson` body.
+  - The `MAX_LOAD_KG === 1000` test became a contract assertion against the server's bound.
+  - The `toLocalDateKey` test runs in three time zones.
+  - The main chunk shrank, 482.59 kB to 482.27 kB, where the task expected it to grow.
+- **Task 4:**
+  - `registerMealDbRoutes.js` already imported from the service, so the two imports are merged;
+    the separate one tripped `import-x/no-duplicates`.
+  - The dashboard `validation.js` header now says that `validateBody` validates the body
+    schemas.
+- **Task 5:** the three Strava `getCsrf` helpers differed only in line breaks, so they share
+  the helper too. That makes 13 copies, not 10.
+- **Task 7:**
+  - It was branched from Task 6's branch, because both edit CLAUDE.md, and rebased onto `main`
+    after #499.
+  - The code review ran the router on realistic prompts. It found that bare keywords from the
+    table named a skill for ordinary prompts: "button", "modal", "sidebar", "navbar", "font",
+    "prototype", "add skill", "find skill" and "before merging". For example, "the modal does
+    not close on Escape" went to a UI-design skill, and `Object.prototype` went to the mockup
+    tool. Each is now a phrase that states its intent, or is gone, and a test pins each former
+    misfire.
+  - The CLAUDE.md line reads "names the skill to invoke first for a prompt".
+  - The second mutation put a general rule ahead of the named-tool block rather than moving the
+    block, which breaks the same order.
+- **Order:**
+  - Tasks 5, 6 and 8 were reviewed while earlier PRs waited for a merge. Task 8 merged before
+    Task 7, which touches none of its lines.
+  - Each merge still went in alone, after the owner's word, with `main` green before the next.
+- **#501's 14-day exception:** it took dompurify 3.5.0, published 11 days before. 3.4.18, the
+  newest version past 14 days, still carried the high advisory, and the app never calls
+  `doc.html()`, the only path that loads dompurify. The owner approved it.
+
+Found while it ran, and left for the owner:
+
+- **Load-cap text:** the cap is also written as text in `exerciseSets.js` ("2204 lb",
+  "1000 kg") and as `ExerciseCard`'s input `max`.
+- **Unit mapping:** the system → `{ heightUnit, weightUnit }` mapping is written three times.
+- **`LOAD_STEP_TEXT`:** `SetPanel`'s `LOAD_STEP_TEXT` restates `LOAD_STEP`.
+- **Error reads:** 14 error reads in `events.js` and `useDashboardData.js` differ from
+  `requestJson` for a 2xx with an unreadable body.
+- **Body validators:** `validateBody` in `apiSchemaService.js` sits beside the validator pair,
+  and `getValidationMessage` is a near-copy with different wording.
+- **`signUp`:** a `signUp` helper repeats in 10 integration tests, with six profiles.
+- **SummaryView colours:** the weather badge's gradient (`SummaryView.css:216`) and 13 more
+  SummaryView colour declarations lose to `theme.css`.
+- **Decision record 0008:** it says the fresh-clone checklist runs the three hook scripts; it
+  runs two.
+- **Router on hand-backs:** the router hook also fires on a subagent's hand-back, which can
+  contain "fail" or "error".
+- **Skills outside the repo:** the skills the router names live outside the repository, so a
+  fresh clone can be told to invoke one that is missing. "pre-merge" still sends "pre-merge
+  checks are red" to code review.
 
 ---
 
