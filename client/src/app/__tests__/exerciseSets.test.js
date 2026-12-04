@@ -6,6 +6,7 @@ import {
   addSet,
   formatExerciseLine,
   fromLoadKg,
+  maxLoadText,
   newCard,
   newWorkoutForm,
   removeCard,
@@ -224,8 +225,25 @@ describe("toExerciseSets, on save", () => {
     const cards = [card("Squat", [{ amount: "5", load: "2300" }])];
 
     expect(Object.values(toExerciseSets(cards, "imperial").errors)).toEqual([
-      "Load is from 0 to 2204 lb"
+      "Load is from 0 to 2204.6 lb"
     ]);
+  });
+
+  test("takes the limit itself in pounds, and refuses past it", () => {
+    const at = [card("Squat", [{ amount: "5", load: "2204.6" }])];
+    const past = [card("Squat", [{ amount: "5", load: "2204.7" }])];
+
+    expect(toExerciseSets(at, "imperial").errors).toEqual({});
+    expect(Object.values(toExerciseSets(past, "imperial").errors)).toEqual([
+      "Load is from 0 to 2204.6 lb"
+    ]);
+  });
+
+  test.each([
+    ["metric", "1000"],
+    ["imperial", "2204.6"]
+  ])("maxLoadText(%s) is %s", (system, text) => {
+    expect(maxLoadText(/** @type {"metric" | "imperial"} */ (system))).toBe(text);
   });
 
   test("asks for a name when a card has sets but none", () => {

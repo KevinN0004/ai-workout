@@ -195,6 +195,13 @@ export const fromLoadKg = (kg, system) => {
 };
 
 /**
+ * MAX_LOAD_KG as `system` shows a load: "1000" in kg, or "2204.6" in lb. The
+ * save's message and the load input's max both read it.
+ * @param {"metric" | "imperial"} system
+ */
+export const maxLoadText = (system) => fromLoadKg(MAX_LOAD_KG, system);
+
+/**
  * A whole number within [min, max], or undefined when `value` is not one.
  * @param {number | null} value
  * @param {number} min
@@ -227,8 +234,7 @@ const readRow = (row, kind, system) => {
     };
   }
   if (loadKg !== null && (loadKg < 0 || loadKg > MAX_LOAD_KG)) {
-    const limit = system === "imperial" ? "2204 lb" : "1000 kg";
-    return { error: `Load is from 0 to ${limit}` };
+    return { error: `Load is from 0 to ${maxLoadText(system)} ${weightUnit(system)}` };
   }
   if (rpe !== null && (rpe < 1 || rpe > 10)) return { error: "RPE is from 1 to 10" };
   return {

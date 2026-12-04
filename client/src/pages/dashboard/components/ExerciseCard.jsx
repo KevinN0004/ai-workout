@@ -6,20 +6,23 @@
 import {
   MAX_SETS,
   addSet,
+  maxLoadText,
   removeCard,
   removeSet,
   updateCard,
   updateSet
 } from "../../../app/exerciseSets";
+import { weightUnit } from "../../../app/units";
 
 /**
  * Renders `card`. Every change goes through `onChange(updater)`, which takes
  * the card list and returns the next one, so each control names its own card
- * and row by key. `errors` holds the save's messages by key, `unitLabel` is
- * "kg" or "lb", and `position` numbers a card that has no name yet.
- * @param {{ card: import("../../../app/exerciseSets.js").ExerciseCard, position: number, unitLabel: string, errors: Record<string, string>, onChange: (update: (cards: import("../../../app/exerciseSets.js").ExerciseCard[]) => import("../../../app/exerciseSets.js").ExerciseCard[]) => void }} props
+ * and row by key. `errors` holds the save's messages by key, `system` names
+ * the load unit, kg or lb, and `position` numbers a card that has no name yet.
+ * @param {{ card: import("../../../app/exerciseSets.js").ExerciseCard, position: number, system: "metric" | "imperial", errors: Record<string, string>, onChange: (update: (cards: import("../../../app/exerciseSets.js").ExerciseCard[]) => import("../../../app/exerciseSets.js").ExerciseCard[]) => void }} props
  */
-export default function ExerciseCard({ card, position, unitLabel, errors, onChange }) {
+export default function ExerciseCard({ card, position, system, errors, onChange }) {
+  const unitLabel = weightUnit(system);
   const label = card.name.trim() || `Exercise ${position}`;
   const amountLabel = card.kind === "seconds" ? "Seconds" : "Reps";
   const nameId = `${card.key}-name`;
@@ -122,7 +125,7 @@ export default function ExerciseCard({ card, position, unitLabel, errors, onChan
                     type="number"
                     inputMode="decimal"
                     min="0"
-                    max={unitLabel === "lb" ? 2204.6 : 1000}
+                    max={maxLoadText(system)}
                     step="0.01"
                     value={row.load}
                     placeholder={card.targets?.load ?? ""}
