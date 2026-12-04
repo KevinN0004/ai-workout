@@ -5,7 +5,7 @@
  */
 import { useMemo, useState } from "react";
 import ModalPortal from "../../../components/ModalPortal";
-import { getPreferredMeasurementSystem, weightUnit } from "../../../app/units";
+import { getPreferredMeasurementSystem } from "../../../app/units";
 import { MAX_CARDS, addCard, toExerciseSets } from "../../../app/exerciseSets";
 import ExerciseCard from "./ExerciseCard";
 
@@ -147,7 +147,7 @@ export default function DashboardWorkoutModal({
                         <ExerciseCard
                           card={card}
                           position={index + 1}
-                          unitLabel={weightUnit(system)}
+                          system={system}
                           errors={errors}
                           onChange={setCards}
                         />
