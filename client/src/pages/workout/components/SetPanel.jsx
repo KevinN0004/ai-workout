@@ -30,6 +30,7 @@ export default function SetPanel({ exercise, system, onDone }) {
   const full = exercise.sets.length >= MAX_SETS;
   const loadText =
     set.loadKg === null ? "Bodyweight" : `${fromLoadKg(set.loadKg, system)} ${weightUnit(system)}`;
+  const stepText = `${LOAD_STEP[system]} ${weightUnit(system)}`;
 
   /** @param {1 | -1} direction */
   const stepAmountBy = (direction) =>
@@ -40,7 +41,6 @@ export default function SetPanel({ exercise, system, onDone }) {
   /** @param {1 | -1} direction */
   const stepLoadBy = (direction) =>
     setSet((current) => ({ ...current, loadKg: stepLoad(current.loadKg, direction, system) }));
-  const stepText = `${LOAD_STEP[system]} ${weightUnit(system)}`;
   // A second tap on the chosen RPE clears it: an RPE is never assumed.
   /** @param {number} rpe */
   const chooseRpe = (rpe) =>

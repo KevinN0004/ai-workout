@@ -71,13 +71,6 @@ export const getPreferredMeasurementSystem = () => {
 };
 
 /**
- * The height and weight units the region reads: cm and kg, or ft and lb for the
- * imperial system. The home flow and sign-up both start in them.
- * @returns {{ heightUnit: string, weightUnit: string }}
- */
-export const preferredUnits = () => unitsForSystem(getPreferredMeasurementSystem());
-
-/**
  * `date` as YYYY-MM-DD in the visitor's own time zone. Built from local getters,
  * because toISOString would give the UTC date. getLocalDateKey and the
  * dashboard's date keys share it.
@@ -193,8 +186,8 @@ export const weightUnit = (measurementSystem) => (measurementSystem === "imperia
 
 /**
  * The height and weight units of `measurementSystem`: ft and lb for the
- * imperial system, cm and kg otherwise. The sign-up, the home flow and
- * Settings all start from them.
+ * imperial system, cm and kg otherwise. Settings reads them for the stored
+ * profile's system.
  * @param {string} measurementSystem
  * @returns {{ heightUnit: "ft" | "cm", weightUnit: "lb" | "kg" }}
  */
@@ -202,6 +195,14 @@ export const unitsForSystem = (measurementSystem) => ({
   heightUnit: measurementSystem === "imperial" ? "ft" : "cm",
   weightUnit: weightUnit(measurementSystem)
 });
+
+/**
+ * The height and weight units the region reads: cm and kg, or ft and lb for the
+ * imperial system. The home flow and sign-up both start in them. Typed as plain
+ * strings, because App seeds string state from it.
+ * @returns {{ heightUnit: string, weightUnit: string }}
+ */
+export const preferredUnits = () => unitsForSystem(getPreferredMeasurementSystem());
 
 /**
  * A body weight stored in pounds, or a difference of two, as the region shows
