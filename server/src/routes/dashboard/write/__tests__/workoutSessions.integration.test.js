@@ -4,20 +4,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import request from "supertest";
 import { app } from "../../../../index.js";
 import { prisma } from "../../../../db/prisma.js";
+import { getCsrf } from "../../../../__tests__/csrf.js";
 import { buildPlanPayload } from "../../../../services/dashboard/planPayloadService.js";
 
 // Pins POST /api/dashboard/workout-sessions and its /workouts alias against
 // real Postgres: the write, an update in place for a resent id, and the
 // dashboard the route answers with, its workouts newest first and with no
 // duplicate ids.
-
-/**
- * @param {ReturnType<typeof request.agent>} agent
- */
-const getCsrf = async (agent) => {
-  const response = await agent.get("/api/csrf-token");
-  return String(response.body?.csrfToken || "");
-};
 
 /**
  * @param {ReturnType<typeof request.agent>} agent

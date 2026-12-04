@@ -132,12 +132,6 @@
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/scripts/codex-handoff.mjs\" --hook",
-            "timeout": 8000,
-            "statusMessage": "Detecting Codex handoff workflow..."
-          },
-          {
-            "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/scripts/scrub-junk-files.cjs\"",
             "timeout": 5000
           }

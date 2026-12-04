@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi 
 import request from "supertest";
 import { app } from "../../../index.js";
 import { prisma } from "../../../db/prisma.js";
+import { getCsrf } from "../../../__tests__/csrf.js";
 import { createTokenCipher } from "../../../services/integrations/tokenCipher.js";
 
 // Connecting and disconnecting Strava over the wire (roadmap C2,
@@ -53,11 +54,6 @@ const fakeStrava = async (url, init = {}) => {
   }
   return new Response("{}", { status: 404 });
 };
-
-/**
- * @param {ReturnType<typeof request.agent>} agent
- */
-const getCsrf = async (agent) => String((await agent.get("/api/csrf-token")).body?.csrfToken || "");
 
 // The token first: supertest closes its shared server once no request is
 // pending, so a request built before another one finishes is sent to nothing.
