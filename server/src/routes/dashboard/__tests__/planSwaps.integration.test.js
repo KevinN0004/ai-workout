@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import request from "supertest";
 import { app } from "../../../index.js";
 import { prisma } from "../../../db/prisma.js";
+import { getCsrf } from "../../../__tests__/csrf.js";
 import { mapGeneratedPlan } from "../../../repositories/generatedPlanRepository.js";
 import { generatePlan } from "../../../services/planning/generatePlan.js";
 import { buildFallbackNotes, buildSafetyNotes } from "../../../services/planning/fallbackNotes.js";
@@ -41,14 +42,6 @@ const generated = () => {
   const notes = [...buildFallbackNotes(plan), ...buildSafetyNotes(plan)];
   const text = `${plan.text}\n\nCoach Notes:\n${notes.join("\n")}`;
   return { text, payload: withPrescriptions(buildPlanPayload(text), plan.week) };
-};
-
-/**
- * @param {ReturnType<typeof request.agent>} agent
- */
-const getCsrf = async (agent) => {
-  const response = await agent.get("/api/csrf-token");
-  return String(response.body?.csrfToken || "");
 };
 
 /**

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import request from "supertest";
 import { app } from "../../../../index.js";
 import { prisma } from "../../../../db/prisma.js";
+import { getCsrf } from "../../../../__tests__/csrf.js";
 import { createMealLogRepository } from "../../../../repositories/mealLogRepository.js";
 import { createUserRepository } from "../../../../repositories/userRepository.js";
 
@@ -14,14 +15,6 @@ import { createUserRepository } from "../../../../repositories/userRepository.js
 // A manual calorie entry replaces the day's entry derived from meal logs, so
 // the calories suite also logs meals, and races one save against the other
 // through clients that pause at a barrier.
-
-/**
- * @param {ReturnType<typeof request.agent>} agent
- */
-const getCsrf = async (agent) => {
-  const response = await agent.get("/api/csrf-token");
-  return String(response.body?.csrfToken || "");
-};
 
 /**
  * @param {ReturnType<typeof request.agent>} agent

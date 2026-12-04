@@ -2,14 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi 
 import request from "supertest";
 import { app } from "../index.js";
 import { prisma } from "../db/prisma.js";
-
-/**
- * @param {ReturnType<typeof request.agent>} agent
- */
-const getCsrf = async (agent) => {
-  const response = await agent.get("/api/csrf-token");
-  return String(response.body?.csrfToken || "");
-};
+import { getCsrf } from "./csrf.js";
 
 /**
  * @param {string | URL | Request} input

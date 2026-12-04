@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import request from "supertest";
 import { app } from "../../../../index.js";
 import { prisma } from "../../../../db/prisma.js";
+import { getCsrf } from "../../../../__tests__/csrf.js";
 import { createMealLogRepository } from "../../../../repositories/mealLogRepository.js";
 
 // Pins POST /api/dashboard/meal-logs against real Postgres: each save writes
@@ -9,14 +10,6 @@ import { createMealLogRepository } from "../../../../repositories/mealLogReposit
 // entry in step with the day's meals. A manual entry for the day suppresses
 // it, it is clamped to its column's ceiling, and it goes when the day's
 // meals carry no calories.
-
-/**
- * @param {ReturnType<typeof request.agent>} agent
- */
-const getCsrf = async (agent) => {
-  const response = await agent.get("/api/csrf-token");
-  return String(response.body?.csrfToken || "");
-};
 
 /**
  * @param {ReturnType<typeof request.agent>} agent
