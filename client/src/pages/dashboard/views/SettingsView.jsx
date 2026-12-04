@@ -4,7 +4,7 @@
  * DashboardPage, which loads it lazily.
  */
 import { useMemo, useState } from "react";
-import { getPreferredMeasurementSystem, KG_PER_LB } from "../../../app/units";
+import { getPreferredMeasurementSystem, KG_PER_LB, unitsForSystem } from "../../../app/units";
 import { profileToPersonal } from "../../../app/profileMapping";
 import SettingsEditForm from "../settings/SettingsEditForm";
 import SettingsAccountPanel from "../settings/SettingsAccountPanel";
@@ -80,13 +80,7 @@ export default function SettingsView({
   // per mount.
   const profile = useMemo(() => user?.profile || {}, [user]);
   const measurementSystem = useMemo(() => getPreferredMeasurementSystem(), []);
-  const units = useMemo(
-    () =>
-      measurementSystem === "imperial"
-        ? { heightUnit: "ft", weightUnit: "lb" }
-        : { heightUnit: "cm", weightUnit: "kg" },
-    [measurementSystem]
-  );
+  const units = useMemo(() => unitsForSystem(measurementSystem), [measurementSystem]);
 
   // The rows that show profile fields, and the edit form, read the stored
   // profile: some rows and all the form's values through profileToPersonal, the

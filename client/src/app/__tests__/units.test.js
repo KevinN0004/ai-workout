@@ -14,6 +14,7 @@ import {
   toBodyWeightLb,
   toKmOrMi,
   toLb,
+  unitsForSystem,
   weightUnit
 } from "../units";
 
@@ -430,5 +431,15 @@ describe("preferredUnits", () => {
     vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
 
     expect(preferredUnits()).toEqual({ heightUnit: "ft", weightUnit: "lb" });
+  });
+});
+
+describe("unitsForSystem", () => {
+  test.each([
+    ["imperial", { heightUnit: "ft", weightUnit: "lb" }],
+    ["metric", { heightUnit: "cm", weightUnit: "kg" }],
+    ["", { heightUnit: "cm", weightUnit: "kg" }]
+  ])("%j reads %j", (system, units) => {
+    expect(unitsForSystem(system)).toEqual(units);
   });
 });
