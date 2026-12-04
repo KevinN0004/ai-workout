@@ -18,8 +18,10 @@ about it are load-bearing:
   `scrub-junk-files.cjs` and `skill-router.mjs` are invoked from `.claude/settings.json`,
   which knip cannot see — so without the config it reports every one of them as an
   unused file. **That is a false positive for every hook file, inviting you to delete
-  the whole hook wiring.** They are live; see the Fresh Clone Setup checklist in
-  `CLAUDE.md` that runs them.
+  the whole hook wiring.** They are live. The Fresh Clone Setup checklist in `CLAUDE.md` runs
+  two of them, `scrub-junk-files.cjs` and `skill-router.mjs`, and checks one of the helpers
+  that `run-claude-helper.cjs` wraps, `hook-handler.cjs`, directly rather than through the
+  wrapper, since the wrapper exits 0 whether the helper is there or not.
 - **"Unused export" usually means the export, not the value.** Of the 17 knip
   originally reported, 12 were constants used inside their own module to derive
   others that _are_ consumed — `PREVIEW_WEEK_LINE_DRAW_MS` feeds
