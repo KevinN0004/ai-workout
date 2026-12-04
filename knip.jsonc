@@ -2,13 +2,11 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      // The first four are Claude Code hook targets, invoked from
+      // The first three are Claude Code hook targets, invoked from
       // .claude/settings.json, which knip cannot see. Without them knip reports
-      // all of them as unused files, then cascades to scripts/codex-handoff/*.mjs
-      // because their only importer looks dead -- a false positive for every hook
-      // file, inviting you to delete live hook wiring.
+      // each as an unused file -- a false positive for every hook file, inviting
+      // you to delete live hook wiring.
       "entry": [
-        "scripts/codex-handoff.mjs",
         "scripts/run-claude-helper.cjs",
         "scripts/scrub-junk-files.cjs",
         "scripts/skill-router.mjs",

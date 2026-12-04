@@ -132,12 +132,6 @@
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/scripts/codex-handoff.mjs\" --hook",
-            "timeout": 8000,
-            "statusMessage": "Detecting Codex handoff workflow..."
-          },
-          {
-            "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/scripts/scrub-junk-files.cjs\"",
             "timeout": 5000
           }
@@ -215,10 +209,6 @@
   "claudeFlow": {
     "version": "3.0.0",
     "enabled": true,
-    "modelPreferences": {
-      "default": "claude-opus-4-6",
-      "routing": "claude-haiku-4-5-20251001"
-    },
     "agentTeams": {
       "enabled": true,
       "teammateMode": "auto",
@@ -293,16 +283,6 @@
         "shortTerm": "24h",
         "longTerm": "30d"
       }
-    },
-    "adr": {
-      "autoGenerate": true,
-      "directory": "/docs/adr",
-      "template": "madr"
-    },
-    "ddd": {
-      "trackDomains": true,
-      "validateBoundedContexts": true,
-      "directory": "/docs/ddd"
     },
     "security": {
       "autoScan": true,

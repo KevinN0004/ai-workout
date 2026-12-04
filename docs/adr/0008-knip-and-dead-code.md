@@ -14,13 +14,12 @@ been measured.
 **`npm run knip` is clean, and `knip.jsonc` is what keeps it that way.** Two things
 about it are load-bearing:
 
-- **It must declare the hook scripts as entry points.** `codex-handoff.mjs`,
-  `run-claude-helper.cjs`, `scrub-junk-files.cjs` and `skill-router.mjs` are invoked
-  from `.claude/settings.json`, which knip cannot see — so without the config it
-  reports every one of them as an unused file, then cascades and reports
-  `codex-handoff/*.mjs` too, because their only importer looks dead. **That is a
-  false positive for every hook file, inviting you to delete the whole hook wiring.**
-  They are live; see the Fresh Clone Setup checklist in `CLAUDE.md` that runs them.
+- **It must declare the hook scripts as entry points.** `run-claude-helper.cjs`,
+  `scrub-junk-files.cjs` and `skill-router.mjs` are invoked from `.claude/settings.json`,
+  which knip cannot see — so without the config it reports every one of them as an
+  unused file. **That is a false positive for every hook file, inviting you to delete
+  the whole hook wiring.** They are live; see the Fresh Clone Setup checklist in
+  `CLAUDE.md` that runs them.
 - **"Unused export" usually means the export, not the value.** Of the 17 knip
   originally reported, 12 were constants used inside their own module to derive
   others that _are_ consumed — `PREVIEW_WEEK_LINE_DRAW_MS` feeds

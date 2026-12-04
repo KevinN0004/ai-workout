@@ -1,8 +1,10 @@
 # Cleaning and organizing the repository, design
 
-Status: **decided** 2026-12-01 with the owner. The plan is `docs/plans/2026-12-01-repo-cleanup.md`.
-Every file, line and figure below was read or measured on `e45feb8`, where CI and Deploy were
-green.
+Status: **applied** 2026-12-04, decided 2026-12-01 with the owner. The plan is
+`docs/plans/2026-12-01-repo-cleanup.md`, and its status block records each PR and every
+departure. Every file, line and figure below was read or measured on `e45feb8`, where CI and
+Deploy were green. Findings 6, 7 and 8, and PRs 5 and 7, carry a correction where the work
+found otherwise.
 
 ## Owner's decisions
 
@@ -55,7 +57,8 @@ green.
    that carry no status line and make no claim.
 
 6. The PR template's checklist names lint, format:check, test and build, but not typecheck or
-   knip, which CLAUDE.md says to run after every change.
+   knip. _Correction:_ CLAUDE.md asks for test, lint and typecheck after a change; knip is
+   CI's gate (`ci.yml`), not one CLAUDE.md names.
 
 ### One dead CSS block
 
@@ -66,7 +69,9 @@ green.
    inside `.page.dashboard-page` (`:314`, `:539`), so the colours never show; the block's own
    comment says as much. A scan of the client's 927 class selectors found none unused: each is
    in the source or built by a template string. The scan cannot see a rule that another rule
-   overrides, as here.
+   overrides, as here. _Correction:_ the `theme.css` per-level rule is not needed to hide
+   them. The base `.air-quality-badge` rule in `theme.css` also paints the badge `#303030`
+   and does so on its own: removing only the per-level rule changed no capture (PR 2).
 
 ### Copies of one rule
 
@@ -85,6 +90,13 @@ green.
 
    `UNIT[system]` and `bodyWeightUnit(system)` differ only for a system that is neither
    metric nor imperial: the first gives `undefined`, the second `"kg"`.
+
+   _Corrections:_
+   - The 3 `getCsrf` helpers that looked different, Strava's, differed only in line breaks,
+     so all 13 are one rule.
+   - The scan matched named definitions only. It missed five inline
+     `system === "imperial" ? "lb" : "kg"` ternaries and `useProgression`'s copy of the
+     `requestJson` body, which PR 3 folded in.
 
 9. Left alone on purpose:
    - The client/server mirrors (`plans.js` and `planPayloadService.js`, `deloadSets`, the
@@ -209,7 +221,8 @@ percentage a little, so PRs 3 to 5 read exact counts before and after.
 
 - A test-support module, `server/src/__tests__/csrf.js`, holds `getCsrf`, written without a
   branch so that the server's branch count does not move. The 10 identical copies import it;
-  the three that differ stay.
+  the three that differ stay. _As built:_ those three differed only in line breaks, and import
+  it too.
 - Proof: the server suite as before; json-summary shows one more covered function and no new
   branch.
 
@@ -248,6 +261,10 @@ percentage a little, so PRs 3 to 5 read exact counts before and after.
   ```
 
 - Proof: the router tests; CLAUDE.md measured under its cap, at about 35 KB.
+- _As built:_ the table's own terms still misread ordinary prompts. "button", "modal",
+  "sidebar", "navbar", "font", "prototype", "add skill", "find skill" and "before merging"
+  each became a phrase that states its intent, or went. The second bullet above reads "names
+  the skill to invoke first for a prompt". CLAUDE.md measured 34,912 bytes.
 
 ### PR 8. The `claudeFlow` block's stale keys
 
