@@ -4,11 +4,10 @@
  */
 import { useState } from "react";
 import { MAX_SETS, fromLoadKg } from "../../../app/exerciseSets";
-import { draftFor, stepAmount, stepLoad } from "../../../app/workoutSession";
+import { LOAD_STEP, draftFor, stepAmount, stepLoad } from "../../../app/workoutSession";
 import { weightUnit } from "../../../app/units";
 
 const RPE_CHOICES = [5, 6, 7, 8, 9, 10];
-const LOAD_STEP_TEXT = { metric: "2.5 kg", imperial: "5 lb" };
 
 /**
  * Opens with `exercise`'s next set (draftFor) and calls `onDone(set)` with the
@@ -31,6 +30,7 @@ export default function SetPanel({ exercise, system, onDone }) {
   const full = exercise.sets.length >= MAX_SETS;
   const loadText =
     set.loadKg === null ? "Bodyweight" : `${fromLoadKg(set.loadKg, system)} ${weightUnit(system)}`;
+  const stepText = `${LOAD_STEP[system]} ${weightUnit(system)}`;
 
   /** @param {1 | -1} direction */
   const stepAmountBy = (direction) =>
@@ -80,7 +80,7 @@ export default function SetPanel({ exercise, system, onDone }) {
         <button
           type="button"
           className="stepper-button"
-          aria-label={`${LOAD_STEP_TEXT[system]} lighter`}
+          aria-label={`${stepText} lighter`}
           onClick={() => stepLoadBy(-1)}
         >
           −
@@ -93,7 +93,7 @@ export default function SetPanel({ exercise, system, onDone }) {
         <button
           type="button"
           className="stepper-button"
-          aria-label={`${LOAD_STEP_TEXT[system]} heavier`}
+          aria-label={`${stepText} heavier`}
           onClick={() => stepLoadBy(1)}
         >
           +
