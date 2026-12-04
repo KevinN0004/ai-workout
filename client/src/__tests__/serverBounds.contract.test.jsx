@@ -374,7 +374,7 @@ describe("client input bounds match the server's", () => {
   // A load typed in pounds has no schema of its own: both of the input's ends,
   // converted as the save converts them, land inside the server's range, and
   // the max is the last one-decimal pound load inside it, so a tenth more is out.
-  test("Workout: a set's load in pounds converts into the server's range", () => {
+  test("Workout: a set's load in pounds spans the server's range and stops at its edge", () => {
     renderWorkoutModal({ locale: "en-US" });
     const input = /** @type {HTMLInputElement} */ (
       screen.getByLabelText("Set 1 load in lb, Squat")

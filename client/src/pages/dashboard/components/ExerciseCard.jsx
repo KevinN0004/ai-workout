@@ -17,8 +17,8 @@ import { weightUnit } from "../../../app/units";
 /**
  * Renders `card`. Every change goes through `onChange(updater)`, which takes
  * the card list and returns the next one, so each control names its own card
- * and row by key. `errors` holds the save's messages by key, `system` names
- * the load unit, kg or lb, and `position` numbers a card that has no name yet.
+ * and row by key. `errors` holds the save's messages by key, `system` picks
+ * the load's unit, kg or lb, and its cap, and `position` numbers a card that has no name yet.
  * @param {{ card: import("../../../app/exerciseSets.js").ExerciseCard, position: number, system: "metric" | "imperial", errors: Record<string, string>, onChange: (update: (cards: import("../../../app/exerciseSets.js").ExerciseCard[]) => import("../../../app/exerciseSets.js").ExerciseCard[]) => void }} props
  */
 export default function ExerciseCard({ card, position, system, errors, onChange }) {

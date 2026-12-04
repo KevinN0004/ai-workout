@@ -239,11 +239,13 @@ describe("toExerciseSets, on save", () => {
     ]);
   });
 
-  test.each([
-    ["metric", "1000"],
-    ["imperial", "2204.6"]
-  ])("maxLoadText(%s) is %s", (system, text) => {
-    expect(maxLoadText(/** @type {"metric" | "imperial"} */ (system))).toBe(text);
+  test.each(
+    /** @type {["metric" | "imperial", string][]} */ ([
+      ["metric", "1000"],
+      ["imperial", "2204.6"]
+    ])
+  )("maxLoadText(%s) is %s", (system, text) => {
+    expect(maxLoadText(system)).toBe(text);
   });
 
   test("asks for a name when a card has sets but none", () => {

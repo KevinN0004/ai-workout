@@ -195,8 +195,9 @@ export const fromLoadKg = (kg, system) => {
 };
 
 /**
- * MAX_LOAD_KG as `system` shows a load: "1000" in kg, or "2204.6" in lb. The
- * save's message and the load input's max both read it.
+ * MAX_LOAD_KG as `system` shows a load: "1000" in kg, or "2204.6" in lb,
+ * rounded as fromLoadKg rounds; serverBounds.contract.test.jsx checks it stays
+ * inside the cap. The save's message and the load input's max both read it.
  * @param {"metric" | "imperial"} system
  */
 export const maxLoadText = (system) => fromLoadKg(MAX_LOAD_KG, system);
