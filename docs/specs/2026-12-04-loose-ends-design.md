@@ -67,8 +67,9 @@ clean-up plan's own "Found while it ran" list and three security items on GitHub
   an empty string. One query answer changes. The one array in a query schema, wger's
   `queryMultiValueSchema`, reports an empty entry at the entry itself (zod 4 gives
   `["muscle", 0]`), and the old `filter(Boolean)` dropped that index. So the 400 for a
-  hand-written URL that repeats `muscle`, `category` or `equipment` with an empty entry now
-  reads `muscle.0: …` in place of `muscle: …`. The app's Tips page sends single values only.
+  hand-written URL that repeats `muscle`, `category` or `equipment` with an empty first entry
+  now reads `muscle.0: …` in place of `muscle: …`; an empty later entry already named its
+  index. The app's Tips page sends single values only.
   The owner accepted this on 2026-12-04. Tests pin the new answers.
 - Ten server integration tests each define the same `signUp(agent, email)`, which posts one of
   six profiles and returns a fresh CSRF token. One helper beside `server/src/__tests__/csrf.js`
