@@ -14,7 +14,7 @@ import {
   allowedSleepValues,
   allowedTrainingDayValues
 } from "../dashboard/dashboardDataBuildersService.js";
-import { validationMessage } from "./validationMessages.js";
+import { getSchemaValidationMessage, validateSchemaInput } from "./requestValidationService.js";
 
 /**
  * A body schema's declared fields as a client sends them, without the index
@@ -305,17 +305,17 @@ export const generatePlanBodySchema = z
   .passthrough();
 /** @typedef {DeclaredBody<typeof generatePlanBodySchema>} GeneratePlanBody */
 
+// The message for a body error that names no issue.
+const BODY_INVALID = "Invalid request body.";
+
 /**
- * The first issue in a zod error as `path: message`, cut to 240 characters. The
- * path is "request" when the issue names none.
- * @param {{ issues?: Array<{ path?: PropertyKey[], message?: string }> } | null | undefined} error
+ * The first issue in a zod error as getSchemaValidationMessage words it, with
+ * "request" for an issue with no path and "Invalid request body." for an error
+ * with none.
+ * @param {import("./requestValidationService.js").IssueSource} error
  */
-export const getValidationMessage = (error) => {
-  const issue = error?.issues?.[0];
-  if (!issue) return "Invalid request body.";
-  const path = Array.isArray(issue.path) && issue.path.length ? issue.path.join(".") : "request";
-  return `${path}: ${issue.message}`.trim().slice(0, 240) || "Invalid request body.";
-};
+export const getValidationMessage = (error) =>
+  getSchemaValidationMessage(error, "request", BODY_INVALID);
 
 /**
  * The part of an Express request validateBody reads.
@@ -338,9 +338,9 @@ export const getValidationMessage = (error) => {
  * @returns {import("zod").output<S> | null}
  */
 export const validateBody = (req, res, schema) => {
-  const result = schema.safeParse(req.body || {}, { error: validationMessage });
-  if (result.success) return result.data;
-  res.status(400).json({ error: getValidationMessage(result.error) });
+  const { data, error } = validateSchemaInput(schema, req.body || {}, "request");
+  if (!error) return data;
+  res.status(400).json({ error });
   return null;
 };
 
