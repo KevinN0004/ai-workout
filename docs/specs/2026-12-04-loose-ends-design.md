@@ -5,8 +5,7 @@ owner. The plan is `docs/plans/2026-12-04-loose-ends.md`, which lists every depa
 file, line and figure below was read on `589d458`, where CI and Deploy were green. Where the
 work found otherwise, the text below is corrected: the wger query answer and
 `getValidationMessage` (section 2), and the weather, air-quality and Strava disconnect reads
-(section 4). Section 5 read "ten
-selectors" for the fifteen it lists.
+(section 4). Section 5 read "ten selectors" for the fifteen it lists.
 
 ## Where this comes from
 

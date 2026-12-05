@@ -22,7 +22,8 @@ Departures from the text below:
 - **Mutations:** Task 2's Step 8 mutates before Step 9 commits. It committed first, as the
   other tasks' steps say, and each mutation ran on the committed tree, confirmed applied with
   `git diff --stat`, then restored. Task 5 also ran a mutation its steps do not ask for: the
-  helper's `toBe(200)` as `toBe(201)` fails all three of a file's tests.
+  helper's `toBe(200)` as `toBe(201)` fails all three tests in
+  `workoutSessionSets.integration.test.js`.
 - **Task 1:**
   - A subagent's report, the router's second hand-back form, was found while Task 1 ran. It was
     added to the spec and this plan in #504 (`b2f1ab4`) before that merged, so the text below
@@ -40,8 +41,8 @@ Departures from the text below:
   a sentence saying why it is wider than inferred.
 - **Task 3:** Step 6 assumed a test pinned the input's `max` at 2204.6. None did: the contract
   test checked only that the pound `max` lay inside the server's range, so a mutation of the
-  `max` to the kg figure, 1000 lb, survived. `serverBounds.contract.test.jsx` now also checks that a tenth
-  of a pound past the `max` (2204.7 lb, 1000.04 kg) is refused.
+  `max` to the kg figure, 1000 lb, survived. `serverBounds.contract.test.jsx` now also checks
+  that a tenth of a pound past the `max` (2204.7 lb, 1000.04 kg) is refused.
 - **Task 4:**
   - The spec's premise was wrong for wger's `queryMultiValueSchema`: zod 4 reports an empty
     entry at the entry, `["muscle", 0]`. The fold changed one query answer, `muscle: …` to
