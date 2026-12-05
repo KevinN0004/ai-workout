@@ -3,8 +3,9 @@
 Status: **applied** 2026-12-05, in #505 to #511; main is `ee6d90a`. Decided 2026-12-04 with the
 owner. The plan is `docs/plans/2026-12-04-loose-ends.md`, which lists every departure. Every
 file, line and figure below was read on `589d458`, where CI and Deploy were green. Where the
-work found otherwise, the text below is corrected and says so: the wger query answer (section 2)
-and the weather, air-quality and Strava disconnect reads (section 4). Section 5 read "ten
+work found otherwise, the text below is corrected: the wger query answer and
+`getValidationMessage` (section 2), and the weather, air-quality and Strava disconnect reads
+(section 4). Section 5 read "ten
 selectors" for the fifteen it lists.
 
 ## Where this comes from
@@ -65,7 +66,9 @@ clean-up plan's own "Found while it ran" list and three security items on GitHub
   `requestValidationService.js`. They are built on that pair, keeping every 400 body
   byte-identical: "Invalid request body." when no issue is readable, the issue's path or
   "request", and the 240-character cut. Tests pin each wording before the change.
-  `getValidationMessage` stays exported, since `index.js:993` re-exports it for tests.
+  `getValidationMessage` stays exported. `index.js:993` re-exports it in `__testables`, though
+  no test reads that re-export; the tests import it from `apiSchemaService.js` (corrected; the
+  plan leaves removing it to the owner).
   One difference is real: the pair drops every falsy path part (`filter(Boolean)`), so a body
   issue at `sets.0.reps` would read `sets.reps`. The shared builder keeps a `0` and drops only
   an empty string. One query answer changes. The one array in a query schema, wger's
@@ -146,9 +149,12 @@ behaviour, are mutation-checked. No floor line changes.
 ## Not checked when this was written, and since checked
 
 - That each of the 19 declarations is overridden in every state: the scan reads text, and PR 7's
-  screenshot compare is the proof. **Checked in #511:** 61 page states, among them both ranges
-  with the weather and air-quality answers stubbed and the chart drawn, compare identical to
-  `main` in pixels, computed styles and boxes.
+  screenshot compare is the proof. **Checked in #511:** 61 captures across desktop, tablet and
+  phone, among them both ranges with the weather and air-quality answers stubbed and the chart
+  drawn, compare identical to `main` in pixels, computed styles and boxes. A hand check of each
+  overriding theme rule (top level, same element and state, one class more specific, rendered
+  wherever SummaryView's rule is) covers the states not captured: the indoor badge text, the
+  target-weight bar, and hover or focus, which neither side styles.
 - That the hook sees each hand-back's text as written here. Both forms come from this session:
   a `<task-notification>` drew no note once PR 1's branch was checked out, and Task 1's own report
   drew one, which is how the second form was found. The controller confirms both after PR 1

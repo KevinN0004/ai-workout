@@ -7,7 +7,9 @@
 - **Tasks:** 0 is #504, 1 #505, 2 #506, 3 #507, 4 #508, 5 #509, 6 #510 and 7 #511, all live; main
   is `ee6d90a`. Task 8 is this close-out.
 - **Order:** each PR merged alone, in task order, after the owner's word, with `main`'s CI and
-  Deploy green before the next.
+  Deploy green before the next. The work ran ahead of the merges: Tasks 1, 2 and 3 were done
+  and reviewed before #504 merged, and Task 7 before #510, each brought up to `main` before its
+  merge.
 - **The router on hand-backs:** confirmed after #505 merged. Neither a `<task-notification>` nor
   a subagent's report has drawn a router note since.
 
@@ -17,15 +19,18 @@ decision 1).
 
 Departures from the text below:
 
-- **Every task: commit, then mutate**, as in the clean-up. Each mutation ran on the committed
-  tree, confirmed applied with `git diff --stat`, then restored.
+- **Mutations:** Task 2's Step 8 mutates before Step 9 commits. It committed first, as the
+  other tasks' steps say, and each mutation ran on the committed tree, confirmed applied with
+  `git diff --stat`, then restored. Task 5 also ran a mutation its steps do not ask for: the
+  helper's `toBe(200)` as `toBe(201)` fails all three of a file's tests.
 - **Task 1:**
   - A subagent's report, the router's second hand-back form, was found while Task 1 ran. It was
     added to the spec and this plan in #504 (`b2f1ab4`) before that merged, so the text below
     already names both markers.
-  - The router tests number 43, not 42. One more row, "a hand-back after a preamble", covers a
-    marker that does not open the prompt. It was added when renaming both markers at once left
-    the `<task-notification>` row green, because its sample then held no keyword.
+  - The router tests number 43, not 42. One more row, "a hand-back after a preamble", added at
+    the quality review, covers a marker that does not open the prompt. The same review made the
+    `<task-notification>` sample real-shaped, and renaming both markers at once then left that
+    row green, because the sample held no keyword. It now says "failed" (`6ccbfe7`).
   - ADR 0008 names the helper the checklist checks, `hook-handler.cjs`, "one of the helpers
     that `run-claude-helper.cjs` wraps", and says it is checked directly rather than through
     the wrapper.
@@ -34,8 +39,8 @@ Departures from the text below:
   literal types, and `App.jsx`'s `SetState<string>` setters fail typecheck. It is restored, with
   a sentence saying why it is wider than inferred.
 - **Task 3:** Step 6 assumed a test pinned the input's `max` at 2204.6. None did: the contract
-  test checked only that the pound `max` lay inside the server's range, so a `max` of 1000 lb
-  passed and the mutation survived. `serverBounds.contract.test.jsx` now also checks that a tenth
+  test checked only that the pound `max` lay inside the server's range, so a mutation of the
+  `max` to the kg figure, 1000 lb, survived. `serverBounds.contract.test.jsx` now also checks that a tenth
   of a pound past the `max` (2204.7 lb, 1000.04 kg) is refused.
 - **Task 4:**
   - The spec's premise was wrong for wger's `queryMultiValueSchema`: zod 4 reports an empty
@@ -48,9 +53,15 @@ Departures from the text below:
     keeps it.
   - The builder's `|| emptyMessage` and `toShortError`'s `typeof` guard are gone, since neither
     could fire. No answer changes.
+  - The builder reads a new `IssueSource` typedef, which a `ZodError` satisfies, so Step 4's
+    fallback cast was not needed. The headers of `requestValidationService.js` and
+    `validationMessages.js` now say that bodies go through the pair too.
 - **Task 5:** the snippet built the signup request, then fetched the token while it waited. The
   helper keeps the copies' order, token first. The copies' comment explaining that order was
   true of supertest 7.3.1 but not of 7.3.2, the version installed, so it is not carried over.
+  In `planSwaps`, `progression` and `stravaConnect`, `PROFILE` sits in the file's constants
+  rather than where the local `signUp` was, and each `PROFILE` comment adds that the file's
+  assertions are written against it.
 - **Task 6:**
   - `repo-invariants.test.mjs`'s check that each `.json()` read is cast found 12 reads after the
     move, under its floor of 35, and would have flagged `readJson`'s own read. It is now "every
@@ -64,11 +75,12 @@ Departures from the text below:
   - The Strava disconnect reads no success body, so it uses `throwIfRefused` too. On
     `requestJson` it would have reported a disconnect that happened as failed.
   - One catch comment, not two, said "a body that is not JSON".
+  - The cited lines were off by one at most (`events.js:301`, not `:300`).
 - **Task 7:**
-  - Three rules were left empty, not two: the active range button's lost all three of its
-    declarations, besides the two chart-line rules.
-  - The chart is drawn from a fixture inside the capture script, which answers `/api/dashboard`
-    in the browser, not from a seeded database.
+  - Step 3 names no count. Three rules were left empty: the active range button's, which lost all
+    three of its declarations, and the two chart-line rules.
+  - Step 2's sessions on several days are a fixture inside the capture script, which answers
+    `/api/dashboard` in the browser.
   - The overlap scan's line numbers are low, because it strips comments before counting. The PR
     cites the real lines.
 
