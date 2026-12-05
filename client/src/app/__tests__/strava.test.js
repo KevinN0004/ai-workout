@@ -73,8 +73,23 @@ describe("the Strava requests", () => {
     /** @type {import("vitest").Mock<ApiFetch>} */
     const apiFetch = vi.fn(async () => respond({ ok: true }));
 
-    expect(await disconnectStrava(apiFetch)).toEqual({ ok: true });
+    await expect(disconnectStrava(apiFetch)).resolves.toBeUndefined();
     expect(apiFetch).toHaveBeenCalledWith("/api/integrations/strava", { method: "DELETE" });
+  });
+
+  // The disconnect reads no success body, so one that is not JSON, a proxy's
+  // HTML page for one, still counts as done.
+  test("disconnecting succeeds when a success's body cannot be read", async () => {
+    const json = vi.fn(async () => {
+      throw new SyntaxError("Unexpected token '<'");
+    });
+    /** @type {import("vitest").Mock<ApiFetch>} */
+    const apiFetch = vi.fn(
+      async () => /** @type {Response} */ (/** @type {unknown} */ ({ ok: true, json }))
+    );
+
+    await expect(disconnectStrava(apiFetch)).resolves.toBeUndefined();
+    expect(json).not.toHaveBeenCalled();
   });
 });
 

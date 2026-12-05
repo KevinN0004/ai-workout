@@ -24,7 +24,8 @@ export default function PlanDaySwaps({ apiFetch, planId, prescriptions, onSwap, 
     try {
       onPlanChanged(await undoExerciseSwap(apiFetch, planId, name));
     } catch (err) {
-      // undoExerciseSwap throws an Error with the server's message, or fetch's.
+      // undoExerciseSwap throws an Error with the server's message, its fallback
+      // when the answer says nothing readable, or fetch's.
       setError(/** @type {Error} */ (err).message);
     }
   };

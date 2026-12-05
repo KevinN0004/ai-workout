@@ -185,7 +185,7 @@ describe("readJson", () => {
   test("throws the fallback, not the parser's text, when a success's body cannot be read", async () => {
     const page = answer(true, new SyntaxError("Unexpected token '<'"));
 
-    await expect(readJson(page, "Try again.")).rejects.toThrow(/^Try again.$/);
+    await expect(readJson(page, "Try again.")).rejects.toThrow(/^Try again\.$/);
   });
 
   test("throws the server's message for a refusal", async () => {

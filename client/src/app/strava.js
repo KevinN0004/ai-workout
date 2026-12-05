@@ -1,9 +1,10 @@
 /**
  * The Strava requests (roadmap C2, docs/specs/2026-11-12-strava-import-design.md):
  * the connection's state, the authorize link, the sync and the disconnect, over
- * App's apiFetch. Each returns what the server answers, or throws its message.
+ * App's apiFetch. Each but the disconnect returns the server's answer, and
+ * each throws a refusal's message.
  */
-import { requestJson } from "./network";
+import { requestJson, throwIfRefused } from "./network";
 
 const BASE = "/api/integrations/strava";
 const STATE_FAILED = "Could not load your Strava connection. Try again.";
@@ -19,7 +20,6 @@ const DISCONNECT_FAILED = "Could not disconnect Strava. Try again.";
 /** @typedef {import("../../../server/src/routes/integrations/registerStravaRoutes.js").StravaStateResponse} StravaStateResponse */
 /** @typedef {import("../../../server/src/routes/integrations/registerStravaRoutes.js").StravaConnectResponse} StravaConnectResponse */
 /** @typedef {import("../../../server/src/routes/integrations/registerStravaRoutes.js").StravaSyncResponse} StravaSyncResponse */
-/** @typedef {import("../../../server/src/routes/integrations/registerStravaRoutes.js").StravaDisconnectedResponse} StravaDisconnectedResponse */
 
 /**
  * What Settings shows: `{ available, connected, athleteName, lastSyncedAt,
@@ -74,13 +74,13 @@ export const syncChangedWorkouts = (answer) =>
   answer.imported + answer.updated + answer.removed > 0;
 
 /**
- * Disconnects Strava; the server deletes the tokens and every import.
+ * Disconnects Strava; the server deletes the tokens and every import. It reads
+ * no body from a success, so one that is not JSON still counts as done.
  * @param {ApiFetch} apiFetch
+ * @returns {Promise<void>}
  */
-export const disconnectStrava = (apiFetch) =>
-  /** @type {Promise<Wire<StravaDisconnectedResponse>>} */ (
-    requestJson(apiFetch, BASE, { method: "DELETE" }, DISCONNECT_FAILED)
-  );
+export const disconnectStrava = async (apiFetch) =>
+  throwIfRefused(await apiFetch(BASE, { method: "DELETE" }), DISCONNECT_FAILED);
 
 /**
  * The result Strava's return left in the query (`?strava=connected`), or ""

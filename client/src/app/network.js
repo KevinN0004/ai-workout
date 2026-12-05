@@ -62,8 +62,8 @@ export const fetchWithTimeout = async (url, options = {}, timeoutMs = 15000) => 
 /** @typedef {import("../../../server/src/services/http/errorResponseService.js").ErrorBody} ErrorBody */
 
 /**
- * Throws an Error with the server's message, or `fallback` when the refusal says
- * nothing it can read, unless `response` succeeded. Reads no body on a success.
+ * When `response` is a refusal, throws an Error with the server's message, or
+ * `fallback` when it says nothing readable. A success passes with its body unread.
  * @param {{ ok: boolean, json: () => Promise<unknown> }} response
  * @param {string} fallback
  * @returns {Promise<void>}
@@ -87,8 +87,8 @@ export const readJson = async (response, fallback) => {
   await throwIfRefused(response, fallback);
   try {
     return await response.json();
-  } catch {
-    throw new Error(fallback);
+  } catch (error) {
+    throw new Error(fallback, { cause: error });
   }
 };
 
