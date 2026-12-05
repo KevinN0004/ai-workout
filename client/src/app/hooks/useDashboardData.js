@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readJsonCache, writeJsonCache } from "../cache";
-import { fetchWithTimeout } from "../network";
+import { fetchWithTimeout, readJson } from "../network";
 import { fromBodyWeightLb, getPreferredMeasurementSystem } from "../units";
 
 // The coordinates go to the server as query parameters, which request logs and
@@ -18,7 +18,6 @@ import { fromBodyWeightLb, getPreferredMeasurementSystem } from "../units";
 const roundCoordinate = (value) => Math.round(value * 100) / 100;
 
 /** @typedef {import("../dashboard.js").Dashboard} Dashboard */
-/** @typedef {import("../../../../server/src/services/http/errorResponseService.js").ErrorBody} ErrorBody */
 /**
  * @template T
  * @typedef {import("../network.js").Wire<T>} Wire
@@ -188,11 +187,9 @@ export default function useDashboardData({
         { credentials: "include" },
         12000
       );
-      if (!res.ok) {
-        const payload = /** @type {ErrorBody} */ (await res.json().catch(() => ({})));
-        throw new Error(payload?.error || "Unable to load weather recommendation.");
-      }
-      const data = /** @type {Wire<WeatherRecommendationResponse>} */ (await res.json());
+      const data = /** @type {Wire<WeatherRecommendationResponse>} */ (
+        await readJson(res, "Unable to load weather recommendation.")
+      );
       if (weatherRequestRef.current !== requestId) return;
       setWeatherData(data || null);
       const now = Date.now();
@@ -257,11 +254,9 @@ export default function useDashboardData({
         { credentials: "include" },
         12000
       );
-      if (!res.ok) {
-        const payload = /** @type {ErrorBody} */ (await res.json().catch(() => ({})));
-        throw new Error(payload?.error || "Unable to load air quality.");
-      }
-      const data = /** @type {Wire<AirQualityResponse>} */ (await res.json());
+      const data = /** @type {Wire<AirQualityResponse>} */ (
+        await readJson(res, "Unable to load air quality.")
+      );
       if (airRequestRef.current !== requestId) return;
       setAirQualityData(data || null);
       const now = Date.now();
@@ -382,11 +377,9 @@ export default function useDashboardData({
       setDashError("");
       try {
         const res = await fetchWithTimeout("/api/dashboard", { credentials: "include" }, 12000);
-        if (!res.ok) {
-          const payload = /** @type {ErrorBody} */ (await res.json().catch(() => ({})));
-          throw new Error(payload?.error || "Unable to load dashboard.");
-        }
-        const data = /** @type {Wire<DashboardResponse>} */ (await res.json());
+        const data = /** @type {Wire<DashboardResponse>} */ (
+          await readJson(res, "Unable to load dashboard.")
+        );
         if (cancelled || dashboardRequestRef.current !== requestId) return;
         setDashboard(data.dashboard);
         setDashboardPagination(data.pagination || null);
@@ -395,7 +388,7 @@ export default function useDashboardData({
       } catch (err) {
         if (cancelled || dashboardRequestRef.current !== requestId) return;
         // Everything the load throws is an Error: fetch's DOMException or
-        // TypeError, a body that is not JSON, or the refusal thrown above.
+        // TypeError, or readJson's, a refusal or a body that is not JSON.
         const message = /** @type {Error} */ (err)?.message || "Unable to load dashboard.";
         setDashError(
           hasCachedFallback ? "Unable to refresh dashboard right now. Showing saved data." : message
