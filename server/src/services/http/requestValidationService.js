@@ -1,24 +1,28 @@
 /**
- * Validates a query string or route params against a zod schema.
- * validateSchemaInput returns the result for the caller to answer; validateQuery
- * and validateParams answer a failure with a 400 themselves. Used by the
- * dashboard and external routes.
+ * Validates request input against a zod schema and words the 400. validateQuery
+ * and validateParams answer a failure with a 400 themselves; validateSchemaInput
+ * returns the message, and apiSchemaService's validateBody words body 400s
+ * through it.
  */
 import { validationMessage } from "./validationMessages.js";
 
 /**
- * @param {unknown} value
+ * @param {string} value
  * @param {number} [maxLen]
  */
-const toShortError = (value, maxLen = 240) =>
-  typeof value === "string" ? value.trim().slice(0, maxLen) : "";
+const toShortError = (value, maxLen = 240) => value.trim().slice(0, maxLen);
+
+/**
+ * The part of a zod error the message builder reads. A ZodError satisfies it.
+ * @typedef {{ issues?: Array<{ path?: PropertyKey[], message?: string }> } | null | undefined} IssueSource
+ */
 
 /**
  * The first issue in a zod error as `path: message`, cut to 240 characters. An
  * issue with no path is labelled with `fallbackPath`, and an error with no
  * issue reads `emptyMessage`. An array index stays in the path, as `sets.0`.
  *
- * @param {{ issues?: Array<{ path?: PropertyKey[], message?: string }> } | null | undefined} error
+ * @param {IssueSource} error
  * @param {string} [fallbackPath]
  * @param {string} [emptyMessage]
  */
@@ -31,7 +35,7 @@ export const getSchemaValidationMessage = (
   if (!issue) return emptyMessage;
   const pathParts = Array.isArray(issue.path) ? issue.path.filter((part) => part !== "") : [];
   const path = pathParts.length ? pathParts.join(".") : fallbackPath;
-  return toShortError(`${path}: ${issue.message}`) || emptyMessage;
+  return toShortError(`${path}: ${issue.message}`);
 };
 
 /**
@@ -43,14 +47,13 @@ export const getSchemaValidationMessage = (
  * @param {Schema} schema
  * @param {unknown} input
  * @param {string} [fallbackPath]
- * @param {string} [emptyMessage]
  */
-export const validateSchemaInput = (schema, input, fallbackPath = "request", emptyMessage) => {
+export const validateSchemaInput = (schema, input, fallbackPath = "request") => {
   const result = schema.safeParse(input, { error: validationMessage });
   if (result.success) return { data: result.data, error: "" };
   return {
     data: null,
-    error: getSchemaValidationMessage(result.error, fallbackPath, emptyMessage)
+    error: getSchemaValidationMessage(result.error, fallbackPath)
   };
 };
 

@@ -128,9 +128,7 @@ describe("validateQuery and validateParams", () => {
   });
 });
 
-describe("one message builder for bodies, queries and params", () => {
-  const PINNED = "muscle.0: String must contain at least 1 character(s)";
-  const PINNED_SECOND = "muscle.1: String must contain at least 1 character(s)";
+describe("one message builder for bodies and queries", () => {
   /**
    * @param {PropertyKey[]} path
    * @param {string} [message]
@@ -162,12 +160,12 @@ describe("one message builder for bodies, queries and params", () => {
   test("a wger list filter with an empty entry is refused at that entry", () => {
     const { error } = validateSchemaInput(wgerExercisesQuerySchema, { muscle: [""] }, "query");
 
-    expect(error).toBe(PINNED);
+    expect(error).toBe("muscle.0: String must contain at least 1 character(s)");
   });
 
   test("a wger list filter names the empty entry by its index, not the first", () => {
     const { error } = validateSchemaInput(wgerExercisesQuerySchema, { muscle: ["5", ""] }, "query");
 
-    expect(error).toBe(PINNED_SECOND);
+    expect(error).toBe("muscle.1: String must contain at least 1 character(s)");
   });
 });

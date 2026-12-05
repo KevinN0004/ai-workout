@@ -1,6 +1,7 @@
 /**
  * Validation messages in the wording zod 3 gave them, which the client shows
- * users verbatim. Both request formatters pass validationMessage to safeParse.
+ * users verbatim. validateSchemaInput passes validationMessage to safeParse, so
+ * every body, query and params 400 uses it.
  */
 
 // JSON only ever delivers these shapes. zod 3 named NaN "nan", which is what a

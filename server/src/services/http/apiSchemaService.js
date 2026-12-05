@@ -309,9 +309,10 @@ export const generatePlanBodySchema = z
 const BODY_INVALID = "Invalid request body.";
 
 /**
- * The first issue in a zod error as `path: message`, cut to 240 characters. The
- * path is "request" when the issue names none.
- * @param {{ issues?: Array<{ path?: PropertyKey[], message?: string }> } | null | undefined} error
+ * The first issue in a zod error as getSchemaValidationMessage words it, with
+ * "request" for an issue with no path and "Invalid request body." for an error
+ * with none.
+ * @param {import("./requestValidationService.js").IssueSource} error
  */
 export const getValidationMessage = (error) =>
   getSchemaValidationMessage(error, "request", BODY_INVALID);
@@ -337,7 +338,7 @@ export const getValidationMessage = (error) =>
  * @returns {import("zod").output<S> | null}
  */
 export const validateBody = (req, res, schema) => {
-  const { data, error } = validateSchemaInput(schema, req.body || {}, "request", BODY_INVALID);
+  const { data, error } = validateSchemaInput(schema, req.body || {}, "request");
   if (!error) return data;
   res.status(400).json({ error });
   return null;
