@@ -1,7 +1,11 @@
 # The loose ends of the clean-up, design
 
-Status: **decided** 2026-12-04 with the owner. The plan is `docs/plans/2026-12-04-loose-ends.md`.
-Every file, line and figure below was read on `589d458`, where CI and Deploy were green.
+Status: **applied** 2026-12-05, in #505 to #511; main is `ee6d90a`. Decided 2026-12-04 with the
+owner. The plan is `docs/plans/2026-12-04-loose-ends.md`, which lists every departure. Every
+file, line and figure below was read on `589d458`, where CI and Deploy were green. Where the
+work found otherwise, the text below is corrected and says so: the wger query answer (section 2)
+and the weather, air-quality and Strava disconnect reads (section 4). Section 5 read "ten
+selectors" for the fifteen it lists.
 
 ## Where this comes from
 
@@ -139,11 +143,14 @@ Every PR passes `format:check`, `lint` (0 warnings), `knip`, `typecheck`, `build
 PRs 2, 3, 4 and 6 measure exact coverage slack before and after, and PRs 3 and 6, which change
 behaviour, are mutation-checked. No floor line changes.
 
-## Not checked when this was written
+## Not checked when this was written, and since checked
 
 - That each of the 19 declarations is overridden in every state: the scan reads text, and PR 7's
-  screenshot compare is the proof.
+  screenshot compare is the proof. **Checked in #511:** 61 page states, among them both ranges
+  with the weather and air-quality answers stubbed and the chart drawn, compare identical to
+  `main` in pixels, computed styles and boxes.
 - That the hook sees each hand-back's text as written here. Both forms come from this session:
   a `<task-notification>` drew no note once PR 1's branch was checked out, and Task 1's own report
   drew one, which is how the second form was found. The controller confirms both after PR 1
-  merges: no router note should follow either.
+  merges: no router note should follow either. **Checked after #505 merged:** neither form has
+  drawn a note since.
