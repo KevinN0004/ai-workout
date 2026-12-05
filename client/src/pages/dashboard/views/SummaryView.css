@@ -31,7 +31,6 @@
   text-transform: uppercase;
   letter-spacing: 0.2em;
   font-size: 12px;
-  color: #f2f2f2;
   margin-bottom: 12px;
 }
 
@@ -72,13 +71,11 @@
   font-size: 1.25rem;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: #f2f2f2;
 }
 
 .summary-view .overview-value {
   font-size: 1.2rem;
   font-weight: 600;
-  color: #f3f3f3;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
@@ -150,14 +147,12 @@
 }
 
 .summary-view .progress-label {
-  color: #cecece;
   font-size: 0.9rem;
 }
 
 .summary-view .progress-bar {
   width: 100%;
   height: 10px;
-  background: rgba(255, 255, 255, 0.08);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -165,7 +160,6 @@
 .summary-view .progress-bar span {
   display: block;
   height: 100%;
-  background: linear-gradient(120deg, #ffffff, #b5b5b5);
   border-radius: 999px;
 }
 
@@ -212,8 +206,6 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #fff;
-  background: linear-gradient(130deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.12));
 }
 
 .summary-view .air-quality-badge {
@@ -226,7 +218,6 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #fff;
 }
 
 /* ---- Hub lists and the forecast ------------------------------------------ */
@@ -235,7 +226,6 @@
   padding-left: 16px;
   display: grid;
   gap: 6px;
-  color: #cecece;
   font-size: 0.86rem;
   line-height: 1.35;
 }
@@ -255,7 +245,6 @@
   justify-content: space-between;
   gap: 12px;
   font-size: 0.82rem;
-  color: #d2d2d2;
   flex-wrap: wrap;
 }
 
@@ -276,17 +265,9 @@
 .summary-view .summary-range-toggle button {
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  color: #f3f3f3;
   padding: 6px 12px;
   font: inherit;
   cursor: pointer;
-}
-
-.summary-view .summary-range-toggle button.active {
-  border-color: rgba(255, 255, 255, 0.55);
-  background: rgba(255, 255, 255, 0.2);
-  color: #f2f2f2;
 }
 
 .summary-view .summary-chart-header {
@@ -304,17 +285,8 @@
 
 .summary-view .summary-chart-line {
   fill: none;
-  stroke: #ffffff;
   stroke-width: 3;
   stroke-linecap: round;
-}
-
-.summary-view .summary-chart-line-alt {
-  stroke: #cfcfcf;
-}
-
-.summary-view .summary-chart-line-recovery {
-  stroke: #a9a9a9;
 }
 
 .summary-view .summary-chart-labels {
