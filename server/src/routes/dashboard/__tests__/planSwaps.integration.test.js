@@ -3,6 +3,7 @@ import request from "supertest";
 import { app } from "../../../index.js";
 import { prisma } from "../../../db/prisma.js";
 import { getCsrf } from "../../../__tests__/csrf.js";
+import { signUp } from "../../../__tests__/signUp.js";
 import { mapGeneratedPlan } from "../../../repositories/generatedPlanRepository.js";
 import { generatePlan } from "../../../services/planning/generatePlan.js";
 import { buildFallbackNotes, buildSafetyNotes } from "../../../services/planning/fallbackNotes.js";
@@ -37,37 +38,22 @@ const FIELDS = {
   focuses: []
 };
 
+// The profile this file's accounts sign up with; its assertions are written against it.
+const PROFILE = {
+  firstName: "Jo",
+  lastName: "Vance",
+  age: AGE,
+  heightCm: 170,
+  weightKg: 70,
+  sex: "Female",
+  activity: "Moderate"
+};
+
 const generated = () => {
   const plan = generatePlan({ ...FIELDS, health: {}, age: AGE });
   const notes = [...buildFallbackNotes(plan), ...buildSafetyNotes(plan)];
   const text = `${plan.text}\n\nCoach Notes:\n${notes.join("\n")}`;
   return { text, payload: withPrescriptions(buildPlanPayload(text), plan.week) };
-};
-
-/**
- * @param {ReturnType<typeof request.agent>} agent
- * @param {string} email
- */
-const signUp = async (agent, email) => {
-  const csrfToken = await getCsrf(agent);
-  const response = await agent
-    .post("/api/auth/signup")
-    .set("X-CSRF-Token", csrfToken)
-    .send({
-      email,
-      password: "StrongPass123!",
-      profile: {
-        firstName: "Jo",
-        lastName: "Vance",
-        age: AGE,
-        heightCm: 170,
-        weightKg: 70,
-        sex: "Female",
-        activity: "Moderate"
-      }
-    });
-  expect(response.status).toBe(200);
-  return getCsrf(agent);
 };
 
 // The plan saved for the user with `email`, as the generate route saves one.
@@ -154,7 +140,7 @@ describe("the plan swap routes", () => {
   beforeEach(async () => {
     await prisma.appUser.deleteMany({});
     agent = request.agent(app);
-    csrfToken = await signUp(agent, EMAIL);
+    csrfToken = await signUp(agent, EMAIL, PROFILE);
     row = await savePlan(EMAIL);
   });
 

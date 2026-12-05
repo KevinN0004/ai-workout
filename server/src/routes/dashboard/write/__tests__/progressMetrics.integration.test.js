@@ -3,36 +3,22 @@ import request from "supertest";
 import { app } from "../../../../index.js";
 import { prisma } from "../../../../db/prisma.js";
 import { getCsrf } from "../../../../__tests__/csrf.js";
+import { signUp } from "../../../../__tests__/signUp.js";
 
 // Pins POST /api/dashboard/progress-metrics against real Postgres: the
 // response and what ends up in the database, an update in place for a resent
 // id, the validation, and that each user sees only their own metrics. It
 // asserts observable behaviour only, not how the repository writes the row.
 
-/**
- * @param {ReturnType<typeof request.agent>} agent
- * @param {string} email
- */
-const signUp = async (agent, email) => {
-  const csrfToken = await getCsrf(agent);
-  const response = await agent
-    .post("/api/auth/signup")
-    .set("X-CSRF-Token", csrfToken)
-    .send({
-      email,
-      password: "StrongPass123!",
-      profile: {
-        firstName: "Sam",
-        lastName: "Rivera",
-        age: 31,
-        heightCm: 175,
-        weightKg: 72,
-        sex: "Female",
-        activity: "Moderate"
-      }
-    });
-  expect(response.status).toBe(200);
-  return getCsrf(agent);
+// The profile this file's accounts sign up with; its assertions are written against it.
+const PROFILE = {
+  firstName: "Sam",
+  lastName: "Rivera",
+  age: 31,
+  heightCm: 175,
+  weightKg: 72,
+  sex: "Female",
+  activity: "Moderate"
 };
 
 /**
@@ -60,7 +46,7 @@ describe("POST /api/dashboard/progress-metrics", () => {
   beforeEach(async () => {
     await prisma.appUser.deleteMany({});
     agent = request.agent(app);
-    csrfToken = await signUp(agent, "progress-metrics@example.com");
+    csrfToken = await signUp(agent, "progress-metrics@example.com", PROFILE);
   });
 
   test("stores a metric and echoes it back alongside the dashboard", async () => {
@@ -187,7 +173,7 @@ describe("POST /api/dashboard/progress-metrics", () => {
     await postMetric(agent, csrfToken, { date: "2026-04-09", weightLb: 170 });
 
     const other = request.agent(app);
-    const otherCsrf = await signUp(other, "progress-other@example.com");
+    const otherCsrf = await signUp(other, "progress-other@example.com", PROFILE);
     const response = await other
       .get("/api/dashboard/progress-metrics")
       .set("X-CSRF-Token", otherCsrf);

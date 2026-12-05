@@ -2,37 +2,22 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import request from "supertest";
 import { app } from "../../../index.js";
 import { prisma } from "../../../db/prisma.js";
-import { getCsrf } from "../../../__tests__/csrf.js";
+import { signUp } from "../../../__tests__/signUp.js";
 
 // Pins the paginated dashboard collection reads against real Postgres. The
 // three collections (workout sessions, meal logs, progress metrics) share one
 // generic read path, loadCollectionPage in
 // repositories/dashboardCollectionRepository.js, so they are covered together.
 
-/**
- * @param {ReturnType<typeof request.agent>} agent
- * @param {string} email
- */
-const signUp = async (agent, email) => {
-  const csrfToken = await getCsrf(agent);
-  const response = await agent
-    .post("/api/auth/signup")
-    .set("X-CSRF-Token", csrfToken)
-    .send({
-      email,
-      password: "StrongPass123!",
-      profile: {
-        firstName: "Jo",
-        lastName: "Vance",
-        age: 30,
-        heightCm: 170,
-        weightKg: 70,
-        sex: "Female",
-        activity: "Moderate"
-      }
-    });
-  expect(response.status).toBe(200);
-  return getCsrf(agent);
+// The profile this file's accounts sign up with; its assertions are written against it.
+const PROFILE = {
+  firstName: "Jo",
+  lastName: "Vance",
+  age: 30,
+  heightCm: 170,
+  weightKg: 70,
+  sex: "Female",
+  activity: "Moderate"
 };
 
 describe("dashboard collection reads", () => {
@@ -52,7 +37,7 @@ describe("dashboard collection reads", () => {
   beforeEach(async () => {
     await prisma.appUser.deleteMany({});
     agent = request.agent(app);
-    csrfToken = await signUp(agent, "collection-reads@example.com");
+    csrfToken = await signUp(agent, "collection-reads@example.com", PROFILE);
   });
 
   /**
@@ -217,7 +202,7 @@ describe("dashboard collection reads", () => {
     await seedWorkouts(2);
 
     const other = request.agent(app);
-    await signUp(other, "collection-other@example.com");
+    await signUp(other, "collection-other@example.com", PROFILE);
     const response = await other.get("/api/dashboard/workout-sessions");
 
     expect(response.body.workoutSessions).toEqual([]);

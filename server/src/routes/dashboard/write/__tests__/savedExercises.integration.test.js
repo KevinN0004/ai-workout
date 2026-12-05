@@ -3,36 +3,22 @@ import request from "supertest";
 import { app } from "../../../../index.js";
 import { prisma } from "../../../../db/prisma.js";
 import { getCsrf } from "../../../../__tests__/csrf.js";
+import { signUp } from "../../../../__tests__/signUp.js";
 
 // Pins the saved-exercise routes against real Postgres: saving, the two-way
 // deduplication savedExerciseRepository does (by external exercise id, or by
 // name compared case-insensitively), removal by id, and that one user cannot
 // remove another's.
 
-/**
- * @param {ReturnType<typeof request.agent>} agent
- * @param {string} email
- */
-const signUp = async (agent, email) => {
-  const csrfToken = await getCsrf(agent);
-  const response = await agent
-    .post("/api/auth/signup")
-    .set("X-CSRF-Token", csrfToken)
-    .send({
-      email,
-      password: "StrongPass123!",
-      profile: {
-        firstName: "Kit",
-        lastName: "Moore",
-        age: 27,
-        heightCm: 168,
-        weightKg: 62,
-        sex: "Prefer not to say",
-        activity: "High"
-      }
-    });
-  expect(response.status).toBe(200);
-  return getCsrf(agent);
+// The profile this file's accounts sign up with; its assertions are written against it.
+const PROFILE = {
+  firstName: "Kit",
+  lastName: "Moore",
+  age: 27,
+  heightCm: 168,
+  weightKg: 62,
+  sex: "Prefer not to say",
+  activity: "High"
 };
 
 /**
@@ -68,7 +54,7 @@ describe("saved exercise routes", () => {
   beforeEach(async () => {
     await prisma.appUser.deleteMany({});
     agent = request.agent(app);
-    csrfToken = await signUp(agent, "saved-exercises@example.com");
+    csrfToken = await signUp(agent, "saved-exercises@example.com", PROFILE);
   });
 
   test("stores an exercise and echoes it back with the dashboard", async () => {
@@ -169,7 +155,7 @@ describe("saved exercise routes", () => {
     const id = saved.body.savedExercise.id;
 
     const other = request.agent(app);
-    const otherCsrf = await signUp(other, "saved-other@example.com");
+    const otherCsrf = await signUp(other, "saved-other@example.com", PROFILE);
     const response = await remove(other, otherCsrf, id);
 
     expect(response.status).toBe(200);
