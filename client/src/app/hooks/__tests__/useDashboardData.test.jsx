@@ -383,6 +383,22 @@ describe("useDashboardData", () => {
       await waitFor(() => expect(result.current.dashError).toMatch(/unable to load dashboard/i));
     });
 
+    test("shows Unable to load dashboard. when a success's body cannot be read", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => ({
+          ok: true,
+          json: async () => {
+            throw new SyntaxError("Unexpected token '<'");
+          }
+        }))
+      );
+
+      const { result } = render();
+
+      await waitFor(() => expect(result.current.dashError).toBe("Unable to load dashboard."));
+    });
+
     test("reports a rejected request rather than hanging", async () => {
       vi.stubGlobal(
         "fetch",
@@ -846,6 +862,31 @@ describe("ambient data", () => {
       );
     });
 
+    test("shows Unable to load weather recommendation. when a success's body cannot be read", async () => {
+      stubGeolocation();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url) =>
+          String(url).includes("/api/weather")
+            ? {
+                ok: true,
+                json: async () => {
+                  throw new SyntaxError("Unexpected token '<'");
+                }
+              }
+            : jsonResponse({})
+        )
+      );
+      const { result } = ambient();
+
+      await act(async () => result.current.loadWeatherRecommendation());
+
+      await waitFor(() =>
+        expect(result.current.weatherError).toBe("Unable to load weather recommendation.")
+      );
+      expect(result.current.weatherErrorKind).toBe("lookup");
+    });
+
     test("a null body is stored as no reading rather than as an empty one", async () => {
       stubGeolocation();
       vi.stubGlobal(
@@ -1239,6 +1280,31 @@ describe("ambient data", () => {
       await waitFor(() =>
         expect(result.current.airQualityError).toMatch(/unable to load air quality/i)
       );
+    });
+
+    test("shows Unable to load air quality. when a success's body cannot be read", async () => {
+      stubGeolocation();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url) =>
+          String(url).includes("/api/air-quality")
+            ? {
+                ok: true,
+                json: async () => {
+                  throw new SyntaxError("Unexpected token '<'");
+                }
+              }
+            : jsonResponse({})
+        )
+      );
+      const { result } = ambient();
+
+      await act(async () => result.current.loadAirQuality());
+
+      await waitFor(() =>
+        expect(result.current.airQualityError).toBe("Unable to load air quality.")
+      );
+      expect(result.current.airQualityErrorKind).toBe("lookup");
     });
 
     test("a null body is stored as no reading rather than as an empty one", async () => {

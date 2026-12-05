@@ -97,11 +97,12 @@ or `fallback` on a refusal, and `readJson(response, fallback)` does that and the
 throwing `fallback` when it cannot. `requestJson` uses `readJson`, and so do twelve of the
 fourteen sites, each passing the fallback it already throws for a refusal, so every refusal
 reads as now. For generate that is "Something went wrong." and for sign-up "Unable to create
-account.", which differ from what their catch shows for other failures. The password change
-and the account delete read no 2xx body; they use `throwIfRefused` alone. The weather and
-air-quality loaders map any error to a kind, not a message, so for them only the thrown value
-changes. The existing "not json" tests are all refusals, and keep passing unchanged; each
-site gains a test for the unreadable 2xx.
+account.", which differ from what their catch shows for other failures. The password change,
+the account delete and the Strava disconnect read no 2xx body; they use `throwIfRefused`
+alone. The weather and air-quality loaders keep the kind "lookup". With no earlier reading,
+their card shows the error's message, so it now reads "Unable to load weather recommendation."
+or "Unable to load air quality." in place of the parser's text. The existing "not json" tests
+are all refusals, and keep passing unchanged; each site gains a test for the unreadable 2xx.
 
 ### 5. The SummaryView colours (no visible change)
 

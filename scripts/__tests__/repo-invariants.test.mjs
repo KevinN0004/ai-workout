@@ -1090,22 +1090,49 @@ describe("type-checked files", () => {
   // D1 phase 5: each answer the client reads is cast in place, the answer through
   // Wire (which fails the typecheck on a field JSON would not deliver as typed) and
   // a refusal to ErrorBody (docs/specs/2026-11-19-pages-tests-and-checkjs-design.md).
-  test("every .json() read in the client is cast", () => {
+  // A read is a .json() call or a call to readJson or requestJson, and its cast is
+  // the nearest @type before it in the same statement. Only a .json() read may be
+  // an ErrorBody: readJson and requestJson read answers. Two reads in network.js
+  // are left out, readJson's own .json() and requestJson's call to readJson: each
+  // returns its read as unknown for its caller to cast.
+  test("every JSON read in the client is cast", () => {
+    const NETWORK = "client/src/app/network.js";
     const reads = sources
       .filter(({ file }) => file.startsWith("client/src/") && !isTest(file))
       .flatMap(({ file, lines }) => {
         const text = lines.join("\n");
-        return [...text.matchAll(/\.json\(\)/g)].map((match) => {
+        return [...text.matchAll(/\.json\(\)|\b(?:readJson|requestJson)\(/g)].map((match) => {
           const before = text.slice(Math.max(0, match.index - 240), match.index);
-          const cast = before.slice(before.lastIndexOf(";") + 1).match(/@type \{([^}]*)\}/);
-          return { file, cast: cast?.[1] ?? null };
+          const statement = before.slice(before.lastIndexOf(";") + 1);
+          const cast = [...statement.matchAll(/@type \{([^}]*)\}/g)].at(-1)?.[1] ?? null;
+          const within = [...text.slice(0, match.index).matchAll(/export const (\w+) =/g)].at(
+            -1
+          )?.[1];
+          return { file, kind: match[0], cast, within };
         });
       });
-    expect(reads.length, "the sweep found too few reads").toBeGreaterThanOrEqual(35);
-    const bad = reads
-      .filter(({ cast }) => !cast || !(cast === "ErrorBody" || cast.includes("Wire<")))
-      .map(({ file, cast }) => `${file}: ${cast ?? "no cast"}`);
-    expect(bad, "cast each answer to Wire<XResponse> and each refusal to ErrorBody").toEqual([]);
+    const helperOwn = ({ file, kind, within }) =>
+      file === NETWORK &&
+      ((within === "readJson" && kind === ".json()") ||
+        (within === "requestJson" && kind === "readJson("));
+    expect(
+      reads.filter(helperOwn).map(({ within, kind }) => `${within}: ${kind}`),
+      "the two helper reads left out"
+    ).toEqual(["readJson: .json()", "requestJson: readJson("]);
+    const checked = reads.filter((read) => !helperOwn(read));
+    // The floor catches a sweep that has stopped finding reads; it does not pin
+    // the count, which was 30 when it was set.
+    expect(checked.length, "the sweep found too few reads").toBeGreaterThanOrEqual(25);
+    const bad = checked
+      .filter(
+        ({ kind, cast }) =>
+          !cast || !(cast.includes("Wire<") || (kind === ".json()" && cast === "ErrorBody"))
+      )
+      .map(({ file, kind, cast }) => `${file}: ${kind} ${cast ?? "no cast"}`);
+    expect(
+      bad,
+      "cast each answer to Wire<XResponse>, and only a refusal's .json() to ErrorBody"
+    ).toEqual([]);
   });
 
   // Tests are checked exactly as strictly as source: the test program takes the

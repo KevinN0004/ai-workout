@@ -620,6 +620,25 @@ describe("the direct write actions' fallback messages", () => {
   );
 
   test.each(cases)(
+    "%s shows it when a success's body cannot be read",
+    async (method, fallbackMessage, extraDeps, args) => {
+      const { deps, handlers } = buildDeps({
+        ...extraDeps,
+        apiFetch: vi.fn(async () => ({
+          ok: true,
+          json: async () => {
+            throw new SyntaxError("Unexpected token '<'");
+          }
+        }))
+      });
+
+      await /** @type {(...args: unknown[]) => unknown} */ (handlers[method])(...args);
+
+      expect(deps.showDashboardToast).toHaveBeenCalledWith(fallbackMessage, "error");
+    }
+  );
+
+  test.each(cases)(
     "%s uses it when the request throws without a message",
     async (method, fallbackMessage, extraDeps, args) => {
       // An aborted request rejects with an empty message, and an empty toast
@@ -746,6 +765,23 @@ describe("submitProfile", () => {
     expect(result).toMatchObject({ ok: false, error: "Age must be between 10 and 120." });
     expect(deps.setUser).not.toHaveBeenCalled();
   });
+
+  test("shows Unable to save profile. when a success's body cannot be read", async () => {
+    const { deps, handlers } = buildDeps({
+      apiFetch: vi.fn(async () => ({
+        ok: true,
+        json: async () => {
+          throw new SyntaxError("Unexpected token '<'");
+        }
+      })),
+      setUser: vi.fn()
+    });
+
+    const result = await handlers.submitProfile({});
+
+    expect(result).toEqual({ ok: false, error: "Unable to save profile." });
+    expect(deps.setUser).not.toHaveBeenCalled();
+  });
 });
 
 describe("changePassword", () => {
@@ -764,6 +800,25 @@ describe("changePassword", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ currentPassword: "old-pass", newPassword: "new-pass-123" })
     });
+    expect(result).toEqual({ ok: true });
+  });
+
+  // A password change reads no success body, so one that is not JSON still succeeds.
+  test("succeeds when a success's body cannot be read", async () => {
+    const { handlers } = buildDeps({
+      apiFetch: vi.fn(async () => ({
+        ok: true,
+        json: async () => {
+          throw new SyntaxError("Unexpected token '<'");
+        }
+      }))
+    });
+
+    const result = await handlers.changePassword({
+      currentPassword: "old-pass",
+      newPassword: "new-pass-123"
+    });
+
     expect(result).toEqual({ ok: true });
   });
 
@@ -862,6 +917,30 @@ describe("deleteAccount", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ password: "old-pass" })
     });
+    expect(deps.setUser).toHaveBeenCalledWith(null);
+    expect(deps.go).toHaveBeenCalledWith("/");
+    expect(result).toEqual({ ok: true });
+  });
+
+  // The delete reads no success body, so one that is not JSON still deletes.
+  test("proceeds when a success's body cannot be read", async () => {
+    const { deps, handlers } = buildDeps({
+      apiFetch: vi.fn(async () => ({
+        ok: true,
+        json: async () => {
+          throw new SyntaxError("Unexpected token '<'");
+        }
+      })),
+      go: vi.fn(),
+      setUser: vi.fn(),
+      clearOptimisticOperations: vi.fn(),
+      clearDashboardDataState: vi.fn(),
+      clearDashboardToast: vi.fn(),
+      resetPersonalFlow: vi.fn()
+    });
+
+    const result = await handlers.deleteAccount("old-pass");
+
     expect(deps.setUser).toHaveBeenCalledWith(null);
     expect(deps.go).toHaveBeenCalledWith("/");
     expect(result).toEqual({ ok: true });
