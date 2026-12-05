@@ -107,7 +107,7 @@ site gains a test for the unreadable 2xx.
 
 The weather badge's gradient in `client/src/pages/dashboard/views/SummaryView.css:216`, and the
 other SummaryView colour declarations that the "Summary view" section of `theme.css` (from line 207) always overrides, are deleted. A scan matching each SummaryView selector and colour property
-against theme's `.dashboard-page .summary-view` rules finds 19, on ten selectors: the eyebrow,
+against theme's `.dashboard-page .summary-view` rules finds 19, on fifteen selectors: the eyebrow,
 the overview card title and value, the progress label, bar and fill, the weather and air-quality
 badges, the hub list, the forecast row, the range toggle's buttons and active button, and the
 three chart lines. The clean-up's estimate of 14 was a count by eye. The scan reads the CSS
