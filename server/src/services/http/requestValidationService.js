@@ -15,18 +15,23 @@ const toShortError = (value, maxLen = 240) =>
 
 /**
  * The first issue in a zod error as `path: message`, cut to 240 characters. An
- * issue with no path is labelled with `fallbackPath`.
+ * issue with no path is labelled with `fallbackPath`, and an error with no
+ * issue reads `emptyMessage`. An array index stays in the path, as `sets.0`.
  *
- * @param {import("zod").ZodError | undefined} error
+ * @param {{ issues?: Array<{ path?: PropertyKey[], message?: string }> } | null | undefined} error
  * @param {string} [fallbackPath]
+ * @param {string} [emptyMessage]
  */
-export const getSchemaValidationMessage = (error, fallbackPath = "request") => {
+export const getSchemaValidationMessage = (
+  error,
+  fallbackPath = "request",
+  emptyMessage = "Invalid request."
+) => {
   const issue = error?.issues?.[0];
-  if (!issue) return "Invalid request.";
-  const pathParts = Array.isArray(issue.path) ? issue.path.filter(Boolean) : [];
+  if (!issue) return emptyMessage;
+  const pathParts = Array.isArray(issue.path) ? issue.path.filter((part) => part !== "") : [];
   const path = pathParts.length ? pathParts.join(".") : fallbackPath;
-  const message = `${path}: ${issue.message}`;
-  return toShortError(message) || "Invalid request.";
+  return toShortError(`${path}: ${issue.message}`) || emptyMessage;
 };
 
 /**
@@ -38,13 +43,14 @@ export const getSchemaValidationMessage = (error, fallbackPath = "request") => {
  * @param {Schema} schema
  * @param {unknown} input
  * @param {string} [fallbackPath]
+ * @param {string} [emptyMessage]
  */
-export const validateSchemaInput = (schema, input, fallbackPath = "request") => {
+export const validateSchemaInput = (schema, input, fallbackPath = "request", emptyMessage) => {
   const result = schema.safeParse(input, { error: validationMessage });
   if (result.success) return { data: result.data, error: "" };
   return {
     data: null,
-    error: getSchemaValidationMessage(result.error, fallbackPath)
+    error: getSchemaValidationMessage(result.error, fallbackPath, emptyMessage)
   };
 };
 
