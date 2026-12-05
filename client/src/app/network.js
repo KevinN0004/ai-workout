@@ -1,7 +1,7 @@
 /**
  * fetch with a deadline, for the dashboard's reads, App's session check and
  * every apiFetch request, telling the connection store whether each got an
- * answer; and requestJson, an API request's answer or its error.
+ * answer; and throwIfRefused, readJson and requestJson, an answer's body or its error.
  */
 import { markAnswered, markUnanswered } from "./connection";
 
@@ -62,19 +62,44 @@ export const fetchWithTimeout = async (url, options = {}, timeoutMs = 15000) => 
 /** @typedef {import("../../../server/src/services/http/errorResponseService.js").ErrorBody} ErrorBody */
 
 /**
- * The parsed answer to `apiFetch(path, options)`, or an Error with the server's
- * message, or `fallback` when the refusal says nothing it can read. The read
- * holds either, so it is typed as the refusal; each caller casts what it
- * returns to its route's answer. The swap, Strava and progression-answer requests share it.
+ * Throws an Error with the server's message, or `fallback` when the refusal says
+ * nothing it can read, unless `response` succeeded. Reads no body on a success.
+ * @param {{ ok: boolean, json: () => Promise<unknown> }} response
+ * @param {string} fallback
+ * @returns {Promise<void>}
+ */
+export const throwIfRefused = async (response, fallback) => {
+  if (response.ok) return;
+  const data = /** @type {ErrorBody} */ (await response.json().catch(() => ({})));
+  throw new Error(data?.error || fallback);
+};
+
+/**
+ * The parsed body of a successful `response`. A refusal throws as
+ * throwIfRefused does, and a success whose body is not JSON, a proxy's HTML
+ * page for one, throws `fallback` rather than the parser's own text. The read
+ * is typed unknown; each caller casts it to its route's answer.
+ * @param {{ ok: boolean, json: () => Promise<unknown> }} response
+ * @param {string} fallback
+ * @returns {Promise<unknown>}
+ */
+export const readJson = async (response, fallback) => {
+  await throwIfRefused(response, fallback);
+  try {
+    return await response.json();
+  } catch {
+    throw new Error(fallback);
+  }
+};
+
+/**
+ * The parsed answer to `apiFetch(path, options)`, read by readJson. The swap,
+ * Strava and progression-answer requests share it.
  * @param {ApiFetch} apiFetch
  * @param {string} path
  * @param {RequestInit | undefined} options
  * @param {string} fallback
  * @returns {Promise<unknown>}
  */
-export const requestJson = async (apiFetch, path, options, fallback) => {
-  const response = await apiFetch(path, options);
-  const data = /** @type {ErrorBody} */ (await response.json().catch(() => ({})));
-  if (!response.ok) throw new Error(data?.error || fallback);
-  return data;
-};
+export const requestJson = async (apiFetch, path, options, fallback) =>
+  readJson(await apiFetch(path, options), fallback);

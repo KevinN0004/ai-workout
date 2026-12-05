@@ -14,6 +14,7 @@ import {
   defaultSignupProfileForm
 } from "./constants";
 import { newWorkoutForm, toExerciseSets } from "./exerciseSets";
+import { readJson, throwIfRefused } from "./network";
 import { clearOutbox, readOutbox } from "./outbox";
 import { personalToProfile } from "./profileMapping";
 import {
@@ -116,7 +117,6 @@ const downloadPlanPdfFromText = async (planText) => {
 /** @typedef {import("./requestBodies.js").MealLogForm} MealLogForm */
 /** @typedef {import("./requestBodies.js").ProgressForm} ProgressForm */
 /** @typedef {import("./requestBodies.js").GoalsForm} GoalsForm */
-/** @typedef {import("../../../server/src/services/http/errorResponseService.js").ErrorBody} ErrorBody */
 /**
  * @template T
  * @typedef {import("./network.js").Wire<T>} Wire
@@ -134,8 +134,8 @@ const downloadPlanPdfFromText = async (planText) => {
 /**
  * What App passes createAppEventHandlers: its state, its setters, and what
  * useApiClient, useDashboardData and useOptimisticLogs return. Each answer
- * below is read through its route's response type, and each refusal as an
- * ErrorBody.
+ * below is read through its route's response type, and each refusal by
+ * readJson or throwIfRefused.
  * @typedef {object} AppEventDeps
  * @property {import("./network.js").ApiFetch} apiFetch
  * @property {import("./cache.js").CacheUser} user
@@ -297,12 +297,9 @@ export const createAppEventHandlers = ({
         timeoutMs: GENERATE_TIMEOUT_MS
       });
 
-      if (!res.ok) {
-        const payload = /** @type {ErrorBody} */ (await res.json().catch(() => ({})));
-        throw new Error(payload?.error || "Something went wrong.");
-      }
-
-      const data = /** @type {Wire<GenerateResponse>} */ (await res.json());
+      const data = /** @type {Wire<GenerateResponse>} */ (
+        await readJson(res, "Something went wrong.")
+      );
       // Generation can outlast a logout. A plan asked for by an account that is
       // no longer signed in is dropped: not shown, not added to the dashboard,
       // and no trip to /plan.
@@ -439,11 +436,9 @@ export const createAppEventHandlers = ({
             })
           )
         });
-        if (!res.ok) {
-          const payload = /** @type {ErrorBody} */ (await res.json().catch(() => ({})));
-          throw new Error(payload?.error || "Unable to create account.");
-        }
-        const data = /** @type {Wire<SignupResponse>} */ (await res.json());
+        const data = /** @type {Wire<SignupResponse>} */ (
+          await readJson(res, "Unable to create account.")
+        );
         setUser(data.user || null);
         setAuthForm({ ...defaultAuthForm });
         setSignupProfileForm({ ...defaultSignupProfileForm });
@@ -460,11 +455,9 @@ export const createAppEventHandlers = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(loginBody(authForm, authAutoSignIn))
       });
-      if (!res.ok) {
-        const payload = /** @type {ErrorBody} */ (await res.json().catch(() => ({})));
-        throw new Error(payload?.error || "Unable to authenticate.");
-      }
-      const data = /** @type {Wire<LoginResponse>} */ (await res.json());
+      const data = /** @type {Wire<LoginResponse>} */ (
+        await readJson(res, "Unable to authenticate.")
+      );
       setUser(data.user || null);
 
       setAuthForm({ ...defaultAuthForm });
@@ -716,11 +709,9 @@ export const createAppEventHandlers = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(goalsBody(goalForm, getPreferredMeasurementSystem()))
       });
-      if (!res.ok) {
-        const payload = /** @type {ErrorBody} */ (await res.json().catch(() => ({})));
-        throw new Error(payload?.error || "Unable to save goals.");
-      }
-      const data = /** @type {Wire<GoalsSavedResponse>} */ (await res.json());
+      const data = /** @type {Wire<GoalsSavedResponse>} */ (
+        await readJson(res, "Unable to save goals.")
+      );
       // The account that sent this has signed out since: its dashboard must not
       // reach whoever is signed in now.
       if (!isSameAccount()) return;
@@ -752,11 +743,9 @@ export const createAppEventHandlers = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(personalToProfile(draft, units))
       });
-      if (!res.ok) {
-        const payload = /** @type {ErrorBody} */ (await res.json().catch(() => ({})));
-        throw new Error(payload?.error || "Unable to save profile.");
-      }
-      const data = /** @type {Wire<ProfileSavedResponse>} */ (await res.json());
+      const data = /** @type {Wire<ProfileSavedResponse>} */ (
+        await readJson(res, "Unable to save profile.")
+      );
       // Saved, but for an account that has signed out since: its profile must
       // not land on whoever is signed in now.
       if (!isSameAccount()) return { ok: true };
@@ -788,10 +777,7 @@ export const createAppEventHandlers = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(passwordChangeBody({ currentPassword, newPassword }))
       });
-      if (!res.ok) {
-        const payload = /** @type {ErrorBody} */ (await res.json().catch(() => ({})));
-        throw new Error(payload?.error || "Unable to change password.");
-      }
+      await throwIfRefused(res, "Unable to change password.");
       showDashboardToast("Password changed.");
       return { ok: true };
     } catch (err) {
@@ -815,10 +801,7 @@ export const createAppEventHandlers = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(accountDeleteBody(password))
       });
-      if (!res.ok) {
-        const payload = /** @type {ErrorBody} */ (await res.json().catch(() => ({})));
-        throw new Error(payload?.error || "Unable to delete account.");
-      }
+      await throwIfRefused(res, "Unable to delete account.");
     } catch (err) {
       // Announced inline by the panel's role="alert" region, not by a toast --
       // see the note in changePassword above.
@@ -921,11 +904,9 @@ export const createAppEventHandlers = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(progressMetricBody(progressForm, getPreferredMeasurementSystem()))
       });
-      if (!res.ok) {
-        const payload = /** @type {ErrorBody} */ (await res.json().catch(() => ({})));
-        throw new Error(payload?.error || "Unable to save progress metric.");
-      }
-      const data = /** @type {Wire<ProgressMetricSavedResponse>} */ (await res.json());
+      const data = /** @type {Wire<ProgressMetricSavedResponse>} */ (
+        await readJson(res, "Unable to save progress metric.")
+      );
       // As in submitGoals: an answer for an account that has signed out since
       // is dropped.
       if (!isSameAccount()) return;
@@ -950,11 +931,9 @@ export const createAppEventHandlers = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(exercisePayload || {})
       });
-      if (!res.ok) {
-        const payload = /** @type {ErrorBody} */ (await res.json().catch(() => ({})));
-        throw new Error(payload?.error || "Unable to save exercise.");
-      }
-      const data = /** @type {Wire<SavedExerciseSavedResponse>} */ (await res.json());
+      const data = /** @type {Wire<SavedExerciseSavedResponse>} */ (
+        await readJson(res, "Unable to save exercise.")
+      );
       // As in submitGoals. The caller still hears that the save went through.
       if (!isSameAccount()) return { ok: true, data };
       setDashboard(data.dashboard);
@@ -977,11 +956,9 @@ export const createAppEventHandlers = ({
       const res = await apiFetch(`/api/dashboard/saved-exercises/${entryId}`, {
         method: "DELETE"
       });
-      if (!res.ok) {
-        const payload = /** @type {ErrorBody} */ (await res.json().catch(() => ({})));
-        throw new Error(payload?.error || "Unable to remove saved exercise.");
-      }
-      const data = /** @type {Wire<SavedExerciseRemovedResponse>} */ (await res.json());
+      const data = /** @type {Wire<SavedExerciseRemovedResponse>} */ (
+        await readJson(res, "Unable to remove saved exercise.")
+      );
       // As in submitGoals. The caller still hears that the removal went through.
       if (!isSameAccount()) return { ok: true, data };
       setDashboard(data.dashboard);
@@ -1007,11 +984,9 @@ export const createAppEventHandlers = ({
       const res = await apiFetch(`/api/dashboard/workouts/${encodeURIComponent(workoutId)}`, {
         method: "DELETE"
       });
-      if (!res.ok) {
-        const payload = /** @type {ErrorBody} */ (await res.json().catch(() => ({})));
-        throw new Error(payload?.error || "Unable to delete that workout.");
-      }
-      const data = /** @type {Wire<WorkoutDeletedResponse>} */ (await res.json());
+      const data = /** @type {Wire<WorkoutDeletedResponse>} */ (
+        await readJson(res, "Unable to delete that workout.")
+      );
       // As in submitGoals. The caller still hears that the delete went through.
       if (!isSameAccount()) return { ok: true, data };
       setDashboard(data.dashboard);

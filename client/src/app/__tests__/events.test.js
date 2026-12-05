@@ -367,6 +367,21 @@ describe("onAuthSubmit", () => {
       expect(deps.setAuthError).toHaveBeenCalledWith("Unable to authenticate.");
     });
 
+    test("shows Unable to authenticate. when a success's body cannot be read", async () => {
+      const handlers = build({
+        apiFetch: vi.fn(async () => ({
+          ok: true,
+          json: async () => {
+            throw new SyntaxError("Unexpected token '<'");
+          }
+        }))
+      });
+
+      await handlers.onAuthSubmit(submitEvent());
+
+      expect(deps.setAuthError).toHaveBeenCalledWith("Unable to authenticate.");
+    });
+
     test("reports a network failure rather than hanging", async () => {
       const handlers = build({
         apiFetch: vi.fn(async () => {
@@ -514,6 +529,23 @@ describe("onAuthSubmit", () => {
             ok: false,
             json: async () => {
               throw new Error("not json");
+            }
+          }))
+        })
+      );
+
+      await handlers.onAuthSubmit(submitEvent());
+
+      expect(deps.setAuthError).toHaveBeenCalledWith("Unable to create account.");
+    });
+
+    test("shows Unable to create account. when a success's body cannot be read", async () => {
+      const handlers = build(
+        signupDeps({
+          apiFetch: vi.fn(async () => ({
+            ok: true,
+            json: async () => {
+              throw new SyntaxError("Unexpected token '<'");
             }
           }))
         })
@@ -1296,6 +1328,19 @@ describe("onSubmit", () => {
         ok: false,
         json: async () => {
           throw new Error("not json");
+        }
+      });
+
+      await build().onSubmit(submitEvent());
+
+      expect(deps.setError).toHaveBeenLastCalledWith("Something went wrong.");
+    });
+
+    test("shows Something went wrong. when a success's body cannot be read", async () => {
+      deps.apiFetch.mockResolvedValue({
+        ok: true,
+        json: async () => {
+          throw new SyntaxError("Unexpected token '<'");
         }
       });
 

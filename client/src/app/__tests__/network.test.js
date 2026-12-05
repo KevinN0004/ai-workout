@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { fetchWithTimeout, requestJson } from "../network.js";
+import { fetchWithTimeout, readJson, requestJson, throwIfRefused } from "../network.js";
 import { getConnection, markAnswered, markUnanswered } from "../connection.js";
 
 const abortError = () => {
@@ -164,5 +164,48 @@ describe("requestJson", () => {
     await expect(requestJson(silent, "/api/x", undefined, "Try again.")).rejects.toThrow(
       "Try again."
     );
+  });
+
+  test("throws the fallback when a success's body cannot be read", async () => {
+    const apiFetch = vi
+      .fn()
+      .mockResolvedValue(answer(true, new SyntaxError("Unexpected token '<'")));
+
+    await expect(requestJson(apiFetch, "/api/x", undefined, "Try again.")).rejects.toThrow(
+      "Try again."
+    );
+  });
+});
+
+describe("readJson", () => {
+  test("returns a success's parsed body", async () => {
+    await expect(readJson(answer(true, { done: 1 }), "Try again.")).resolves.toEqual({ done: 1 });
+  });
+
+  test("throws the fallback, not the parser's text, when a success's body cannot be read", async () => {
+    const page = answer(true, new SyntaxError("Unexpected token '<'"));
+
+    await expect(readJson(page, "Try again.")).rejects.toThrow(/^Try again.$/);
+  });
+
+  test("throws the server's message for a refusal", async () => {
+    await expect(readJson(answer(false, { error: "No such plan." }), "Try again.")).rejects.toThrow(
+      "No such plan."
+    );
+  });
+});
+
+describe("throwIfRefused", () => {
+  test("lets a success through without reading its body", async () => {
+    const json = vi.fn();
+
+    await expect(throwIfRefused({ ok: true, json }, "Try again.")).resolves.toBeUndefined();
+    expect(json).not.toHaveBeenCalled();
+  });
+
+  test("throws the fallback when the refusal says nothing it can read", async () => {
+    await expect(
+      throwIfRefused(answer(false, new SyntaxError("bad json")), "Try again.")
+    ).rejects.toThrow("Try again.");
   });
 });
