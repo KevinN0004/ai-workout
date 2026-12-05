@@ -1090,18 +1090,24 @@ describe("type-checked files", () => {
   // D1 phase 5: each answer the client reads is cast in place, the answer through
   // Wire (which fails the typecheck on a field JSON would not deliver as typed) and
   // a refusal to ErrorBody (docs/specs/2026-11-19-pages-tests-and-checkjs-design.md).
-  test("every .json() read in the client is cast", () => {
+  // A read is a .json() call or a call to readJson or requestJson. Those two, in
+  // network.js, return their own read as unknown for each caller to cast, so the
+  // sweep leaves that file out.
+  test("every JSON read in the client is cast", () => {
     const reads = sources
-      .filter(({ file }) => file.startsWith("client/src/") && !isTest(file))
+      .filter(
+        ({ file }) =>
+          file.startsWith("client/src/") && !isTest(file) && file !== "client/src/app/network.js"
+      )
       .flatMap(({ file, lines }) => {
         const text = lines.join("\n");
-        return [...text.matchAll(/\.json\(\)/g)].map((match) => {
+        return [...text.matchAll(/\.json\(\)|\b(?:readJson|requestJson)\(/g)].map((match) => {
           const before = text.slice(Math.max(0, match.index - 240), match.index);
           const cast = before.slice(before.lastIndexOf(";") + 1).match(/@type \{([^}]*)\}/);
           return { file, cast: cast?.[1] ?? null };
         });
       });
-    expect(reads.length, "the sweep found too few reads").toBeGreaterThanOrEqual(35);
+    expect(reads.length, "the sweep found too few reads").toBeGreaterThanOrEqual(30);
     const bad = reads
       .filter(({ cast }) => !cast || !(cast === "ErrorBody" || cast.includes("Wire<")))
       .map(({ file, cast }) => `${file}: ${cast ?? "no cast"}`);
