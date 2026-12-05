@@ -21,6 +21,17 @@ const ROW = "Seated cable row";
 const BOX = "Dumbbell box squat";
 const GOBLET = "Dumbbell goblet squat";
 
+// The profile this file's accounts sign up with; its assertions are written against it.
+const PROFILE = {
+  firstName: "Jo",
+  lastName: "Vance",
+  age: 30,
+  heightCm: 170,
+  weightKg: 70,
+  sex: "Female",
+  activity: "Moderate"
+};
+
 /**
  * @param {string} name
  */
@@ -49,17 +60,6 @@ const payloadOf = (names) => ({
   ],
   notes: []
 });
-
-// The profile this file's accounts sign up with.
-const PROFILE = {
-  firstName: "Jo",
-  lastName: "Vance",
-  age: 30,
-  heightCm: 170,
-  weightKg: 70,
-  sex: "Female",
-  activity: "Moderate"
-};
 
 // Each test signs the user up before it reads the row, and the profile column
 // holds the object sign-up wrote.

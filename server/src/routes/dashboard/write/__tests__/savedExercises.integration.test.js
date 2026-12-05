@@ -10,7 +10,7 @@ import { signUp } from "../../../../__tests__/signUp.js";
 // name compared case-insensitively), removal by id, and that one user cannot
 // remove another's.
 
-// The profile this file's accounts sign up with.
+// The profile this file's accounts sign up with; its assertions are written against it.
 const PROFILE = {
   firstName: "Kit",
   lastName: "Moore",

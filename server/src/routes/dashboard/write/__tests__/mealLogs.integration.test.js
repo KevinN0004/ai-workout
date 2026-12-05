@@ -12,7 +12,7 @@ import { createMealLogRepository } from "../../../../repositories/mealLogReposit
 // it, it is clamped to its column's ceiling, and it goes when the day's
 // meals carry no calories.
 
-// The profile this file's accounts sign up with.
+// The profile this file's accounts sign up with; its assertions are written against it.
 const PROFILE = {
   firstName: "Robin",
   lastName: "Hale",

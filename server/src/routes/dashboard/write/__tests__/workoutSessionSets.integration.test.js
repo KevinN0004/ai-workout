@@ -10,7 +10,7 @@ import { signUp } from "../../../../__tests__/signUp.js";
 // test signs up, and workoutSessions.integration.test.js already spends most
 // of the auth limiter's 25 a window, which each file gets afresh.
 
-// The profile this file's accounts sign up with.
+// The profile this file's accounts sign up with; its assertions are written against it.
 const PROFILE = {
   firstName: "Alex",
   lastName: "Chen",

@@ -9,7 +9,7 @@ import { signUp } from "../../../__tests__/signUp.js";
 // generic read path, loadCollectionPage in
 // repositories/dashboardCollectionRepository.js, so they are covered together.
 
-// The profile this file's accounts sign up with.
+// The profile this file's accounts sign up with; its assertions are written against it.
 const PROFILE = {
   firstName: "Jo",
   lastName: "Vance",

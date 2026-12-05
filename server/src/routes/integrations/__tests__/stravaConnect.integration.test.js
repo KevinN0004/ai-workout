@@ -22,6 +22,18 @@ const SETTINGS = {
 };
 const SECRETS = ["integration-test-secret", "access-int", "refresh-int", "code-int"];
 const EMAILS = ["strava-connect-a@example.com", "strava-connect-b@example.com"];
+
+// The profile this file's accounts sign up with; its assertions are written against it.
+const PROFILE = {
+  firstName: "Jo",
+  lastName: "Vance",
+  age: 30,
+  heightCm: 170,
+  weightKg: 70,
+  sex: "Female",
+  activity: "Moderate"
+};
+
 const cipher = createTokenCipher(KEY);
 
 // Strava's two OAuth endpoints, as this file needs them; `revokeFails` makes
@@ -53,17 +65,6 @@ const fakeStrava = async (url, init = {}) => {
     return new Response("", { status: 200 });
   }
   return new Response("{}", { status: 404 });
-};
-
-// The profile this file's accounts sign up with.
-const PROFILE = {
-  firstName: "Jo",
-  lastName: "Vance",
-  age: 30,
-  heightCm: 170,
-  weightKg: 70,
-  sex: "Female",
-  activity: "Moderate"
 };
 
 // Connects the signed-in `agent` through the routes, as a browser would, and

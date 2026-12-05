@@ -13,7 +13,7 @@ import { buildPlanPayload } from "../../../../services/dashboard/planPayloadServ
 // dashboard the route answers with, its workouts newest first and with no
 // duplicate ids.
 
-// The profile this file's accounts sign up with.
+// The profile this file's accounts sign up with; its assertions are written against it.
 const PROFILE = {
   firstName: "Alex",
   lastName: "Chen",

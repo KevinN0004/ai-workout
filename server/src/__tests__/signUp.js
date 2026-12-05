@@ -1,5 +1,5 @@
-// Signs a supertest agent up for the server's integration tests, as the
-// profile each test picks, and hands back the CSRF token for its writes.
+// Signs a supertest agent up for the server's integration tests, with the
+// profile each test file picks, and hands back the CSRF token for its writes.
 import { expect } from "vitest";
 import { getCsrf } from "./csrf.js";
 
@@ -12,8 +12,6 @@ import { getCsrf } from "./csrf.js";
  * @param {Record<string, unknown>} profile
  */
 export const signUp = async (agent, email, profile) => {
-  // The token first: supertest closes its shared server once no request is
-  // pending, so a request built before another one finishes is sent to nothing.
   const csrfToken = await getCsrf(agent);
   const response = await agent
     .post("/api/auth/signup")

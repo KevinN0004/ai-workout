@@ -10,7 +10,7 @@ import { signUp } from "../../../../__tests__/signUp.js";
 // id, the validation, and that each user sees only their own metrics. It
 // asserts observable behaviour only, not how the repository writes the row.
 
-// The profile this file's accounts sign up with.
+// The profile this file's accounts sign up with; its assertions are written against it.
 const PROFILE = {
   firstName: "Sam",
   lastName: "Rivera",

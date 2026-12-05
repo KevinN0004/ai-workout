@@ -17,7 +17,7 @@ import { createUserRepository } from "../../../../repositories/userRepository.js
 // the calories suite also logs meals, and races one save against the other
 // through clients that pause at a barrier.
 
-// The profile this file's accounts sign up with.
+// The profile this file's accounts sign up with; its assertions are written against it.
 const PROFILE = {
   firstName: "Nico",
   lastName: "Bell",

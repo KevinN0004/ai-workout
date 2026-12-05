@@ -38,14 +38,7 @@ const FIELDS = {
   focuses: []
 };
 
-const generated = () => {
-  const plan = generatePlan({ ...FIELDS, health: {}, age: AGE });
-  const notes = [...buildFallbackNotes(plan), ...buildSafetyNotes(plan)];
-  const text = `${plan.text}\n\nCoach Notes:\n${notes.join("\n")}`;
-  return { text, payload: withPrescriptions(buildPlanPayload(text), plan.week) };
-};
-
-// The profile this file's accounts sign up with.
+// The profile this file's accounts sign up with; its assertions are written against it.
 const PROFILE = {
   firstName: "Jo",
   lastName: "Vance",
@@ -54,6 +47,13 @@ const PROFILE = {
   weightKg: 70,
   sex: "Female",
   activity: "Moderate"
+};
+
+const generated = () => {
+  const plan = generatePlan({ ...FIELDS, health: {}, age: AGE });
+  const notes = [...buildFallbackNotes(plan), ...buildSafetyNotes(plan)];
+  const text = `${plan.text}\n\nCoach Notes:\n${notes.join("\n")}`;
+  return { text, payload: withPrescriptions(buildPlanPayload(text), plan.week) };
 };
 
 // The plan saved for the user with `email`, as the generate route saves one.
