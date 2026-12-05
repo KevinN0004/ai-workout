@@ -2,9 +2,111 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status: a plan.** Spec: `docs/specs/2026-12-04-loose-ends-design.md`. Every file, line and
-figure below was read on `589d458`, where CI and Deploy were green. The spec's security items
-are already done (owner decision 1).
+**Status: done, 2026-12-05.**
+
+- **Tasks:** 0 is #504, 1 #505, 2 #506, 3 #507, 4 #508, 5 #509, 6 #510 and 7 #511, all live; main
+  is `ee6d90a`. Task 8 is this close-out.
+- **Order:** each PR merged alone, in task order, after the owner's word, with `main`'s CI and
+  Deploy green before the next. The work ran ahead of the merges: Tasks 1, 2 and 3 were done
+  and reviewed before #504 merged, and Task 7 before #510, each brought up to `main` before its
+  merge.
+- **The router on hand-backs:** confirmed after #505 merged. Neither a `<task-notification>` nor
+  a subagent's report has drawn a router note since.
+
+Spec: `docs/specs/2026-12-04-loose-ends-design.md`. Every file, line and figure below was read on
+`589d458`, where CI and Deploy were green. The spec's security items are already done (owner
+decision 1).
+
+Departures from the text below:
+
+- **Mutations:** Task 2's Step 8 mutates before Step 9 commits. It committed first, as the
+  other tasks' steps say, and each mutation ran on the committed tree, confirmed applied with
+  `git diff --stat`, then restored. Task 5 also ran a mutation its steps do not ask for: the
+  helper's `toBe(200)` as `toBe(201)` fails all three tests in
+  `workoutSessionSets.integration.test.js`.
+- **Task 1:**
+  - A subagent's report, the router's second hand-back form, was found while Task 1 ran. It was
+    added to the spec and this plan in #504 (`b2f1ab4`) before that merged, so the text below
+    already names both markers.
+  - The router tests number 43, not 42. One more row, "a hand-back after a preamble", added at
+    the quality review, covers a marker that does not open the prompt. The same review made the
+    `<task-notification>` sample real-shaped, and renaming both markers at once then left that
+    row green, because the sample held no keyword. It now says "failed" (`6ccbfe7`).
+  - ADR 0008 names the helper the checklist checks, `hook-handler.cjs`, "one of the helpers
+    that `run-claude-helper.cjs` wraps", and says it is checked directly rather than through
+    the wrapper.
+- **Task 2:** the `preferredUnits` snippet dropped its
+  `@returns {{ heightUnit: string, weightUnit: string }}`. Without it the checker infers the
+  literal types, and `App.jsx`'s `SetState<string>` setters fail typecheck. It is restored, with
+  a sentence saying why it is wider than inferred.
+- **Task 3:** Step 6 assumed a test pinned the input's `max` at 2204.6. None did: the contract
+  test checked only that the pound `max` lay inside the server's range, so a mutation of the
+  `max` to the kg figure, 1000 lb, survived. `serverBounds.contract.test.jsx` now also checks
+  that a tenth of a pound past the `max` (2204.7 lb, 1000.04 kg) is refused.
+- **Task 4:**
+  - The spec's premise was wrong for wger's `queryMultiValueSchema`: zod 4 reports an empty
+    entry at the entry, `["muscle", 0]`. The fold changed one query answer, `muscle: …` to
+    `muscle.0: …` for an empty first entry. Step 2's stop condition did not fire, because the old
+    `filter(Boolean)` hid the `0`; the implementer stopped at Step 5, and the owner accepted the
+    change on 2026-12-04. The spec says so, and two tests pin the answers.
+  - `validateSchemaInput` keeps three parameters. The snippet's fourth, `emptyMessage`, could
+    never be reached: a failed `safeParse` always carries an issue. `getSchemaValidationMessage`
+    keeps it.
+  - The builder's `|| emptyMessage` and `toShortError`'s `typeof` guard are gone, since neither
+    could fire. No answer changes.
+  - The builder reads a new `IssueSource` typedef, which a `ZodError` satisfies, so Step 4's
+    fallback cast was not needed. The headers of `requestValidationService.js` and
+    `validationMessages.js` now say that bodies go through the pair too.
+- **Task 5:** the snippet built the signup request, then fetched the token while it waited. The
+  helper keeps the copies' order, token first. The copies' comment explaining that order was
+  true of supertest 7.3.1 but not of 7.3.2, the version installed, so it is not carried over.
+  In `planSwaps`, `progression` and `stravaConnect`, `PROFILE` sits in the file's constants
+  rather than where the local `signUp` was, and each `PROFILE` comment adds that the file's
+  assertions are written against it.
+- **Task 6:**
+  - `repo-invariants.test.mjs`'s check that each `.json()` read is cast found 12 reads after the
+    move, under its floor of 35, and would have flagged `readJson`'s own read. It is now "every
+    JSON read in the client is cast": a `.json()`, `readJson(` or `requestJson(` call, cast by
+    the nearest `@type` in its statement, with only a `.json()` read allowed `ErrorBody`. Two
+    reads are left out, `readJson`'s and `requestJson`'s, and the floor is 25 (30 today).
+  - Weather and air quality change visibly. With no earlier reading, their card shows the
+    error's message, so an unreadable 2xx now reads "Unable to load weather recommendation." or
+    "Unable to load air quality." where it showed the parser's text. The spec's premise that
+    only the kind mattered was corrected.
+  - The Strava disconnect reads no success body, so it uses `throwIfRefused` too. On
+    `requestJson` it would have reported a disconnect that happened as failed.
+  - One catch comment, not two, said "a body that is not JSON".
+  - The cited lines were off by one at most (`events.js:301`, not `:300`).
+- **Task 7:**
+  - Step 3 names no count. Three rules were left empty: the active range button's, which lost all
+    three of its declarations, and the two chart-line rules.
+  - Step 2's sessions on several days are a fixture inside the capture script, which answers
+    `/api/dashboard` in the browser.
+  - The overlap scan's line numbers are low, because it strips comments before counting. The PR
+    cites the real lines.
+
+Found while it ran, and left for the owner:
+
+- **`getValidationMessage`** has no production caller. Only `index.js`'s `__testables`
+  re-exports it, and no test reads that re-export.
+- **Two inline sign-ups:** `stravaSync.integration.test.js` and
+  `stravaWebhook.integration.test.js` write the `signUp` sequence inline, with the Jo Vance
+  profile, and could call the helper.
+- **Ten raw JSON reads** are outside Task 6: `App.jsx`, `useApiClient.js`, `sendLog.js` (two),
+  `useOlderLogPages.js`, `useProgression.js`, `useMealDbSearch.js` (two) and `TipsView.jsx`
+  (two). Each is cast. Four show `err.message`, so an unreadable 2xx can still put the parser's
+  text on screen: both in `TipsView.jsx` and both in `useMealDbSearch.js`.
+- **SummaryView.css:**
+  - `.overview-card`'s border and background, and the `.summary-list-row` and `.hub-card`
+    backgrounds, tie theme's Cards rule and lose only on stylesheet order. If the summary is
+    ever loaded lazily they would show. Deleting them takes the same compare, plus a control
+    that moves the sheet after theme.
+  - The range button's `border` carries a colour theme always overrides. `border-width` and
+    `border-style` would say only what is live.
+  - The weather and air-quality badge rules are now identical and could be one selector list.
+- **The same shape elsewhere:** `CaloriesView.css`'s chart strokes and label colour against
+  theme's `.goal-view` rules, and `PlansView.css`'s `.hub-card-hint` colour. Not checked beyond
+  specificity.
 
 **Goal:** Close the follow-ups the 2026-12-01 clean-up left for the owner: docs and tooling
 drift, copies of one rule, the load cap written as text, a 2xx body the client cannot read, and
