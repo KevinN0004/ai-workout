@@ -3,6 +3,7 @@ import request from "supertest";
 import { app } from "../../../../index.js";
 import { prisma } from "../../../../db/prisma.js";
 import { getCsrf } from "../../../../__tests__/csrf.js";
+import { signUp } from "../../../../__tests__/signUp.js";
 import { createMealLogRepository } from "../../../../repositories/mealLogRepository.js";
 import { createUserRepository } from "../../../../repositories/userRepository.js";
 
@@ -16,30 +17,15 @@ import { createUserRepository } from "../../../../repositories/userRepository.js
 // the calories suite also logs meals, and races one save against the other
 // through clients that pause at a barrier.
 
-/**
- * @param {ReturnType<typeof request.agent>} agent
- * @param {string} email
- */
-const signUp = async (agent, email) => {
-  const csrfToken = await getCsrf(agent);
-  const response = await agent
-    .post("/api/auth/signup")
-    .set("X-CSRF-Token", csrfToken)
-    .send({
-      email,
-      password: "StrongPass123!",
-      profile: {
-        firstName: "Nico",
-        lastName: "Bell",
-        age: 33,
-        heightCm: 176,
-        weightKg: 74,
-        sex: "Male",
-        activity: "Moderate"
-      }
-    });
-  expect(response.status).toBe(200);
-  return getCsrf(agent);
+// The profile this file's accounts sign up with.
+const PROFILE = {
+  firstName: "Nico",
+  lastName: "Bell",
+  age: 33,
+  heightCm: 176,
+  weightKg: 74,
+  sex: "Male",
+  activity: "Moderate"
 };
 
 describe("remaining user write paths", () => {
@@ -59,7 +45,7 @@ describe("remaining user write paths", () => {
   beforeEach(async () => {
     await prisma.appUser.deleteMany({});
     agent = request.agent(app);
-    csrfToken = await signUp(agent, "user-writes@example.com");
+    csrfToken = await signUp(agent, "user-writes@example.com", PROFILE);
   });
 
   describe("POST /api/profile", () => {
@@ -432,7 +418,7 @@ describe("remaining user write paths", () => {
         .send({ date: "2026-08-04", calories: 2000 });
 
       const other = request.agent(app);
-      await signUp(other, "calories-other@example.com");
+      await signUp(other, "calories-other@example.com", PROFILE);
       const response = await other.get("/api/dashboard");
 
       expect(response.body.dashboard.calories).toEqual([]);

@@ -5,6 +5,7 @@ import request from "supertest";
 import { app } from "../../../../index.js";
 import { prisma } from "../../../../db/prisma.js";
 import { getCsrf } from "../../../../__tests__/csrf.js";
+import { signUp } from "../../../../__tests__/signUp.js";
 import { buildPlanPayload } from "../../../../services/dashboard/planPayloadService.js";
 
 // Pins POST /api/dashboard/workout-sessions and its /workouts alias against
@@ -12,30 +13,15 @@ import { buildPlanPayload } from "../../../../services/dashboard/planPayloadServ
 // dashboard the route answers with, its workouts newest first and with no
 // duplicate ids.
 
-/**
- * @param {ReturnType<typeof request.agent>} agent
- * @param {string} email
- */
-const signUp = async (agent, email) => {
-  const csrfToken = await getCsrf(agent);
-  const response = await agent
-    .post("/api/auth/signup")
-    .set("X-CSRF-Token", csrfToken)
-    .send({
-      email,
-      password: "StrongPass123!",
-      profile: {
-        firstName: "Alex",
-        lastName: "Chen",
-        age: 28,
-        heightCm: 180,
-        weightKg: 78,
-        sex: "Male",
-        activity: "High"
-      }
-    });
-  expect(response.status).toBe(200);
-  return getCsrf(agent);
+// The profile this file's accounts sign up with.
+const PROFILE = {
+  firstName: "Alex",
+  lastName: "Chen",
+  age: 28,
+  heightCm: 180,
+  weightKg: 78,
+  sex: "Male",
+  activity: "High"
 };
 
 /**
@@ -64,7 +50,7 @@ describe("POST /api/dashboard/workout-sessions", () => {
   beforeEach(async () => {
     await prisma.appUser.deleteMany({});
     agent = request.agent(app);
-    csrfToken = await signUp(agent, "workout-sessions@example.com");
+    csrfToken = await signUp(agent, "workout-sessions@example.com", PROFILE);
   });
 
   test("stores a session and echoes it back with the dashboard", async () => {
@@ -434,7 +420,7 @@ describe("POST /api/dashboard/workout-sessions", () => {
     await postWorkout(agent, csrfToken, { date: "2026-05-11", focus: "Mine", duration: 30 });
 
     const other = request.agent(app);
-    const otherCsrf = await signUp(other, "workout-other@example.com");
+    const otherCsrf = await signUp(other, "workout-other@example.com", PROFILE);
     const response = await other
       .get("/api/dashboard/workout-sessions")
       .set("X-CSRF-Token", otherCsrf);

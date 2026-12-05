@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi 
 import request from "supertest";
 import { app } from "../../../index.js";
 import { prisma } from "../../../db/prisma.js";
-import { getCsrf } from "../../../__tests__/csrf.js";
+import { signUp } from "../../../__tests__/signUp.js";
 import { createTokenCipher } from "../../../services/integrations/tokenCipher.js";
 
 // Connecting and disconnecting Strava over the wire (roadmap C2,
@@ -55,32 +55,15 @@ const fakeStrava = async (url, init = {}) => {
   return new Response("{}", { status: 404 });
 };
 
-// The token first: supertest closes its shared server once no request is
-// pending, so a request built before another one finishes is sent to nothing.
-/**
- * @param {ReturnType<typeof request.agent>} agent
- * @param {string} email
- */
-const signUp = async (agent, email) => {
-  const csrfToken = await getCsrf(agent);
-  const response = await agent
-    .post("/api/auth/signup")
-    .set("X-CSRF-Token", csrfToken)
-    .send({
-      email,
-      password: "StrongPass123!",
-      profile: {
-        firstName: "Jo",
-        lastName: "Vance",
-        age: 30,
-        heightCm: 170,
-        weightKg: 70,
-        sex: "Female",
-        activity: "Moderate"
-      }
-    });
-  expect(response.status).toBe(200);
-  return getCsrf(agent);
+// The profile this file's accounts sign up with.
+const PROFILE = {
+  firstName: "Jo",
+  lastName: "Vance",
+  age: 30,
+  heightCm: 170,
+  weightKg: 70,
+  sex: "Female",
+  activity: "Moderate"
 };
 
 // Connects the signed-in `agent` through the routes, as a browser would, and
@@ -141,7 +124,7 @@ afterAll(async () => {
 describe("connecting Strava", () => {
   test("Strava's return stores the tokens sealed, and the state shows the athlete", async () => {
     const agent = request.agent(app);
-    const csrfToken = await signUp(agent, EMAILS[0]);
+    const csrfToken = await signUp(agent, EMAILS[0], PROFILE);
 
     const { started, landed } = await connectThrough(agent, csrfToken);
 
@@ -165,7 +148,7 @@ describe("connecting Strava", () => {
 
   test("a return without the state this browser was given connects nothing", async () => {
     const agent = request.agent(app);
-    await signUp(agent, EMAILS[0]);
+    await signUp(agent, EMAILS[0], PROFILE);
 
     const landed = await agent
       .get("/api/integrations/strava/callback?code=code-int&state=forged&scope=activity:read_all")
@@ -178,10 +161,10 @@ describe("connecting Strava", () => {
 
   test("a second account connecting the same athlete is told it is taken", async () => {
     const first = request.agent(app);
-    await connectThrough(first, await signUp(first, EMAILS[0]));
+    await connectThrough(first, await signUp(first, EMAILS[0], PROFILE));
     const second = request.agent(app);
 
-    const { landed } = await connectThrough(second, await signUp(second, EMAILS[1]));
+    const { landed } = await connectThrough(second, await signUp(second, EMAILS[1], PROFILE));
 
     expect(landed.headers.location).toBe("/dashboard/settings?strava=taken");
     expect(await prisma.stravaConnection.count({ where: { user: { email: EMAILS[1] } } })).toBe(0);
@@ -194,7 +177,7 @@ describe("connecting Strava", () => {
 describe("disconnecting Strava", () => {
   test("revokes, then removes the connection and the imports, and keeps app workouts", async () => {
     const agent = request.agent(app);
-    const csrfToken = await signUp(agent, EMAILS[0]);
+    const csrfToken = await signUp(agent, EMAILS[0], PROFILE);
     await connectThrough(agent, csrfToken);
     const user = await userOf(EMAILS[0]);
     const date = new Date("2026-11-12T00:00:00Z");
@@ -221,7 +204,7 @@ describe("disconnecting Strava", () => {
 
   test("a revoke Strava does not answer still disconnects", async () => {
     const agent = request.agent(app);
-    const csrfToken = await signUp(agent, EMAILS[0]);
+    const csrfToken = await signUp(agent, EMAILS[0], PROFILE);
     await connectThrough(agent, csrfToken);
     revokeFails = true;
 
@@ -239,7 +222,7 @@ describe("deleting the account", () => {
     "revokes Strava's access first, and the account goes either way (%s)",
     async (_label, fails) => {
       const agent = request.agent(app);
-      const csrfToken = await signUp(agent, EMAILS[0]);
+      const csrfToken = await signUp(agent, EMAILS[0], PROFILE);
       await connectThrough(agent, csrfToken);
       revokeFails = fails;
 
@@ -260,7 +243,7 @@ describe("without Strava's settings", () => {
   test("the state says not available, and the other routes answer 404", async () => {
     for (const name of NAMES) process.env[name] = "";
     const agent = request.agent(app);
-    const csrfToken = await signUp(agent, EMAILS[0]);
+    const csrfToken = await signUp(agent, EMAILS[0], PROFILE);
 
     const state = await agent.get("/api/integrations/strava").expect(200);
     expect(state.body).toEqual({

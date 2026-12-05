@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import request from "supertest";
 import { app } from "../../../../index.js";
 import { prisma } from "../../../../db/prisma.js";
-import { getCsrf } from "../../../../__tests__/csrf.js";
+import { signUp } from "../../../../__tests__/signUp.js";
 
 // A workout's sets (roadmap B1) through POST /api/dashboard/workout-sessions
 // against real Postgres: saved and answered, refused whole when one set is
@@ -10,30 +10,15 @@ import { getCsrf } from "../../../../__tests__/csrf.js";
 // test signs up, and workoutSessions.integration.test.js already spends most
 // of the auth limiter's 25 a window, which each file gets afresh.
 
-/**
- * @param {ReturnType<typeof request.agent>} agent
- * @param {string} email
- */
-const signUp = async (agent, email) => {
-  const csrfToken = await getCsrf(agent);
-  const response = await agent
-    .post("/api/auth/signup")
-    .set("X-CSRF-Token", csrfToken)
-    .send({
-      email,
-      password: "StrongPass123!",
-      profile: {
-        firstName: "Alex",
-        lastName: "Chen",
-        age: 28,
-        heightCm: 180,
-        weightKg: 78,
-        sex: "Male",
-        activity: "High"
-      }
-    });
-  expect(response.status).toBe(200);
-  return getCsrf(agent);
+// The profile this file's accounts sign up with.
+const PROFILE = {
+  firstName: "Alex",
+  lastName: "Chen",
+  age: 28,
+  heightCm: 180,
+  weightKg: 78,
+  sex: "Male",
+  activity: "High"
 };
 
 /**
@@ -62,7 +47,7 @@ describe("POST /api/dashboard/workout-sessions with sets", () => {
   beforeEach(async () => {
     await prisma.appUser.deleteMany({});
     agent = request.agent(app);
-    csrfToken = await signUp(agent, "workout-sets@example.com");
+    csrfToken = await signUp(agent, "workout-sets@example.com", PROFILE);
   });
 
   test("stores a session's sets and answers with them", async () => {

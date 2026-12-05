@@ -3,6 +3,7 @@ import request from "supertest";
 import { app } from "../../../../index.js";
 import { prisma } from "../../../../db/prisma.js";
 import { getCsrf } from "../../../../__tests__/csrf.js";
+import { signUp } from "../../../../__tests__/signUp.js";
 import { createMealLogRepository } from "../../../../repositories/mealLogRepository.js";
 
 // Pins POST /api/dashboard/meal-logs against real Postgres: each save writes
@@ -11,30 +12,15 @@ import { createMealLogRepository } from "../../../../repositories/mealLogReposit
 // it, it is clamped to its column's ceiling, and it goes when the day's
 // meals carry no calories.
 
-/**
- * @param {ReturnType<typeof request.agent>} agent
- * @param {string} email
- */
-const signUp = async (agent, email) => {
-  const csrfToken = await getCsrf(agent);
-  const response = await agent
-    .post("/api/auth/signup")
-    .set("X-CSRF-Token", csrfToken)
-    .send({
-      email,
-      password: "StrongPass123!",
-      profile: {
-        firstName: "Robin",
-        lastName: "Hale",
-        age: 34,
-        heightCm: 172,
-        weightKg: 68,
-        sex: "Non-binary",
-        activity: "Light"
-      }
-    });
-  expect(response.status).toBe(200);
-  return getCsrf(agent);
+// The profile this file's accounts sign up with.
+const PROFILE = {
+  firstName: "Robin",
+  lastName: "Hale",
+  age: 34,
+  heightCm: 172,
+  weightKg: 68,
+  sex: "Non-binary",
+  activity: "Light"
 };
 
 /**
@@ -62,7 +48,7 @@ describe("POST /api/dashboard/meal-logs", () => {
   beforeEach(async () => {
     await prisma.appUser.deleteMany({});
     agent = request.agent(app);
-    csrfToken = await signUp(agent, "meal-logs@example.com");
+    csrfToken = await signUp(agent, "meal-logs@example.com", PROFILE);
   });
 
   test("stores a meal and echoes it back with the dashboard", async () => {
@@ -511,7 +497,7 @@ describe("POST /api/dashboard/meal-logs", () => {
     await postMeal(agent, csrfToken, { date: "2026-06-10", name: "Mine", calories: 400 });
 
     const other = request.agent(app);
-    const otherCsrf = await signUp(other, "meal-other@example.com");
+    const otherCsrf = await signUp(other, "meal-other@example.com", PROFILE);
     const response = await other.get("/api/dashboard/meal-logs").set("X-CSRF-Token", otherCsrf);
 
     expect(response.status).toBe(200);
