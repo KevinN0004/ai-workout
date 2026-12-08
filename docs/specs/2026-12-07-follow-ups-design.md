@@ -70,10 +70,10 @@ screen. Each keeps its `if (!res.ok) throw new Error(<its message>)`, and the re
 - **The cast stays `Wire<…>`,** so the invariant "every JSON read in the client is cast"
   still checks each read, now as a `readJson(` call.
 - **Aborts and the `cancelled` checks are untouched,** but in the three reads that abort (the
-  exercises, the suggestions and the recipe search) an abort that lands while `readJson` reads the body arrives as `readJson`'s plain `Error`, not an
-  `AbortError`. Each of their cleanups sets `cancelled` before it aborts, so the load is still
-  dropped, and each of their catch comments says so. The filter-options read has no
-  `AbortController`.
+  exercises, the suggestions and the recipe search) an abort that lands while `readJson` reads
+  the body arrives as `readJson`'s plain `Error`, not an `AbortError`. Each of their cleanups
+  sets `cancelled` before it aborts, so the load is still dropped, and each of their catch
+  comments says so. The filter-options read has no `AbortController`.
 
 Each read gains a test for the unreadable 2xx, written first, and the change is
 mutation-checked.
@@ -103,8 +103,9 @@ today SummaryView's lose on stylesheet order alone. Three changes:
 and it must come back identical. A negative control on `main` shows that the compare would
 notice if the tied declarations mattered: with those declarations appended to the end of
 `theme.css`, after its Cards rule, the capture changes. On `main`, the control found 1169
-differences across 19 dashboard captures. This read "with SummaryView's sheet moved after theme"; the plan and the run
-appended the declarations instead, which is equivalent for these elements.
+differences across 19 dashboard captures. This read "with SummaryView's sheet moved after
+theme"; the plan and the run appended the declarations instead, which is equivalent for these
+elements.
 
 ### 4. CaloriesView and PlansView CSS (no visible change)
 
