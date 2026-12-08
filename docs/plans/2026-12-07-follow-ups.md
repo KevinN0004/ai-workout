@@ -2,8 +2,97 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status: a plan.** Spec: `docs/specs/2026-12-07-follow-ups-design.md`. Every file, line and
-figure below was read on `56ca3df`, where CI and Deploy were green.
+**Status: done, 2026-12-08.**
+
+- **Tasks:** 0 is #514, 1 #515, 2 #516, 3 #517 and 4 #518, all live; main is `MAIN_AFTER_518`.
+  Task 5 is this close-out.
+- **Order:** each PR merged alone, in task order, on the owner's word, with `main`'s CI and Deploy
+  green before the next. The work ran ahead of the merges: Tasks 2 and 3 were done and reviewed
+  before #515 merged, and Task 4 was reviewed while #515 to #517 merged, each brought up to
+  `main` before its merge.
+
+Spec: `docs/specs/2026-12-07-follow-ups-design.md`. Every file, line and figure below was read on
+`56ca3df`, where CI and Deploy were green.
+
+Departures from the text below:
+
+- **Conventions:** the capture tool has no `capture` subcommand. It captures with
+  `node capture.mjs <repoRoot> <outDir>`; `compare` is as written.
+- **Task 1:**
+  - Step 4's first grep is broader than the task. It still prints
+    `stravaConnect.integration.test.js:233`, the password that confirms an account delete in a
+    file already on `signUp`, not a copy of the sign-up.
+  - Step 2's `PROFILE` comment said the file's assertions are written against it. Neither file
+    reads it back, so both say "The profile this file's account signs up with; nothing here
+    reads it back." (quality review).
+  - Two of Step 5's tests, the error with no issue and the 240-character cut, passed a `"query"`
+    fallback that cannot change their answer. It is gone (quality review).
+  - Step 10 held: the server suite has 3145 tests, one fewer than `main`'s 3146.
+- **Task 2:**
+  - Step 6 says the invariant "still finds 30 reads". It asserts at least 25 and prints no
+    count; a copy of its sweep counts 30 before the change and 30 after.
+  - Each refusal check gained a comment saying why it is thrown before `readJson`: every other
+    `readJson` caller lets `readJson` raise the server's message.
+  - Step 4's catch comments are not the text used. An abort that lands while `readJson` reads
+    the body arrives as `readJson`'s plain `Error`, not an `AbortError`. Each cleanup sets
+    `cancelled` before it aborts, so the load is still dropped, and each catch comment says so
+    (quality review).
+  - Step 2's tests changed at the quality review. The recipe search's "success it cannot read"
+    test loads a result first, so its cleared-list assertion means something. The suggestions
+    test's `toEqual([])` is deleted rather than left proving nothing, because the file's
+    `render` helper cannot reload suggestions.
+  - Step 8 ran one more mutation: `setMealDbMeals([])` deleted from the recipe search's catch
+    fails the recipe search's "success it cannot read" test.
+- **Task 3:**
+  - Step 2's control found 1169 differences across 19 dashboard captures, among them the
+    `background-color` of all three elements and the overview card's `border-top-color`. The
+    spec described the control as moving SummaryView's sheet after theme; Step 2's appended
+    declarations are equivalent for these elements, and the spec now says so.
+  - The control does not reach the range button. The dump records its `border-top-color` in
+    both states, so the identical compare covers it.
+- **Task 4:**
+  - Step 1's scan was generalised: it takes a sheet and a theme prefix, reports the files' true
+    line numbers, marks a theme rule inside `@media`, and counts `border` and `background` as
+    covering their longhands. It found exactly the spec's list.
+  - Step 2 calls the Calories view's second chart progress metrics. It is workouts per day, so
+    `dash-calories` stubs calorie entries and workouts.
+  - A third state was added, `dash-calories-motion`, at desktop with motion on. Every
+    reduced-motion capture computes `filter: none`, so only this one shows the chart shadow.
+  - Step 5's compare reported `identical`, with 13 pixels of noise on the phone's
+    `preview-dashboard`, the home page's walkthrough, which these sheets do not reach.
+  - `.chart-line`'s `stroke: #ffffff` equals theme's `#fff`, so the compare cannot see that
+    deletion; only Step 6's build search covers it.
+  - Step 4 left CaloriesView's header as it was. A second commit makes both sheets' headers name
+    `theme.css` as the source of their colours (quality review).
+
+Found while it ran, and left for the owner:
+
+- **The Meal and Tips view sheets** (owner decision 3, left out of this plan). Theme's
+  `.dashboard-page .meal-view` and `.dashboard-page .tips-view` rules (`theme.css:284-312`, ten
+  selectors) are the same shape as the ones Tasks 3 and 4 checked. `MealView.css` and
+  `TipsView.css` have not been scanned against them.
+- **PlansView.css's two pill rules**, `.meal-track-pill` and `.tips-status-pill`, now have
+  identical bodies and could be one selector list. Merging them moves a rule, which was outside
+  Task 4.
+- **SummaryView.css's layout declarations** tie theme and lose with the same values:
+  `display: grid; gap: 10px` on `.overview-card` and `.hub-card` (theme's
+  `.dashboard-page .card-shell`), `align-items: stretch` on `.overview-grid` and `.hub-grid`,
+  and `height: 100%` on those grids' children (theme's `.dashboard-page .equal-card-grid` and its
+  `> *` rule).
+- **The message builder's empty-part filter**, `filter((part) => part !== "")` in
+  `requestValidationService.js:31`: no test passes a path with an empty part, such as
+  `issue(["", "x"])`.
+- **A meal-search assertion that holds whatever happens:** "reports the error and clears the
+  list" (`useMealDbSearch.test.jsx:255-263`) ends with
+  `expect(result.current.mealDbMeals).toEqual([])`, but nothing has filled the list, which
+  starts empty.
+- **The suggestions list:** no test proves that the suggestions catch's
+  `setMealDbRecommendations([])` (`useMealDbSearch.js:99`) clears it. "reports an error and
+  shows nothing" (`useMealDbSearch.test.jsx:150-158`) checks a list that starts empty.
+- **Three second guards:** `err?.name === "AbortError"` in the suggestions and recipe catches
+  (`useMealDbSearch.js:98`, `:160`) and the exercises catch (`TipsView.jsx:197`). Each cleanup
+  sets `cancelled` before it aborts, and nothing else aborts those controllers, so `cancelled`
+  already covers it.
 
 **Goal:** Close three groups of the loose-ends plan's follow-ups: the test and validator
 tidy-ups, four JSON reads that can put the parser's text on screen, and the CSS that theme
