@@ -1,7 +1,7 @@
 /* MealView, the dashboard's Meal prep view, and the panels it renders from ../meal: the
    meal log, the recipe search, the course pills, the suggestion cards and MealDetailsModal.
    Imported by the view, so it loads in the view's lazy chunk; theme.css colours the context
-   lines, the pills and the card meta. */
+   lines, the pills (all but their hover and active borders) and the card meta. */
 
 /* ---- View header and context --------------------------------------------- */
 .meal-view {

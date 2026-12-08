@@ -1,7 +1,7 @@
 /* TipsView, the dashboard's Guides view: the section selector and filters, the loading
    skeleton, ExerciseTile's tiles, the training guide, and ExerciseDetailsModal. Imported by
    the view, so it loads in the view's lazy chunk; theme.css colours the filters, the save
-   feedback, the tile groups and the guide text. */
+   feedback, the tiles' category lines and the guide text. */
 
 /* ---- View and section selector ------------------------------------------- */
 .tips-view {
