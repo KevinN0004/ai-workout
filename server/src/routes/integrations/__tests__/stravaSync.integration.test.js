@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi 
 import request from "supertest";
 import { app } from "../../../index.js";
 import { prisma } from "../../../db/prisma.js";
-import { getCsrf } from "../../../__tests__/csrf.js";
+import { signUp } from "../../../__tests__/signUp.js";
 
 // The catch-up sync and deleting an import over the wire (roadmap C2,
 // docs/specs/2026-11-12-strava-import-design.md, "Catch-up sync" and
@@ -20,6 +20,16 @@ const SETTINGS = {
   STRAVA_BASE_URL: "http://strava.test"
 };
 const EMAIL = "strava-sync@example.com";
+// The profile this file's account signs up with; its assertions are written against it.
+const PROFILE = {
+  firstName: "Jo",
+  lastName: "Vance",
+  age: 30,
+  heightCm: 170,
+  weightKg: 70,
+  sex: "Female",
+  activity: "Moderate"
+};
 const START = Date.parse("2026-11-13T10:00:00Z");
 const TODAY = "2026-11-13";
 
@@ -103,25 +113,7 @@ beforeEach(async () => {
   vi.stubGlobal("fetch", vi.fn(fakeStrava));
 
   agent = request.agent(app);
-  const signupToken = await getCsrf(agent);
-  await agent
-    .post("/api/auth/signup")
-    .set("X-CSRF-Token", signupToken)
-    .send({
-      email: EMAIL,
-      password: "StrongPass123!",
-      profile: {
-        firstName: "Jo",
-        lastName: "Vance",
-        age: 30,
-        heightCm: 170,
-        weightKg: 70,
-        sex: "Female",
-        activity: "Moderate"
-      }
-    })
-    .expect(200);
-  csrfToken = await getCsrf(agent);
+  csrfToken = await signUp(agent, EMAIL, PROFILE);
   const started = await agent
     .post("/api/integrations/strava/connect")
     .set("X-CSRF-Token", csrfToken)

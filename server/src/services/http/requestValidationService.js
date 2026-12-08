@@ -20,19 +20,14 @@ const toShortError = (value, maxLen = 240) => value.trim().slice(0, maxLen);
 /**
  * The first issue in a zod error as `path: message`, cut to 240 characters. An
  * issue with no path is labelled with `fallbackPath`, and an error with no
- * issue reads `emptyMessage`. An array index stays in the path, as `sets.0`.
+ * issue reads "Invalid request.". An array index stays in the path, as `sets.0`.
  *
  * @param {IssueSource} error
  * @param {string} [fallbackPath]
- * @param {string} [emptyMessage]
  */
-export const getSchemaValidationMessage = (
-  error,
-  fallbackPath = "request",
-  emptyMessage = "Invalid request."
-) => {
+export const getSchemaValidationMessage = (error, fallbackPath = "request") => {
   const issue = error?.issues?.[0];
-  if (!issue) return emptyMessage;
+  if (!issue) return "Invalid request.";
   const pathParts = Array.isArray(issue.path) ? issue.path.filter((part) => part !== "") : [];
   const path = pathParts.length ? pathParts.join(".") : fallbackPath;
   return toShortError(`${path}: ${issue.message}`);

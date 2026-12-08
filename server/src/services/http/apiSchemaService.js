@@ -14,7 +14,7 @@ import {
   allowedSleepValues,
   allowedTrainingDayValues
 } from "../dashboard/dashboardDataBuildersService.js";
-import { getSchemaValidationMessage, validateSchemaInput } from "./requestValidationService.js";
+import { validateSchemaInput } from "./requestValidationService.js";
 
 /**
  * A body schema's declared fields as a client sends them, without the index
@@ -304,18 +304,6 @@ export const generatePlanBodySchema = z
   })
   .passthrough();
 /** @typedef {DeclaredBody<typeof generatePlanBodySchema>} GeneratePlanBody */
-
-// The message for a body error that names no issue.
-const BODY_INVALID = "Invalid request body.";
-
-/**
- * The first issue in a zod error as getSchemaValidationMessage words it, with
- * "request" for an issue with no path and "Invalid request body." for an error
- * with none.
- * @param {import("./requestValidationService.js").IssueSource} error
- */
-export const getValidationMessage = (error) =>
-  getSchemaValidationMessage(error, "request", BODY_INVALID);
 
 /**
  * The part of an Express request validateBody reads.
