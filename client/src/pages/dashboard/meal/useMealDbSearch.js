@@ -3,6 +3,7 @@
  * suggestion sections for their goal track. Called by MealView.
  */
 import { useEffect, useMemo, useState } from "react";
+import { readJson } from "../../../app/network";
 import { MEALDB_RECOMMENDATION_QUERIES } from "./data";
 import { dedupeMeals, normalizeMealDbMeal } from "./utils";
 
@@ -63,10 +64,14 @@ export default function useMealDbSearch(mealTrack) {
               credentials: "include",
               signal: controller.signal
             });
+            // A refusal shows this read's own message, not the server's, so it
+            // is thrown before readJson.
             if (!res.ok) {
               throw new Error("Couldn't load meal suggestions right now.");
             }
-            const data = /** @type {Wire<MealDbSearchResponse>} */ (await res.json());
+            const data = /** @type {Wire<MealDbSearchResponse>} */ (
+              await readJson(res, "Couldn't load meal suggestions right now.")
+            );
             const meals = (Array.isArray(data?.meals) ? data.meals : [])
               .map((item) => normalizeMealDbMeal(item))
               .filter((item) => item.id && item.title);
@@ -87,8 +92,9 @@ export default function useMealDbSearch(mealTrack) {
         }));
         setMealDbRecommendations(deduped);
       } catch (/** @type {any} */ err) {
-        // `err` is fetch's AbortError when the load is superseded, or the Error
-        // thrown above.
+        // Cleanup sets `cancelled` before it aborts, so a superseded load is dropped
+        // whether it rejects as fetch's AbortError or as readJson's Error for an
+        // aborted body read; any other `err` is an Error from fetch, readJson or above.
         if (cancelled || err?.name === "AbortError") return;
         setMealDbRecommendations([]);
         setMealDbRecommendationsError(err?.message || "Couldn't load meal suggestions right now.");
@@ -134,18 +140,23 @@ export default function useMealDbSearch(mealTrack) {
           credentials: "include",
           signal: controller.signal
         });
+        // A refusal shows this read's own message, not the server's, so it is
+        // thrown before readJson.
         if (!res.ok) {
           throw new Error("Couldn't load recipes right now.");
         }
-        const data = /** @type {Wire<MealDbSearchResponse>} */ (await res.json());
+        const data = /** @type {Wire<MealDbSearchResponse>} */ (
+          await readJson(res, "Couldn't load recipes right now.")
+        );
         if (cancelled) return;
         const normalized = (Array.isArray(data?.meals) ? data.meals : [])
           .map((item) => normalizeMealDbMeal(item))
           .filter((item) => item.id && item.title);
         setMealDbMeals(normalized);
       } catch (/** @type {any} */ err) {
-        // `err` is fetch's AbortError when the load is superseded, or the Error
-        // thrown above.
+        // Cleanup sets `cancelled` before it aborts, so a superseded load is dropped
+        // whether it rejects as fetch's AbortError or as readJson's Error for an
+        // aborted body read; any other `err` is an Error from fetch, readJson or above.
         if (cancelled || err?.name === "AbortError") return;
         setMealDbMeals([]);
         setMealDbError(err?.message || "Couldn't load recipes right now.");

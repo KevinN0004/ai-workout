@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi 
 import request from "supertest";
 import { app } from "../../../index.js";
 import { prisma } from "../../../db/prisma.js";
-import { getCsrf } from "../../../__tests__/csrf.js";
+import { signUp } from "../../../__tests__/signUp.js";
 
 // Strava's webhook over the wire (roadmap C2,
 // docs/specs/2026-11-12-strava-import-design.md, "The webhook"), against real
@@ -28,6 +28,16 @@ const SETTINGS = {
   STRAVA_WEBHOOK_SUBSCRIPTION_ID: "77"
 };
 const EMAIL = "strava-webhook@example.com";
+// The profile this file's account signs up with; nothing here reads it back.
+const PROFILE = {
+  firstName: "Jo",
+  lastName: "Vance",
+  age: 30,
+  heightCm: 170,
+  weightKg: 70,
+  sex: "Female",
+  activity: "Moderate"
+};
 const ATHLETE = 778001;
 
 // Strava as this file needs it: the OAuth token endpoint, and activities by id.
@@ -105,25 +115,7 @@ const eventOf = (overrides = {}) => ({
 // Signs up and connects through the routes, as a browser would.
 const connectedUser = async () => {
   const agent = request.agent(app);
-  const signupToken = await getCsrf(agent);
-  await agent
-    .post("/api/auth/signup")
-    .set("X-CSRF-Token", signupToken)
-    .send({
-      email: EMAIL,
-      password: "StrongPass123!",
-      profile: {
-        firstName: "Jo",
-        lastName: "Vance",
-        age: 30,
-        heightCm: 170,
-        weightKg: 70,
-        sex: "Female",
-        activity: "Moderate"
-      }
-    })
-    .expect(200);
-  const csrfToken = await getCsrf(agent);
+  const csrfToken = await signUp(agent, EMAIL, PROFILE);
   const started = await agent
     .post("/api/integrations/strava/connect")
     .set("X-CSRF-Token", csrfToken)

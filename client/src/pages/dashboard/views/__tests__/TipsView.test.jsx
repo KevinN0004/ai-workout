@@ -25,6 +25,15 @@ const META = {
 /** @param {unknown} body */
 const ok = (body) => ({ ok: true, json: async () => body });
 const failed = () => ({ ok: false, json: async () => ({}) });
+// A success whose body is not JSON, as a proxy's HTML page would be.
+const unreadable = () => ({
+  ok: true,
+  json: async () => {
+    throw new SyntaxError("Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON");
+  }
+});
+/** @param {string} error */
+const refusedWith = (error) => ({ ok: false, json: async () => ({ error }) });
 
 // Routes by URL so a test can fail one endpoint while the other succeeds.
 /** @param {{ meta?: unknown, exercises?: unknown }} [options] */
@@ -105,6 +114,22 @@ describe("TipsView", () => {
     renderView();
 
     expect(await screen.findByText("Couldn't load filter options.")).toBeInTheDocument();
+  });
+
+  test("shows its own message, not the parser's, for a success it cannot read", async () => {
+    stubFetch({ meta: unreadable() });
+    renderView();
+
+    expect(await screen.findByText("Couldn't load filter options.")).toBeInTheDocument();
+    expect(screen.queryByText(/Unexpected token/)).toBeNull();
+  });
+
+  test("shows its own message, not the server's, for a refusal", async () => {
+    stubFetch({ meta: refusedWith("Exercise metadata unavailable.") });
+    renderView();
+
+    expect(await screen.findByText("Couldn't load filter options.")).toBeInTheDocument();
+    expect(screen.queryByText("Exercise metadata unavailable.")).toBeNull();
   });
 
   test("surfaces a metadata failure even when the request rejects outright", async () => {
@@ -331,6 +356,22 @@ describe("TipsView", () => {
       renderView();
 
       expect(await screen.findByText("Couldn't load exercises right now.")).toBeInTheDocument();
+    });
+
+    test("shows its own message, not the parser's, for a success it cannot read", async () => {
+      stubFetch({ meta: ok(META), exercises: unreadable() });
+      renderView();
+
+      expect(await screen.findByText("Couldn't load exercises right now.")).toBeInTheDocument();
+      expect(screen.queryByText(/Unexpected token/)).toBeNull();
+    });
+
+    test("shows its own message, not the server's, for a refusal", async () => {
+      stubFetch({ meta: ok(META), exercises: refusedWith("Exercise search unavailable.") });
+      renderView();
+
+      expect(await screen.findByText("Couldn't load exercises right now.")).toBeInTheDocument();
+      expect(screen.queryByText("Exercise search unavailable.")).toBeNull();
     });
 
     test("surfaces a rejection with its own message", async () => {
