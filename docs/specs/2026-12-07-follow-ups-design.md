@@ -69,10 +69,12 @@ screen. Each keeps its `if (!res.ok) throw new Error(<its message>)`, and the re
   line before it has already thrown.
 - **The cast stays `Wire<…>`,** so the invariant "every JSON read in the client is cast"
   still checks each read, now as a `readJson(` call.
-- **Aborts and the `cancelled` checks are untouched.** One thing changes under them: an abort
-  that lands while `readJson` reads the body arrives as `readJson`'s plain `Error`, not an
-  `AbortError`. Each cleanup sets `cancelled` before it aborts, so the load is still dropped,
-  and each catch comment says so.
+- **Aborts and the `cancelled` checks are untouched.** One thing changes under them in the
+  three reads that abort, the exercises, the suggestions and the recipe search: an abort that
+  lands while `readJson` reads the body arrives as `readJson`'s plain `Error`, not an
+  `AbortError`. Each of their cleanups sets `cancelled` before it aborts, so the load is still
+  dropped, and each of their catch comments says so. The filter-options read has no
+  `AbortController`.
 
 Each read gains a test for the unreadable 2xx, written first, and the change is
 mutation-checked.

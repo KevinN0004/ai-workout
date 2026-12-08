@@ -8,8 +8,8 @@
   Task 5 is this close-out.
 - **Order:** each PR merged alone, in task order, on the owner's word, with `main`'s CI and Deploy
   green before the next. The work ran ahead of the merges: Tasks 2 and 3 were done and reviewed
-  before #515 merged, and Task 4 was reviewed while #515 to #517 merged, each brought up to
-  `main` before its merge.
+  before #515 merged, and Task 4 was done and reviewed while #515 to #517 merged, its first
+  commit coming after #515's merge. Each was brought up to `main` before its own merge.
 
 Spec: `docs/specs/2026-12-07-follow-ups-design.md`. Every file, line and figure below was read on
 `56ca3df`, where CI and Deploy were green.
@@ -33,10 +33,13 @@ Departures from the text below:
     count; a copy of its sweep counts 30 before the change and 30 after.
   - Each refusal check gained a comment saying why it is thrown before `readJson`: every other
     `readJson` caller lets `readJson` raise the server's message.
-  - Step 4's catch comments are not the text used. An abort that lands while `readJson` reads
-    the body arrives as `readJson`'s plain `Error`, not an `AbortError`. Each cleanup sets
-    `cancelled` before it aborts, so the load is still dropped, and each catch comment says so
-    (quality review).
+  - Step 4's catch comments are not the text used. Three of the four reads abort: the
+    exercises, the suggestions and the recipe search. In those, an abort that lands while
+    `readJson` reads the body arrives as `readJson`'s plain `Error`, not an `AbortError`. Each of
+    the three cleanups sets `cancelled` before it aborts, so the load is still dropped, and each
+    of the three catch comments says so (quality review). The filter-options read
+    (`TipsView.jsx:111-153`) has no `AbortController`, and its catch comment says nothing of
+    aborts.
   - Step 2's tests changed at the quality review. The recipe search's "success it cannot read"
     test loads a result first, so its cleared-list assertion means something. The suggestions
     test's `toEqual([])` is deleted rather than left proving nothing, because the file's
@@ -51,8 +54,8 @@ Departures from the text below:
   - The control does not reach the range button. The dump records its `border-top-color` in
     both states, so the identical compare covers it.
 - **Task 4:**
-  - Step 1's scan was generalised: it takes a sheet and a theme prefix, reports the files' true
-    line numbers, marks a theme rule inside `@media`, and counts `border` and `background` as
+  - Step 1's scan went beyond taking a sheet and a theme prefix: it reports the files' true line
+    numbers, marks a theme rule inside `@media`, and counts `border` and `background` as
     covering their longhands. It found exactly the spec's list.
   - Step 2 calls the Calories view's second chart progress metrics. It is workouts per day, so
     `dash-calories` stubs calorie entries and workouts.
@@ -69,8 +72,9 @@ Found while it ran, and left for the owner:
 
 - **The Meal and Tips view sheets** (owner decision 3, left out of this plan). Theme's
   `.dashboard-page .meal-view` and `.dashboard-page .tips-view` rules (`theme.css:284-312`, ten
-  selectors) are the same shape as the ones Tasks 3 and 4 checked. `MealView.css` and
-  `TipsView.css` have not been scanned against them.
+  selectors) are the same shape as the ones Tasks 3 and 4 checked. The range starts mid-rule:
+  the first meal selector, `.meal-course-pill`, shares its rule (`:282-288`) with the Plans
+  pills Task 4 checked. `MealView.css` and `TipsView.css` have not been scanned against them.
 - **PlansView.css's two pill rules**, `.meal-track-pill` and `.tips-status-pill`, now have
   identical bodies and could be one selector list. Merging them moves a rule, which was outside
   Task 4.
@@ -92,7 +96,10 @@ Found while it ran, and left for the owner:
 - **Three second guards:** `err?.name === "AbortError"` in the suggestions and recipe catches
   (`useMealDbSearch.js:98`, `:160`) and the exercises catch (`TipsView.jsx:197`). Each cleanup
   sets `cancelled` before it aborts, and nothing else aborts those controllers, so `cancelled`
-  already covers it.
+  already covers it. The recipe guard (`:160`) is the one "says nothing when the request was
+  aborted" (`useMealDbSearch.test.jsx:303-313`) exercises. That test rejects `fetch` with an
+  `AbortError` directly, which production cannot do without setting `cancelled` first, so
+  removing the guard means rewriting the test.
 
 **Goal:** Close three groups of the loose-ends plan's follow-ups: the test and validator
 tidy-ups, four JSON reads that can put the parser's text on screen, and the CSS that theme
