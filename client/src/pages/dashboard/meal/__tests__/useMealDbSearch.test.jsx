@@ -11,6 +11,7 @@ import { MEALDB_RECOMMENDATION_QUERIES } from "../data";
 //
 // The casts give the hook a track read as a plain string, including one no
 // goal has, and a submit event with only the preventDefault it calls.
+// Where a test changes the track, it renders the hook with its track as a prop.
 /** @typedef {import("../../planUtils.js").Track} Track */
 
 /**
@@ -157,6 +158,33 @@ describe("goal recommendations", () => {
       expect(result.current.mealDbRecommendations).toEqual([]);
     });
 
+    test("clears the sections a new track's failed load replaces", async () => {
+      fetchMock.mockImplementation(
+        /** @param {string} url */
+        async (url) =>
+          url.includes("query=pasta")
+            ? { ok: false, json: async () => ({}) }
+            : mealsResponse([meal("1")])
+      );
+      const { result, rerender } = renderHook(
+        /** @param {{ track: string }} props */
+        ({ track }) => useMealDbSearch(/** @type {Track} */ (track)),
+        { initialProps: { track: "lean_strength" } }
+      );
+      await waitFor(() =>
+        expect(result.current.mealDbRecommendations).toHaveLength(
+          sectionsFor("lean_strength").length
+        )
+      );
+
+      rerender({ track: "endurance" });
+
+      await waitFor(() =>
+        expect(result.current.mealDbRecommendationsError).toMatch(/meal suggestions/i)
+      );
+      expect(result.current.mealDbRecommendations).toEqual([]);
+    });
+
     test("reports a network failure too", async () => {
       fetchMock.mockRejectedValue(new Error("network down"));
       const { result } = render();
@@ -254,9 +282,12 @@ describe("searching", () => {
   describe("when the search fails", () => {
     test("reports the error and clears the list", async () => {
       const { result } = render();
-      fetchMock.mockResolvedValue({ ok: false, json: async () => ({}) });
-
+      fetchMock.mockResolvedValue(mealsResponse([meal("1")]));
       act(() => result.current.runMealDbSearch("penne"));
+      await waitFor(() => expect(result.current.mealDbMeals).toHaveLength(1));
+
+      fetchMock.mockResolvedValue({ ok: false, json: async () => ({}) });
+      act(() => result.current.runMealDbSearch("risotto"));
 
       await waitFor(() => expect(result.current.mealDbError).toMatch(/recipes/i));
       expect(result.current.mealDbMeals).toEqual([]);
