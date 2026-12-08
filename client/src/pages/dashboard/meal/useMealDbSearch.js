@@ -3,6 +3,7 @@
  * suggestion sections for their goal track. Called by MealView.
  */
 import { useEffect, useMemo, useState } from "react";
+import { readJson } from "../../../app/network";
 import { MEALDB_RECOMMENDATION_QUERIES } from "./data";
 import { dedupeMeals, normalizeMealDbMeal } from "./utils";
 
@@ -66,7 +67,9 @@ export default function useMealDbSearch(mealTrack) {
             if (!res.ok) {
               throw new Error("Couldn't load meal suggestions right now.");
             }
-            const data = /** @type {Wire<MealDbSearchResponse>} */ (await res.json());
+            const data = /** @type {Wire<MealDbSearchResponse>} */ (
+              await readJson(res, "Couldn't load meal suggestions right now.")
+            );
             const meals = (Array.isArray(data?.meals) ? data.meals : [])
               .map((item) => normalizeMealDbMeal(item))
               .filter((item) => item.id && item.title);
@@ -88,7 +91,7 @@ export default function useMealDbSearch(mealTrack) {
         setMealDbRecommendations(deduped);
       } catch (/** @type {any} */ err) {
         // `err` is fetch's AbortError when the load is superseded, or the Error
-        // thrown above.
+        // thrown above or by readJson.
         if (cancelled || err?.name === "AbortError") return;
         setMealDbRecommendations([]);
         setMealDbRecommendationsError(err?.message || "Couldn't load meal suggestions right now.");
@@ -137,7 +140,9 @@ export default function useMealDbSearch(mealTrack) {
         if (!res.ok) {
           throw new Error("Couldn't load recipes right now.");
         }
-        const data = /** @type {Wire<MealDbSearchResponse>} */ (await res.json());
+        const data = /** @type {Wire<MealDbSearchResponse>} */ (
+          await readJson(res, "Couldn't load recipes right now.")
+        );
         if (cancelled) return;
         const normalized = (Array.isArray(data?.meals) ? data.meals : [])
           .map((item) => normalizeMealDbMeal(item))
@@ -145,7 +150,7 @@ export default function useMealDbSearch(mealTrack) {
         setMealDbMeals(normalized);
       } catch (/** @type {any} */ err) {
         // `err` is fetch's AbortError when the load is superseded, or the Error
-        // thrown above.
+        // thrown above or by readJson.
         if (cancelled || err?.name === "AbortError") return;
         setMealDbMeals([]);
         setMealDbError(err?.message || "Couldn't load recipes right now.");
