@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { savedExerciseBody } from "../../../app/requestBodies";
+import { readJson } from "../../../app/network";
 import { detectTrack } from "../planUtils";
 import ExerciseTile from "../tips/ExerciseTile";
 import ExerciseDetailsModal from "../tips/ExerciseDetailsModal";
@@ -114,10 +115,14 @@ export default function TipsView({
       setMetaError("");
       try {
         const res = await fetch("/api/wger/meta", { credentials: "include" });
+        // A refusal shows this read's own message, not the server's, so it is
+        // thrown before readJson.
         if (!res.ok) {
           throw new Error("Couldn't load filter options.");
         }
-        const data = /** @type {Wire<WgerMetaResponse>} */ (await res.json());
+        const data = /** @type {Wire<WgerMetaResponse>} */ (
+          await readJson(res, "Couldn't load filter options.")
+        );
         if (cancelled) return;
         // wger's ids are numbers; the server passes them on as it reads them,
         // typed unknown. The exercises below are stored the same way.
@@ -132,7 +137,8 @@ export default function TipsView({
         });
       } catch (err) {
         if (cancelled) return;
-        // The fetch, or the refusal thrown above, rejects with an Error.
+        // The fetch, the refusal thrown above, or readJson for an unreadable
+        // answer, rejects with an Error.
         setMetaError(
           /** @type {Error | undefined} */ (err)?.message || "Couldn't load filter options."
         );
@@ -171,19 +177,23 @@ export default function TipsView({
           credentials: "include",
           signal: controller.signal
         });
+        // A refusal shows this read's own message, not the server's, so it is
+        // thrown before readJson.
         if (!res.ok) {
           throw new Error("Couldn't load exercises right now.");
         }
-        const data = /** @type {Wire<WgerExercisesResponse>} */ (await res.json());
+        const data = /** @type {Wire<WgerExercisesResponse>} */ (
+          await readJson(res, "Couldn't load exercises right now.")
+        );
         if (cancelled) return;
         setExercises(
           /** @type {LibraryItem[]} */ (Array.isArray(data?.exercises) ? data.exercises : [])
         );
       } catch (/** @type {any} */ err) {
-        // fetch rejects with an AbortError when this effect cleans up, or an Error;
-        // the refusal thrown above is an Error.
-        // An abort is this effect's own cleanup, not a failure. A real failure
-        // empties the list and shows its error.
+        // fetch's rejections, the refusal thrown above, and readJson's throws are Errors.
+        // Cleanup sets `cancelled` before it aborts, so a superseded load is dropped
+        // whether it rejects as fetch's AbortError or as readJson's Error for an
+        // aborted body read. A real failure empties the list and shows its error.
         if (err?.name === "AbortError") return;
         if (cancelled) return;
         setLibraryError(err?.message || "Couldn't load exercises right now.");

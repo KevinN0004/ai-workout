@@ -21,6 +21,15 @@ const meal = (id, title = `Meal ${id}`) => ({ id, title, image: "https://example
 
 /** @param {unknown[]} meals */
 const mealsResponse = (meals) => ({ ok: true, json: async () => ({ meals }) });
+// A success whose body is not JSON, as a proxy's HTML page would be.
+const unreadable = () => ({
+  ok: true,
+  json: async () => {
+    throw new SyntaxError("Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON");
+  }
+});
+/** @param {string} error */
+const refusedWith = (error) => ({ ok: false, json: async () => ({ error }) });
 
 /** @param {Track} track */
 const sectionsFor = (track) =>
@@ -155,6 +164,28 @@ describe("goal recommendations", () => {
       await waitFor(() => expect(result.current.mealDbRecommendationsError).toBe("network down"));
     });
 
+    test("reports its own message, not the parser's, for a success it cannot read", async () => {
+      fetchMock.mockResolvedValue(unreadable());
+      const { result } = render();
+
+      await waitFor(() =>
+        expect(result.current.mealDbRecommendationsError).toBe(
+          "Couldn't load meal suggestions right now."
+        )
+      );
+    });
+
+    test("reports its own message, not the server's, for a refusal", async () => {
+      fetchMock.mockResolvedValue(refusedWith("Meal search unavailable."));
+      const { result } = render();
+
+      await waitFor(() =>
+        expect(result.current.mealDbRecommendationsError).toBe(
+          "Couldn't load meal suggestions right now."
+        )
+      );
+    });
+
     test("still clears the loading flag", async () => {
       fetchMock.mockRejectedValue(new Error("network down"));
       const { result } = render();
@@ -229,6 +260,32 @@ describe("searching", () => {
 
       await waitFor(() => expect(result.current.mealDbError).toMatch(/recipes/i));
       expect(result.current.mealDbMeals).toEqual([]);
+    });
+
+    test("reports its own message, not the parser's, for a success it cannot read", async () => {
+      const { result } = render();
+      fetchMock.mockResolvedValue(mealsResponse([meal("1")]));
+      act(() => result.current.runMealDbSearch("penne"));
+      await waitFor(() => expect(result.current.mealDbMeals).toHaveLength(1));
+
+      fetchMock.mockResolvedValue(unreadable());
+      act(() => result.current.runMealDbSearch("risotto"));
+
+      await waitFor(() =>
+        expect(result.current.mealDbError).toBe("Couldn't load recipes right now.")
+      );
+      expect(result.current.mealDbMeals).toEqual([]);
+    });
+
+    test("reports its own message, not the server's, for a refusal", async () => {
+      const { result } = render();
+      fetchMock.mockResolvedValue(refusedWith("Meal search unavailable."));
+
+      act(() => result.current.runMealDbSearch("penne"));
+
+      await waitFor(() =>
+        expect(result.current.mealDbError).toBe("Couldn't load recipes right now.")
+      );
     });
 
     test("clears the loading flag", async () => {
