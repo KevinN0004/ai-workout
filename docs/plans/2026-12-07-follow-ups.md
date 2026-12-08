@@ -49,9 +49,9 @@ Departures from the text below (lines as on `0a9deee`):
 - **Task 3:**
   - Step 2's control found 1169 differences across 19 dashboard captures, among them the
     `background-color` of `.overview-card`, `.summary-list-row` and `.hub-card`, and the overview
-    card's `border-top-color`. The
-    spec described the control as moving SummaryView's sheet after theme; Step 2's appended
-    declarations are equivalent for these elements, and the spec now says so.
+    card's `border-top-color`. The spec described the control as moving SummaryView's sheet
+    after theme; Step 2's appended declarations are equivalent for these elements, and the spec
+    now says so.
   - The control does not reach the range button. The dump records its `border-top-color` in
     both its states, Week and Month, so the identical compare covers it.
 - **Task 4:**
