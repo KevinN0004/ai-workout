@@ -69,9 +69,8 @@ screen. Each keeps its `if (!res.ok) throw new Error(<its message>)`, and the re
   line before it has already thrown.
 - **The cast stays `Wire<…>`,** so the invariant "every JSON read in the client is cast"
   still checks each read, now as a `readJson(` call.
-- **Aborts and the `cancelled` checks are untouched.** One thing changes under them in the
-  three reads that abort, the exercises, the suggestions and the recipe search: an abort that
-  lands while `readJson` reads the body arrives as `readJson`'s plain `Error`, not an
+- **Aborts and the `cancelled` checks are untouched,** but in the three reads that abort (the
+  exercises, the suggestions and the recipe search) an abort that lands while `readJson` reads the body arrives as `readJson`'s plain `Error`, not an
   `AbortError`. Each of their cleanups sets `cancelled` before it aborts, so the load is still
   dropped, and each of their catch comments says so. The filter-options read has no
   `AbortController`.
@@ -103,8 +102,8 @@ today SummaryView's lose on stylesheet order alone. Three changes:
 **The proof** is #511's capture tool and states, compared against `main` before the change,
 and it must come back identical. A negative control on `main` shows that the compare would
 notice if the tied declarations mattered: with those declarations appended to the end of
-`theme.css`, after its Cards rule, the capture changes. It found 1169 differences across 19
-dashboard captures. This read "with SummaryView's sheet moved after theme"; the plan and the run
+`theme.css`, after its Cards rule, the capture changes. On `main`, the control found 1169
+differences across 19 dashboard captures. This read "with SummaryView's sheet moved after theme"; the plan and the run
 appended the declarations instead, which is equivalent for these elements.
 
 ### 4. CaloriesView and PlansView CSS (no visible change)
@@ -169,12 +168,12 @@ behaviour, is mutation-checked. No floor line changes.
 
 ## Not checked when this was written
 
-Both are now checked.
-
 - That each CSS candidate is overridden in every state. The scan reads text; PRs 3 and 4's
   compares are the proof. **Checked:** #517's and #518's compares against `main` came back
   identical, at every state and width; #518's also printed 13 pixels of noise on a home-page
   capture these sheets do not reach.
 - That the capture tool can draw the Plans view's hub cards from stubbed answers. #511
   extended it for the summary only. **Checked:** it can. #518's `dash-plans-hub` state draws
-  them from stubbed answers, with all six elements present at desktop, tablet and phone.
+  them from stubbed answers, with all six hub elements section 4 names present at desktop,
+  tablet and phone: `.hub-card-hint`, `.meal-day-type`, `.hub-list`, `.tips-week-list li`,
+  `.meal-track-pill` and `.tips-status-pill`.
