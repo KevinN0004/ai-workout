@@ -143,12 +143,12 @@ describe("the message builder", () => {
   });
 
   test("an error with no issue says the request is invalid", () => {
-    expect(getSchemaValidationMessage(undefined, "query")).toBe("Invalid request.");
+    expect(getSchemaValidationMessage(undefined)).toBe("Invalid request.");
     expect(getSchemaValidationMessage({ issues: [] })).toBe("Invalid request.");
   });
 
   test("cuts a message to 240 characters", () => {
-    expect(getSchemaValidationMessage(issue(["name"], "x".repeat(400)), "query")).toHaveLength(240);
+    expect(getSchemaValidationMessage(issue(["name"], "x".repeat(400)))).toHaveLength(240);
   });
 
   test("a wger list filter with an empty entry is refused at that entry", () => {

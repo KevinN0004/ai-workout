@@ -20,7 +20,7 @@ const SETTINGS = {
   STRAVA_BASE_URL: "http://strava.test"
 };
 const EMAIL = "strava-sync@example.com";
-// The profile this file's account signs up with; its assertions are written against it.
+// The profile this file's account signs up with; nothing here reads it back.
 const PROFILE = {
   firstName: "Jo",
   lastName: "Vance",

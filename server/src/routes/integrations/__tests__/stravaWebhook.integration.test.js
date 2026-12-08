@@ -28,7 +28,7 @@ const SETTINGS = {
   STRAVA_WEBHOOK_SUBSCRIPTION_ID: "77"
 };
 const EMAIL = "strava-webhook@example.com";
-// The profile this file's account signs up with; its assertions are written against it.
+// The profile this file's account signs up with; nothing here reads it back.
 const PROFILE = {
   firstName: "Jo",
   lastName: "Vance",
