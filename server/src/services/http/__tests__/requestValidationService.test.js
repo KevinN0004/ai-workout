@@ -6,7 +6,6 @@ import {
   validateQuery,
   validateSchemaInput
 } from "../requestValidationService.js";
-import { getValidationMessage } from "../apiSchemaService.js";
 import { wgerExercisesQuerySchema } from "../../../routes/external/validation.js";
 
 describe("requestValidationService", () => {
@@ -128,33 +127,28 @@ describe("validateQuery and validateParams", () => {
   });
 });
 
-describe("one message builder for bodies and queries", () => {
+describe("the message builder", () => {
   /**
    * @param {PropertyKey[]} path
    * @param {string} [message]
    */
   const issue = (path, message = "Too big") => ({ issues: [{ path, message }] });
 
-  test("a body issue keeps an array index in its path", () => {
-    expect(getValidationMessage(issue(["sets", 0, "reps"]))).toBe("sets.0.reps: Too big");
+  test("an issue keeps an array index in its path", () => {
+    expect(getSchemaValidationMessage(issue(["sets", 0, "reps"]))).toBe("sets.0.reps: Too big");
   });
 
-  test("a body issue with no path names the request", () => {
-    expect(getValidationMessage(issue([]))).toBe("request: Too big");
+  test("an issue with no path names the request", () => {
+    expect(getSchemaValidationMessage(issue([]))).toBe("request: Too big");
   });
 
-  test("a body error with no issue says the body is invalid", () => {
-    expect(getValidationMessage(undefined)).toBe("Invalid request body.");
-    expect(getValidationMessage({ issues: [] })).toBe("Invalid request body.");
-  });
-
-  test("a query error with no issue says the request is invalid", () => {
-    expect(getSchemaValidationMessage(undefined, "query")).toBe("Invalid request.");
+  test("an error with no issue says the request is invalid", () => {
+    expect(getSchemaValidationMessage(undefined)).toBe("Invalid request.");
+    expect(getSchemaValidationMessage({ issues: [] })).toBe("Invalid request.");
   });
 
   test("cuts a message to 240 characters", () => {
-    expect(getValidationMessage(issue(["name"], "x".repeat(400)))).toHaveLength(240);
-    expect(getSchemaValidationMessage(issue(["name"], "x".repeat(400)), "query")).toHaveLength(240);
+    expect(getSchemaValidationMessage(issue(["name"], "x".repeat(400)))).toHaveLength(240);
   });
 
   test("a wger list filter with an empty entry is refused at that entry", () => {
