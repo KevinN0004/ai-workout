@@ -1,7 +1,11 @@
 # The loose ends' follow-ups, design
 
-Status: **decided** 2026-12-07 with the owner. The plan is `docs/plans/2026-12-07-follow-ups.md`.
-Every file, line and figure below was read on `56ca3df`, where CI and Deploy were green.
+Status: **applied** 2026-12-08, in #515 to #518; main is `0a9deee`. Decided 2026-12-07
+with the owner. The plan is `docs/plans/2026-12-07-follow-ups.md`, which lists every departure.
+Every file, line and figure below was read on `56ca3df`, where CI and Deploy were green. Where
+the work found otherwise, the text below is corrected: an abort during the body read (section
+2), the negative control (section 3), and the one deletion the compare cannot see (section 4).
+Both items under "Not checked when this was written" are now checked.
 
 ## Where this comes from
 
@@ -65,7 +69,11 @@ screen. Each keeps its `if (!res.ok) throw new Error(<its message>)`, and the re
   line before it has already thrown.
 - **The cast stays `Wire<…>`,** so the invariant "every JSON read in the client is cast"
   still checks each read, now as a `readJson(` call.
-- **Aborts and the `cancelled` checks are untouched.**
+- **Aborts and the `cancelled` checks are untouched,** but in the three reads that abort (the
+  exercises, the suggestions and the recipe search) an abort that lands while `readJson` reads
+  the body arrives as `readJson`'s plain `Error`, not an `AbortError`. Each of their cleanups
+  sets `cancelled` before it aborts, so the load is still dropped, and each of their catch
+  comments says so. The filter-options read has no `AbortController`.
 
 Each read gains a test for the unreadable 2xx, written first, and the change is
 mutation-checked.
@@ -93,8 +101,11 @@ today SummaryView's lose on stylesheet order alone. Three changes:
 
 **The proof** is #511's capture tool and states, compared against `main` before the change,
 and it must come back identical. A negative control on `main` shows that the compare would
-notice if the tied declarations mattered: with SummaryView's sheet moved after theme, the
-capture changes.
+notice if the tied declarations mattered: with those declarations appended to the end of
+`theme.css`, after its Cards rule, the capture changes. On `main`, the control found 1169
+differences across 19 dashboard captures. This read "with SummaryView's sheet moved after
+theme"; the plan and the run appended the declarations instead, which is equivalent for these
+elements.
 
 ### 4. CaloriesView and PlansView CSS (no visible change)
 
@@ -129,6 +140,11 @@ checks each candidate by hand. A declaration that shows anywhere stays, and is r
 and the Plans view with a plan, saved exercises, a meals week and a tips week. A build search
 backs it: each deleted declaration is searched for as Lightning CSS writes it.
 
+The scan found exactly the list above. Two things the compare needed that this did not say: the
+chart shadow shows only with motion on, so a desktop capture with motion on was added; and
+`.chart-line`'s `stroke: #ffffff` equals theme's `#fff`, so the compare cannot see that deletion,
+and only the build search covers it. The Calories view's second chart is workouts per day.
+
 ## How it ships
 
 One PR per item, through the house process:
@@ -154,6 +170,11 @@ behaviour, is mutation-checked. No floor line changes.
 ## Not checked when this was written
 
 - That each CSS candidate is overridden in every state. The scan reads text; PRs 3 and 4's
-  compares are the proof.
+  compares are the proof. **Checked:** #517's and #518's compares against `main` came back
+  identical, at every state and width; #518's also printed 13 pixels of noise on a home-page
+  capture these sheets do not reach.
 - That the capture tool can draw the Plans view's hub cards from stubbed answers. #511
-  extended it for the summary only.
+  extended it for the summary only. **Checked:** it can. #518's `dash-plans-hub` state draws
+  them from stubbed answers, with all six hub elements section 4 names present at desktop,
+  tablet and phone: `.hub-card-hint`, `.meal-day-type`, `.hub-list`, `.tips-week-list li`,
+  `.meal-track-pill` and `.tips-status-pill`.
