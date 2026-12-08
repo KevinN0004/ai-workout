@@ -64,6 +64,8 @@ export default function useMealDbSearch(mealTrack) {
               credentials: "include",
               signal: controller.signal
             });
+            // A refusal shows this read's own message, not the server's, so it
+            // is thrown before readJson.
             if (!res.ok) {
               throw new Error("Couldn't load meal suggestions right now.");
             }
@@ -90,8 +92,9 @@ export default function useMealDbSearch(mealTrack) {
         }));
         setMealDbRecommendations(deduped);
       } catch (/** @type {any} */ err) {
-        // `err` is fetch's AbortError when the load is superseded, or the Error
-        // thrown above or by readJson.
+        // Cleanup sets `cancelled` before it aborts, so a superseded load is dropped
+        // whether it rejects as fetch's AbortError or as readJson's Error for an
+        // aborted body read; any other `err` is an Error from fetch, readJson or above.
         if (cancelled || err?.name === "AbortError") return;
         setMealDbRecommendations([]);
         setMealDbRecommendationsError(err?.message || "Couldn't load meal suggestions right now.");
@@ -137,6 +140,8 @@ export default function useMealDbSearch(mealTrack) {
           credentials: "include",
           signal: controller.signal
         });
+        // A refusal shows this read's own message, not the server's, so it is
+        // thrown before readJson.
         if (!res.ok) {
           throw new Error("Couldn't load recipes right now.");
         }
@@ -149,8 +154,9 @@ export default function useMealDbSearch(mealTrack) {
           .filter((item) => item.id && item.title);
         setMealDbMeals(normalized);
       } catch (/** @type {any} */ err) {
-        // `err` is fetch's AbortError when the load is superseded, or the Error
-        // thrown above or by readJson.
+        // Cleanup sets `cancelled` before it aborts, so a superseded load is dropped
+        // whether it rejects as fetch's AbortError or as readJson's Error for an
+        // aborted body read; any other `err` is an Error from fetch, readJson or above.
         if (cancelled || err?.name === "AbortError") return;
         setMealDbMeals([]);
         setMealDbError(err?.message || "Couldn't load recipes right now.");

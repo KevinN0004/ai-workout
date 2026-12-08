@@ -115,6 +115,8 @@ export default function TipsView({
       setMetaError("");
       try {
         const res = await fetch("/api/wger/meta", { credentials: "include" });
+        // A refusal shows this read's own message, not the server's, so it is
+        // thrown before readJson.
         if (!res.ok) {
           throw new Error("Couldn't load filter options.");
         }
@@ -175,6 +177,8 @@ export default function TipsView({
           credentials: "include",
           signal: controller.signal
         });
+        // A refusal shows this read's own message, not the server's, so it is
+        // thrown before readJson.
         if (!res.ok) {
           throw new Error("Couldn't load exercises right now.");
         }
@@ -186,10 +190,10 @@ export default function TipsView({
           /** @type {LibraryItem[]} */ (Array.isArray(data?.exercises) ? data.exercises : [])
         );
       } catch (/** @type {any} */ err) {
-        // fetch rejects with an AbortError when this effect cleans up, or an Error;
-        // the refusal thrown above, and readJson's, are Errors.
-        // An abort is this effect's own cleanup, not a failure. A real failure
-        // empties the list and shows its error.
+        // fetch's rejections, the refusal thrown above, and readJson's throws are Errors.
+        // Cleanup sets `cancelled` before it aborts, so a superseded load is dropped
+        // whether it rejects as fetch's AbortError or as readJson's Error for an
+        // aborted body read. A real failure empties the list and shows its error.
         if (err?.name === "AbortError") return;
         if (cancelled) return;
         setLibraryError(err?.message || "Couldn't load exercises right now.");

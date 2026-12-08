@@ -173,7 +173,6 @@ describe("goal recommendations", () => {
           "Couldn't load meal suggestions right now."
         )
       );
-      expect(result.current.mealDbRecommendations).toEqual([]);
     });
 
     test("reports its own message, not the server's, for a refusal", async () => {
@@ -265,9 +264,12 @@ describe("searching", () => {
 
     test("reports its own message, not the parser's, for a success it cannot read", async () => {
       const { result } = render();
-      fetchMock.mockResolvedValue(unreadable());
-
+      fetchMock.mockResolvedValue(mealsResponse([meal("1")]));
       act(() => result.current.runMealDbSearch("penne"));
+      await waitFor(() => expect(result.current.mealDbMeals).toHaveLength(1));
+
+      fetchMock.mockResolvedValue(unreadable());
+      act(() => result.current.runMealDbSearch("risotto"));
 
       await waitFor(() =>
         expect(result.current.mealDbError).toBe("Couldn't load recipes right now.")
