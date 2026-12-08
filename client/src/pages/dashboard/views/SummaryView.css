@@ -51,18 +51,11 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
-  align-items: stretch;
-}
-
-.summary-view .overview-grid > * {
-  height: 100%;
 }
 
 .summary-view .overview-card {
   padding: 18px;
   border-radius: 18px;
-  display: grid;
-  gap: 10px;
 }
 
 .summary-view .overview-card h3 {
@@ -165,18 +158,11 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
-  align-items: stretch;
-}
-
-.summary-view .hub-grid > * {
-  height: 100%;
 }
 
 .summary-view .hub-card {
   padding: 16px;
   border-radius: 16px;
-  display: grid;
-  gap: 10px;
 }
 
 .summary-view .hub-card .card-section-foot {
