@@ -1,6 +1,7 @@
 /* PlansView, the dashboard's Weekly plan view: a row of hub cards for each of the workout
    week, the saved exercises, the meals week and the week's tips, and the day-detail modal.
-   Imported by the view, so it loads in the view's lazy chunk. */
+   Imported by the view, so it loads in the view's lazy chunk; theme.css colours the hints,
+   pills and lists. */
 
 /* ---- View and plan rows -------------------------------------------------- */
 .plans-view {
@@ -79,15 +80,13 @@
 
 .plans-view .hub-card-hint {
   font-size: 0.78rem;
-  color: #f2f2f2;
   margin: 0;
 }
 
 /* ---- Pills and lists ----------------------------------------------------- */
 .plans-view .meal-track-pill {
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  color: #f2f2f2;
-  background: rgba(255, 255, 255, 0.12);
+  border-width: 1px;
+  border-style: solid;
   border-radius: 999px;
   padding: 8px 12px;
   font-size: 0.82rem;
@@ -98,9 +97,8 @@
 }
 
 .plans-view .tips-status-pill {
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  color: #e3e3e3;
-  background: rgba(255, 255, 255, 0.1);
+  border-width: 1px;
+  border-style: solid;
   border-radius: 999px;
   padding: 8px 12px;
   font-size: 0.82rem;
@@ -112,7 +110,6 @@
 
 .plans-view .meal-day-type {
   margin-top: 8px;
-  color: #f2f2f2;
   font-size: 0.8rem;
   font-weight: 600;
 }
@@ -123,7 +120,6 @@
   list-style: disc;
   display: grid;
   gap: 6px;
-  color: #cecece;
   font-size: 0.85rem;
   line-height: 1.35;
 }
@@ -131,10 +127,6 @@
 .plans-view .meal-week-list li strong,
 .plans-view .tips-day-list li strong {
   color: #f3f3f3;
-}
-
-.plans-view .tips-week-list li {
-  color: #dcdcdc;
 }
 
 /* ---- Day-detail modal ---------------------------------------------------- */

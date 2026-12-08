@@ -1,6 +1,7 @@
 /* CaloriesView, the dashboard's Goal view (root .goal-view): the calorie, goal and
    progress-metric cards, with the stats, two seven-day charts, forms and logs. Imported by
-   the view, so it loads in the view's lazy chunk; theme.css recolours the charts. */
+   the view, so it loads in the view's lazy chunk; theme.css colours the chart lines and
+   labels. */
 
 /* ---- View and layout ----------------------------------------------------- */
 .goal-view {
@@ -76,21 +77,13 @@
 
 .goal-view .chart-line {
   fill: none;
-  stroke: #ffffff;
   stroke-width: 3;
-  filter: drop-shadow(0 6px 12px rgba(255, 255, 255, 0.35));
-}
-
-.goal-view .chart-line-alt {
-  stroke: #c7c7c7;
-  filter: drop-shadow(0 6px 12px rgba(255, 255, 255, 0.25));
 }
 
 .goal-view .chart-labels {
   display: flex;
   justify-content: space-between;
   font-size: 0.75rem;
-  color: #b3b3b3;
 }
 
 .goal-view .chart-labels span {
