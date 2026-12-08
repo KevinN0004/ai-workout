@@ -11,7 +11,8 @@ import { MEALDB_RECOMMENDATION_QUERIES } from "../data";
 //
 // The casts give the hook a track read as a plain string, including one no
 // goal has, and a submit event with only the preventDefault it calls.
-// Where a test changes the track, it renders the hook with its track as a prop.
+// `render` fixes the track at mount, so a test that changes the track calls
+// `renderHook` with the track as a prop.
 /** @typedef {import("../../planUtils.js").Track} Track */
 
 /**
@@ -158,7 +159,7 @@ describe("goal recommendations", () => {
       expect(result.current.mealDbRecommendations).toEqual([]);
     });
 
-    test("clears the sections a new track's failed load replaces", async () => {
+    test("clears the previous track's sections when the new track's load fails", async () => {
       fetchMock.mockImplementation(
         /** @param {string} url */
         async (url) =>
