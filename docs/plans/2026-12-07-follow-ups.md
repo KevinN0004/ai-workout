@@ -4,7 +4,7 @@
 
 **Status: done, 2026-12-08.**
 
-- **Tasks:** 0 is #514, 1 #515, 2 #516, 3 #517 and 4 #518, all live; main is `MAIN_AFTER_518`.
+- **Tasks:** 0 is #514, 1 #515, 2 #516, 3 #517 and 4 #518, all live; main is `0a9deee`.
   Task 5 is this close-out.
 - **Order:** each PR merged alone, in task order, on the owner's word, with `main`'s CI and Deploy
   green before the next. The work ran ahead of the merges: Tasks 2 and 3 were done and reviewed

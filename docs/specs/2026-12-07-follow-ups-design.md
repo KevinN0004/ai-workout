@@ -1,6 +1,6 @@
 # The loose ends' follow-ups, design
 
-Status: **applied** 2026-12-08, in #515 to #518; main is `MAIN_AFTER_518`. Decided 2026-12-07
+Status: **applied** 2026-12-08, in #515 to #518; main is `0a9deee`. Decided 2026-12-07
 with the owner. The plan is `docs/plans/2026-12-07-follow-ups.md`, which lists every departure.
 Every file, line and figure below was read on `56ca3df`, where CI and Deploy were green. Where
 the work found otherwise, the text below is corrected: an abort during the body read (section
