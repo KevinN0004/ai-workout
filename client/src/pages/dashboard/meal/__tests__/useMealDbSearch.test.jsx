@@ -11,6 +11,8 @@ import { MEALDB_RECOMMENDATION_QUERIES } from "../data";
 //
 // The casts give the hook a track read as a plain string, including one no
 // goal has, and a submit event with only the preventDefault it calls.
+// `render` fixes the track at mount, so a test that changes the track calls
+// `renderHook` with the track as a prop.
 /** @typedef {import("../../planUtils.js").Track} Track */
 
 /**
@@ -157,6 +159,33 @@ describe("goal recommendations", () => {
       expect(result.current.mealDbRecommendations).toEqual([]);
     });
 
+    test("clears the previous track's sections when the new track's load fails", async () => {
+      fetchMock.mockImplementation(
+        /** @param {string} url */
+        async (url) =>
+          url.includes("query=pasta")
+            ? { ok: false, json: async () => ({}) }
+            : mealsResponse([meal("1")])
+      );
+      const { result, rerender } = renderHook(
+        /** @param {{ track: string }} props */
+        ({ track }) => useMealDbSearch(/** @type {Track} */ (track)),
+        { initialProps: { track: "lean_strength" } }
+      );
+      await waitFor(() =>
+        expect(result.current.mealDbRecommendations).toHaveLength(
+          sectionsFor("lean_strength").length
+        )
+      );
+
+      rerender({ track: "endurance" });
+
+      await waitFor(() =>
+        expect(result.current.mealDbRecommendationsError).toMatch(/meal suggestions/i)
+      );
+      expect(result.current.mealDbRecommendations).toEqual([]);
+    });
+
     test("reports a network failure too", async () => {
       fetchMock.mockRejectedValue(new Error("network down"));
       const { result } = render();
@@ -254,9 +283,12 @@ describe("searching", () => {
   describe("when the search fails", () => {
     test("reports the error and clears the list", async () => {
       const { result } = render();
-      fetchMock.mockResolvedValue({ ok: false, json: async () => ({}) });
-
+      fetchMock.mockResolvedValue(mealsResponse([meal("1")]));
       act(() => result.current.runMealDbSearch("penne"));
+      await waitFor(() => expect(result.current.mealDbMeals).toHaveLength(1));
+
+      fetchMock.mockResolvedValue({ ok: false, json: async () => ({}) });
+      act(() => result.current.runMealDbSearch("risotto"));
 
       await waitFor(() => expect(result.current.mealDbError).toMatch(/recipes/i));
       expect(result.current.mealDbMeals).toEqual([]);
@@ -298,17 +330,35 @@ describe("searching", () => {
       expect(result.current.mealDbError).toBe("network down");
     });
 
-    // A request cancelled because the user typed something else is not a
-    // failure, and showing it as one would flash an error on every keystroke.
-    test("says nothing when the request was aborted", async () => {
+    // A request cancelled because a newer search replaced it is not a failure,
+    // and showing it as one would flash an error each time a search replaces
+    // another. A second search's cleanup aborts the first request, as in the
+    // browser. The second request never settles, so only the aborted first one
+    // can write the error.
+    test("says nothing when a newer search aborts the request", async () => {
       const { result } = render();
-      const abortError = new Error("The user aborted a request.");
-      abortError.name = "AbortError";
-      fetchMock.mockRejectedValue(abortError);
+      await waitFor(() => expect(result.current.mealDbRecommendationsLoading).toBe(false));
+      fetchMock.mockImplementation(
+        /**
+         * @param {string} _url
+         * @param {RequestInit} init
+         */
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener("abort", () =>
+              reject(new DOMException("The user aborted a request.", "AbortError"))
+            );
+          })
+      );
 
       act(() => result.current.runMealDbSearch("penne"));
+      await waitFor(() => expect(searchCalls("penne")).toHaveLength(1));
+      act(() => result.current.runMealDbSearch("risotto"));
+      await waitFor(() => expect(searchCalls("risotto")).toHaveLength(1));
+      // An act-wrapped tick lets a stray catch's update render.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
 
-      await waitFor(() => expect(result.current.mealDbLoading).toBe(false));
+      expect(searchCalls("penne")[0][1].signal.aborted).toBe(true);
       expect(result.current.mealDbError).toBe("");
     });
   });
