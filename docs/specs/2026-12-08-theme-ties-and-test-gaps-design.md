@@ -1,7 +1,6 @@
 # The follow-ups' follow-ups: theme ties and test gaps, design
 
-Status: **applied** 2026-12-08, in #521 to #524, awaiting merge; `main` is still `4472e2d`, and
-`main`'s commit is added here once the owner merges them. Decided 2026-12-08 with the owner. The
+Status: **applied** 2026-12-08, in #521 to #524; `main` is `f900216`. Decided 2026-12-08 with the owner. The
 plan is `docs/plans/2026-12-08-theme-ties-and-test-gaps.md`, which lists every departure. Every
 file, line and figure below was read on `4472e2d`, where CI and Deploy were green. Where the work
 found otherwise, the text below is corrected: whether a schema can reach the empty-part filter

@@ -2,18 +2,16 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status: done, 2026-12-08, awaiting merge.**
+**Status: done, 2026-12-08.**
 
-- **Tasks:** 0 is #520, 1 #521, 2 #522, 3 #523 and 4 #524, all open and CLEAN. None is merged, and
-  `main` is still `4472e2d`; the merge commits and `main`'s commit are added here when the owner
-  merges them. Task 5 is this close-out.
+- **Tasks:** 0 is #520 (`123ca6b`), 1 #521 (`59306cb`), 2 #522 (`a5a127a`), 3 #523 (`9b7198b`)
+  and 4 #524 (`f900216`), all live; `main` is `f900216`. Task 5 is this close-out.
 - **Order:** in task order, each task was done and passed its spec and quality reviews before the
   next started.
-- **Merging:** all five branch from `4472e2d`. By the house process they merge in task order,
-  #520 first and then #521 to #524, each brought up to `main` with `gh pr update-branch` and given
-  fresh CI before its merge. #523 and #524 both edit `useMealDbSearch.test.jsx`, and git merges
-  them cleanly (`git merge-tree --write-tree` exits 0). This close-out's branch sits on #520's, so
-  it merges after #520.
+- **Merging:** all five branched from `4472e2d` and merged in task order, on the owner's word,
+  each brought up to `main` with `gh pr update-branch` and given fresh CI first, with `main`'s CI
+  and Deploy green after each merge. #523 and #524 both edit `useMealDbSearch.test.jsx`, and git
+  merged them cleanly.
 
 Spec: `docs/specs/2026-12-08-theme-ties-and-test-gaps-design.md`. Every file, line and figure in
 the tasks below was read on `4472e2d`, where CI and Deploy were green.
@@ -514,10 +512,10 @@ Spec section 4. **Branch:** `refactor/one-abort-guard`.
 
 **Branch:** `docs/theme-ties-close-out`.
 
-- [ ] **Step 1:** This plan's status line becomes `done`, with the date, every PR, `main`'s
+- [x] **Step 1:** This plan's status line becomes `done`, with the date, every PR, `main`'s
       commit, and every departure from the text above. The spec's becomes `applied`, with a
       correction wherever the work found otherwise, and its "Not checked" items are marked as
       checked.
 - [x] **Step 2:** The plan lists what is left for the owner.
-- [ ] **Step 3:** The handoff memory and this effort's memory gain the outcome.
+- [x] **Step 3:** The handoff memory and this effort's memory gain the outcome.
 - [ ] **Step 4:** After the merge, delete this plan's local branches with `git branch -d`.
