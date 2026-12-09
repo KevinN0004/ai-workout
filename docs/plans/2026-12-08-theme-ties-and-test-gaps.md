@@ -85,8 +85,8 @@ Found while it ran, and left for the owner (lines as on each PR's branch):
   - `.plans-view .hub-card` (`PlansView.css:55-62`) ties theme's `.dashboard-page .card-shell`
     and loads later, so it wins, with the same values. Every Plans hub card carries `card-shell`
     (`PlansView.jsx:317-538`), so a change to theme's `display`, `gap` or `height` for cards would
-    not reach the Plans cards. Deleting the three declarations takes Task 2's compare, with
-    `dash-plans-hub`.
+    not reach the Plans cards. Safe to leave while its values match theme's. Deleting the three
+    declarations takes Task 2's compare, with `dash-plans-hub`.
   - `.dashboard-glance-card` (`glance-loading.css:23-31`) is one class less specific than
     `.dashboard-page .card-shell`, and every at-a-glance card carries `card-shell`
     (`DashboardAtAGlance.jsx:80-163`), so its `display`, `gap` and `height` lose at any load
