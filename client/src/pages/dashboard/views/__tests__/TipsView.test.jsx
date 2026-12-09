@@ -467,6 +467,7 @@ describe("TipsView", () => {
       const exercisesCall = fetchMock.mock.calls.find(([url]) =>
         String(url).includes("/api/wger/exercises")
       );
+      expect(exercisesCall).toBeDefined();
       expect(exercisesCall?.[1]?.signal?.aborted).toBe(false);
 
       unmount();
@@ -886,15 +887,16 @@ describe("TipsView", () => {
       expect(await screen.findByText("Save to plan")).toBeInTheDocument();
     });
 
-    test("a missing save handler leaves the button inert rather than throwing", async () => {
+    test("a missing save handler leaves the button inert", async () => {
       // Without the early return the call itself throws a TypeError, which
-      // the surrounding catch turns into an error message on screen -- so
-      // "it did not throw" alone does not distinguish the two.
+      // the surrounding catch turns into an error message on screen. The throw
+      // comes before the handler's first await, so that message would land
+      // inside the click's act, and the checks below need no wait.
       withExercises([exercise(7, "Row")]);
       renderView({ onSaveExerciseToPlan: undefined });
       const button = await screen.findByText("Save to plan");
 
-      expect(() => fireEvent.click(button)).not.toThrow();
+      fireEvent.click(button);
 
       expect(screen.queryByText(/Saved "Row"/)).toBeNull();
       expect(document.querySelector("p.error")).toBeNull();
