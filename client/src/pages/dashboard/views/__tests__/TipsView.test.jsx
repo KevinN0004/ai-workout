@@ -450,17 +450,28 @@ describe("TipsView", () => {
       expect(document.querySelector("p.error")).toBeNull();
     });
 
-    test("unmounting mid-flight does not write to a gone component", async () => {
+    // The exercises effect asks for its first page before its first await,
+    // so the request exists as soon as the view mounts, and the cleanup
+    // aborts it.
+    test("unmounting mid-flight aborts the exercises request", () => {
       const fetchMock = vi.fn(
-        () => new Promise((resolve) => setTimeout(() => resolve(ok({ exercises: [] })), 50))
+        /**
+         * @param {string} _url
+         * @param {RequestInit} [_init]
+         */
+        (_url, _init) => new Promise(() => {})
       );
       vi.stubGlobal("fetch", fetchMock);
 
       const { unmount } = renderView();
+      const exercisesCall = fetchMock.mock.calls.find(([url]) =>
+        String(url).includes("/api/wger/exercises")
+      );
+      expect(exercisesCall?.[1]?.signal?.aborted).toBe(false);
+
       unmount();
 
-      await new Promise((resolve) => setTimeout(resolve, 80));
-      expect(true).toBe(true);
+      expect(exercisesCall?.[1]?.signal?.aborted).toBe(true);
     });
   });
 
@@ -884,7 +895,6 @@ describe("TipsView", () => {
       const button = await screen.findByText("Save to plan");
 
       expect(() => fireEvent.click(button)).not.toThrow();
-      await new Promise((resolve) => setTimeout(resolve, 20));
 
       expect(screen.queryByText(/Saved "Row"/)).toBeNull();
       expect(document.querySelector("p.error")).toBeNull();
