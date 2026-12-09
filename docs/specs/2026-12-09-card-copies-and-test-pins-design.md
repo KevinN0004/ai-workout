@@ -1,6 +1,7 @@
 # The theme ties' left-overs: card copies and test pins, design
 
-Status: **applied** 2026-12-09, in #527 and #528. Decided 2026-12-09 with the owner. The plan is
+Status: **applied** 2026-12-09, in #527 and #528, awaiting merge; `main` is still `5ff09af`, and
+the merge commits are added here when the owner merges them. Decided 2026-12-09 with the owner. The plan is
 `docs/plans/2026-12-09-card-copies-and-test-pins.md`, which lists every departure. Every file,
 line and figure below was read on `5ff09af`, where CI and Deploy were green. Where the work found
 otherwise, the text below is corrected: how the Summary test finds the cards (section 1), and
@@ -67,7 +68,7 @@ still fail with its own guard, `TipsView.jsx:197`, deleted, as #524 showed it do
   `card-shell`. The three declarations go; `padding`, `border-radius` and `background` stay.
   The `grid-template-rows` the cards use already comes from theme. Two parts of the Plans cards'
   layout still come from PlansView.css, so a change to theme's card layout does not reach them:
-  the saved-exercise cards' own `gap: 8px` (`PlansView.css:291-293`), which is deliberate, and
+  the saved-exercise cards' own `gap: 8px` (`PlansView.css:294-296`), which is deliberate, and
   `.plans-view .plan-row-grid > * { height: 100%; }` (`:45-47`), left for the owner in the plan.
 - **The at-a-glance card's layout copy goes.** `.dashboard-glance-card`
   (`glance-loading.css:23-31`) sets the same three declarations at (0,1,0). Every at-a-glance card
@@ -110,8 +111,9 @@ PR 1 measures exact client coverage slack before and after. No floor line change
 - Whether the act-wrapped Tips wait catches a missing guard in every run. #524 found the recipe
   test without its wait caught one in only four of six; the plan runs the Tips mutation several
   times. **Checked:** it does. With `TipsView.jsx:197` deleted, the Tips abort test failed in 5 of
-  5 runs, and 3 of 3 in the spec review. The new meal test, with its guard deleted, failed in 6 of
-  6, and in only 1 of 3 with its act-wrapped tick also removed.
+  5 runs, and 3 of 3 in the spec review. The new meal test, with its guard deleted, failed in 8 of
+  8 runs across the implementer and both reviews, and in only 1 of 3 with its act-wrapped tick
+  also removed (those three ran the one test, not the whole file).
 - Whether Lightning CSS already merges the two identical Tips filter rules in the build, which
   would make the built `TipsView-*.css` byte-identical to `main`'s. **Checked:** it does. `main`'s
   build already writes `.tips-view .tips-filters input,.tips-view .tips-filters select{…}`, and

@@ -2,9 +2,10 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status: all tasks done, 2026-12-09; their PRs await the owner's word to merge.**
+**Status: Tasks 0 to 2 done, 2026-12-09; their PRs await the owner's word to merge.**
 
-- **Tasks:** 0 is #526, 1 is #527 and 2 is #528. Task 3 is this close-out.
+- **Tasks:** 0 is #526, 1 is #527 and 2 is #528, all open; `main` is still `5ff09af`. Task 3
+  is this close-out. Each merge commit is added here when the owner merges its PR.
 - **Order:** the tasks ran in order. Each was done, and passed its spec and quality reviews,
   before the next started.
 - **Branching:** Tasks 1 and 2 branched from `5ff09af` and touch disjoint files. This close-out
@@ -24,14 +25,16 @@ Departures and results (lines as on each PR's branch):
       covers the `return` at `:98`, that guard's true arm, and the false arm of the `finally`'s
       `if (!cancelled)`.
     - Coverage rerun with the old test files gave the old counts, so the gain is not noise.
-    - Slack after: statements 7.51, branches 5.79, functions 2.83, lines 4.98. No floor line
-      changed.
+    - Slack after, on `3709f96` (`e5ba096` changes only tests): statements 7.51, branches
+      5.79, functions 2.83, lines 4.98. No floor line changed.
   - **Mutations.** Each mutation in Step 6 was caught:
-    - the meal guard in 6 of 6 runs (quality review);
+    - the meal guard in 8 of 8 runs: 1 by the implementer, 1 in the spec review and 6 in the
+      quality review;
     - the Tips guard in 5 of 5 runs, and 3 of 3 in the spec review;
     - `card-shell` removed from the first overview card.
-  - **The act-wrapped tick is load-bearing.** With the meal guard deleted and the tick also
-    removed, the new test caught the mutant in only 1 of 3 runs.
+  - **The act-wrapped tick looks load-bearing.** With the meal guard deleted and the tick also
+    removed, the new test caught the mutant in only 1 of 3 runs. Those three ran the one test
+    (`-t`), while the six with the tick ran the whole file, so the conditions differ.
   - **A second commit, `e5ba096`, came from the quality review:**
     - The Summary test walks each grid's children (four cards each) instead of counting eight
       cards, so a new card without `card-shell` cannot slip past. A fourth mutation, on the
@@ -67,17 +70,24 @@ Found while it ran, and left for the owner (lines as on each PR's branch):
     loads after theme. Every child of `.plan-row-grid` is a `card-shell` hub card.
   - So a change to `.card-shell`'s `height` alone still would not reach the Plans cards.
   - Safe to leave while the values match.
-  - A fix deletes the rule and takes Task 2's compare. Whether MealView.css and TipsView.css
-    have the same pattern was not checked.
-- **"unmounting mid-flight does not write to a gone component"** (`TipsView.test.jsx:452-463`)
+  - A fix deletes the rule and takes Task 2's compare. The same `> * { height: 100% }` shape is
+    in MealView.css (`:217-219`) and TipsView.css (`:123-125`, `:199`); whether their children
+    carry `card-shell` was not checked.
+- **"unmounting mid-flight does not write to a gone component"** (`TipsView.test.jsx:453-464`)
   asserts `expect(true).toBe(true)`.
   - It fails only if something throws, so it pins nothing about what the component does after
-    unmounting. It has been like this on `main`.
+    unmounting. Its fetch mock ignores the signal, and React 19 does not warn about an update
+    after unmount, so deleting either `cancelled` guard changes nothing it sees. It has been
+    like this on `main`.
   - Safe to leave: a regression there writes nothing a visitor sees.
-  - A fix asserts that the request's signal was aborted, as the meal hook's unmount test does.
-- **The Tips file's other bare waits.** `:461` (the test above) and `:886` are not
+  - A fix asserts that the exercises request's signal was aborted, as the meal hook's unmount
+    test does. That pins the cleanup's abort, not the `cancelled` guards. The meta request has
+    no AbortController (`TipsView.jsx:111-153`), so nothing would pin its guard.
+- **The Tips file's other bare waits.** `:462` (the test above) and `:887` are not
   act-wrapped.
-  - Safe to leave: each test passes, and neither guards a catch.
+  - Safe to leave: each test passes. In `:887`'s test the catch, if reached, runs synchronously
+    inside the click's act, so the wait carries nothing; `:462`'s test asserts nothing after its
+    wait.
 - **"as in the browser" in the search abort test** (`useMealDbSearch.test.jsx:373`).
   - It attaches to the cleanup aborting the request. What copies the browser is the mock's
     `AbortError`, as #527 now says in the suggestions test.
@@ -389,7 +399,7 @@ Spec section 2. **Branch:** `chore/card-layout-copies`.
 
 **Branch:** `docs/card-copies-close-out`.
 
-- [x] **Step 1:** In this plan, set the status to done with each PR's number and merge commit,
+- [ ] **Step 1:** In this plan, set the status to done with each PR's number and merge commit,
       tick every step, and list the departures and results, as the theme ties plan does.
 - [x] **Step 2:** In the spec, set the status to applied, correct anything the work found
       otherwise, and answer both "Not checked" items.
