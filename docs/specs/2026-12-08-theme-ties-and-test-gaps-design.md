@@ -1,8 +1,12 @@
 # The follow-ups' follow-ups: theme ties and test gaps, design
 
-Status: **decided** 2026-12-08 with the owner. The plan is
-`docs/plans/2026-12-08-theme-ties-and-test-gaps.md`. Every file, line and figure below was read
-on `4472e2d`, where CI and Deploy were green.
+Status: **applied** 2026-12-08, in #521 to #524, awaiting merge; `main` is still `4472e2d`, and
+its commit is added here when the owner merges them. Decided 2026-12-08 with the owner. The plan
+is `docs/plans/2026-12-08-theme-ties-and-test-gaps.md`, which lists every departure. Every file,
+line and figure below was read on `4472e2d`, where CI and Deploy were green. Where the work found
+otherwise, the text below is corrected: how far a schema can reach the empty-part filter (owner's
+decision 2 and section 3), what section 2's negative control proves, and both reasons given in
+section 4. Both items under "Not checked when this was written" are now checked.
 
 ## Where this comes from
 
@@ -13,8 +17,10 @@ owner, under "Found while it ran, and left for the owner". The owner chose all s
 
 1. **All seven items are in scope,** in three groups: the CSS that theme overrides (items 1 to
    3), the test gaps (items 4 to 6), and the second abort guards (item 7).
-2. **The empty-part filter gets a test of the builder itself.** No schema can produce an empty
-   path part today (section 4), so the test feeds the builder directly.
+2. **The empty-part filter gets a test of the builder itself.** No current schema produces an
+   empty path part (section 3), so the test feeds the builder directly. This read "No schema can
+   produce an empty path part today (section 4)": a `z.record` can produce one, and the reasons
+   are in section 3.
 3. **The three second abort guards go,** and the one test that leans on a guard is rewritten
    to abort the way production does.
 
@@ -77,8 +83,12 @@ after a save, is covered by searching the build for the deleted declaration.
 
 **The proof** is the same compare. The deleted values equal theme's, so a compare that came
 back identical would also come back identical if it could not see these properties. A negative
-control on `main` shows that it can: a scratch edit to theme's `.card-shell` `gap` must change
-the summary captures.
+control on `main` shows that it can see the gaps: a scratch edit to theme's `.card-shell` `gap`
+must change the summary captures. This read "shows that it can", for every property. On `main`
+the control changed 53 captures, every summary card's `row-gap` and `column-gap` among them. But
+the dumps record `height` as the used pixel height and `align-items` as its keyword, so the
+`height: 100%` and `align-items: stretch` deletions rest on the identical layout and on the
+cascade checks the plan lists, not on the control.
 
 ### 3. The test gaps (tests only)
 
@@ -87,7 +97,9 @@ the summary captures.
   back to the label. No test passes such a path. A test in the "message builder" describe
   (`requestValidationService.test.js:130-165`) pins both. No current schema reaches the filter:
   none uses `z.record`, `.catchall` or `z.map`, and a strict object reports an unknown key at
-  an empty path. The test pins the builder's own contract.
+  an empty path. The test pins the builder's own contract. A schema could reach it, though: a
+  `z.record` given an empty-string key reports its issue at the path `[""]` (zod 4.6.7, checked
+  in node). So the filter guards a case no current schema reaches, and a future `z.record` would.
 - **A meal-search assertion that holds whatever happens.** "reports the error and clears the
   list" (`useMealDbSearch.test.jsx:255-263`) checks a list that starts empty. It loads a result
   first, as "reports its own message, not the parser's, for a success it cannot read" does, so
@@ -105,18 +117,23 @@ Each new assertion is shown to fail on the line it guards.
 
 Three catches test `err?.name === "AbortError"` beside `cancelled`: the suggestions and recipe
 catches (`useMealDbSearch.js:98`, `:160`) and the exercises catch (`TipsView.jsx:197`). Each
-`fetch` there is aborted only by its own effect's cleanup, which sets `cancelled` first, so
+`fetch` there is aborted only by its own effect's cleanup, which also sets `cancelled`, so
 `cancelled` already drops every abort. Each guard goes, and each catch comment says that
-`cancelled` is what drops a superseded load.
+`cancelled` is what drops a superseded load. This read "which sets `cancelled` first", as if that
+order held the guard. It does not: the rejection reaches the catch in a later microtask, after
+cleanup has returned, and swapping the two cleanup lines passes every test (#524's quality
+review).
 
 One test needs rewriting. "says nothing when the request was aborted"
 (`useMealDbSearch.test.jsx:303-313`) rejects `fetch` with an `AbortError` while `cancelled` is
 still false, which production cannot do; only the guard keeps it green. It becomes: start a
 search whose request waits on its signal, start another, and see the first request aborted and
 no error. The cleanup aborts the first request, as a quick second search does in production.
-The second request never settles, as in the Tips abort test (`TipsView.test.jsx:412-454`): a
-success would clear the error a missing guard had just set. The Tips test already aborts
-through the cleanup; only its comment, which names the guard that goes, changes.
+The second request never settles, as in the Tips abort test (`TipsView.test.jsx:412-454`), so
+only the aborted first one can write the error. This read "a success would clear the error a
+missing guard had just set", which is wrong: the success path never writes the error, and the
+second search's start clears it before the aborted request's catch runs. The Tips test already
+aborts through the cleanup; only its comment, which names the guard that goes, changes.
 
 The rewritten test is shown to fail when the recipe catch's `cancelled` check is removed.
 
@@ -144,6 +161,12 @@ PRs 3 and 4 measure exact coverage slack before and after. No floor line changes
 ## Not checked when this was written
 
 - That the capture tool can draw the Meal and Tips views' elements from stubbed answers, the
-  save confirmation above all.
+  save confirmation above all. **Checked:** it can. #521's `dash-meal`, `dash-tips`,
+  `dash-tips-guide` and `dash-tips-saved` states draw every element section 1 names, at desktop,
+  tablet and phone, and each state's check fails if one is missing. `dash-tips-saved` saves an
+  exercise against a mocked answer, so `.save-feedback` draws too, and no deletion rests on the
+  build search alone.
 - That the suggestions load can be made to fail for one track and not another with the
-  existing `fetch` mock; the new test may need its mock to answer by query.
+  existing `fetch` mock; the new test may need its mock to answer by query. **Checked:** it can,
+  by the URL. #523's mock fails every request whose URL holds `query=pasta`, which only
+  `endurance` asks for (`meal/data/recommendations.js:54`).
