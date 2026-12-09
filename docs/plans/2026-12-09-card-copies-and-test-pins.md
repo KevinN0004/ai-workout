@@ -2,14 +2,17 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status: Tasks 0 to 2 done, 2026-12-09; their PRs await the owner's word to merge.**
+**Status: done, 2026-12-09.**
 
-- **Tasks:** 0 is #526, 1 is #527 and 2 is #528, all open; `main` is still `5ff09af`. Task 3
-  is this close-out. Each merge commit is added here when the owner merges its PR.
+- **Tasks:** 0 is #526 (`9d7fc94`), 1 #527 (`af17c21`) and 2 #528 (`86db681`), all live;
+  `main` is `86db681`. Task 3 is this close-out.
 - **Order:** the tasks ran in order. Each was done, and passed its spec and quality reviews,
   before the next started.
 - **Branching:** Tasks 1 and 2 branched from `5ff09af` and touch disjoint files. This close-out
-  branched from Task 0's branch, because the plan and spec exist only there until #526 merges.
+  branched from Task 0's branch, because the plan and spec existed only there until #526 merged.
+- **Merging:** in task order, on the owner's word. Each PR was brought up to `main` with
+  `gh pr update-branch` and given fresh CI first, with `main`'s CI and Deploy green after each
+  merge.
 
 Spec: `docs/specs/2026-12-09-card-copies-and-test-pins-design.md`. Every file, line and figure in
 the tasks below was read on `5ff09af`, where CI and Deploy were green.
@@ -399,7 +402,7 @@ Spec section 2. **Branch:** `chore/card-layout-copies`.
 
 **Branch:** `docs/card-copies-close-out`.
 
-- [ ] **Step 1:** In this plan, set the status to done with each PR's number and merge commit,
+- [x] **Step 1:** In this plan, set the status to done with each PR's number and merge commit,
       tick every step, and list the departures and results, as the theme ties plan does.
 - [x] **Step 2:** In the spec, set the status to applied, correct anything the work found
       otherwise, and answer both "Not checked" items.

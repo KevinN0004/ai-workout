@@ -1,7 +1,6 @@
 # The theme ties' left-overs: card copies and test pins, design
 
-Status: **applied** 2026-12-09, in #527 and #528, awaiting merge; `main` is still `5ff09af`, and
-the merge commits are added here when the owner merges them. Decided 2026-12-09 with the owner. The plan is
+Status: **applied** 2026-12-09, in #527 and #528; `main` is `86db681`. Decided 2026-12-09 with the owner. The plan is
 `docs/plans/2026-12-09-card-copies-and-test-pins.md`, which lists every departure. Every file,
 line and figure below was read on `5ff09af`, where CI and Deploy were green. Where the work found
 otherwise, the text below is corrected: how the Summary test finds the cards (section 1), and
