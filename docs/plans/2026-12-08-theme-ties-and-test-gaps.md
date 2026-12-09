@@ -7,23 +7,26 @@
 - **Tasks:** 0 is #520, 1 #521, 2 #522, 3 #523 and 4 #524, all open and CLEAN. None is merged, and
   `main` is still `4472e2d`; the merge commits and `main`'s commit are added here when the owner
   merges them. Task 5 is this close-out.
-- **Order:** each task was done, spec-reviewed and quality-reviewed in task order, and its PR
-  opened before the next task started. None merged while the work ran: on the owner's "proceed",
-  the work ran ahead of the merges.
+- **Order:** in task order, each task was done and passed its spec and quality reviews before the
+  next started.
+- **Merging:** all five branch from `4472e2d`. By the house process they merge in task order,
+  #520 first and then #521 to #524, each brought up to `main` with `gh pr update-branch` and given
+  fresh CI before its merge. #523 and #524 both edit `useMealDbSearch.test.jsx`, and git merges
+  them cleanly (`git merge-tree --write-tree` exits 0). This close-out's branch sits on #520's, so
+  it merges after #520.
 
 Spec: `docs/specs/2026-12-08-theme-ties-and-test-gaps-design.md`. Every file, line and figure in
 the tasks below was read on `4472e2d`, where CI and Deploy were green.
 
-Departures from the text below (lines as on each PR's branch):
+Departures and results (lines as on each PR's branch):
 
-- **Conventions:** the implementers committed and never pushed. The controller pushed each
-  branch and opened its PR, which is what each task's "push and open the PR" came to.
+- **Conventions:** each implementer committed; the controller pushed and opened each PR.
 - **Task 1 (#521):**
   - Step 2 added a fourth state, `dash-tips-saved`, at desktop, tablet and phone. It saves an
-    exercise against a mocked POST, so `.save-feedback` draws, which the plan allowed it might
-    not. For it, the tool's `routeApi` gained a `savedExercise` answer beside the `mealdb`,
-    `wgerMeta` and `wgerExercises` ones.
-  - Step 4 left `.tips-view .save-feedback` empty, so the rule is deleted, and its section
+    exercise against a mocked POST. The plan allowed that `.save-feedback` might not draw; with
+    this state it does. For it, the tool's `routeApi` gained a `savedExercise` answer beside the
+    `mealdb`, `wgerMeta` and `wgerExercises` ones.
+  - As Step 4 allows, the emptied `.tips-view .save-feedback` rule is deleted; its section
     comment, "Blocks and save feedback", is now "Blocks".
   - A second commit, `39778ef`, rewords both headers (quality review). The Meal header says theme
     colours the pills "all but their hover and active borders"; the Tips header names
@@ -35,11 +38,7 @@ Departures from the text below (lines as on each PR's branch):
   - Step 2's control changed 53 captures, with 4577 differences: every summary card's `row-gap`
     and `column-gap` went from `10px` to `11px`, and its height followed. The at-a-glance cards,
     which also carry `card-shell`, changed too.
-  - The dumps record `height` as the used pixel height and `align-items` as its keyword, so the
-    control proves only that the compare sees the gaps. The `height: 100%` and
-    `align-items: stretch` deletions rest on the identical layout and the cascade checks: every
-    card carries `card-shell` and both grids `equal-card-grid`, theme's three rules are at the top
-    level, and SummaryView's rules come first in the built `index-*.css`.
+  - The control proves only that the compare sees the gaps (spec section 2).
   - Step 6: the built `PlansView-*.css` is byte-identical to `main`'s.
   - A second commit, `c2c4891`, rewrites SummaryView.css's header to name `.card-shell` and
     `.equal-card-grid` as what lays out and sizes the overview and hub cards (quality review).
@@ -47,50 +46,56 @@ Departures from the text below (lines as on each PR's branch):
   - The code is the plan's. A second commit, `e42d06d`, renames the server test to "an empty
     part is left out of the path, and a path of only empty parts names the request" and the
     client test to "clears the previous track's sections when the new track's load fails". The
-    opening comment's new line now says why: `render` fixes the track at mount (quality review).
+    opening comment's new line is now two lines, saying why: `render` fixes the track at mount
+    (quality review).
   - Step 7's second mutation was also caught by "…a success it cannot read", as the plan
     expected. Step 8: the covered and total counts did not change on either side.
 - **Task 4 (#524):**
-  - Two of the plan's reasons are wrong. The quality review found both with experiments, and a
-    second commit, `dd71620`, corrects the comments that carried them:
-    - Step 2 says the second request never settles because "a success would clear the error a
-      missing guard had just set". The success path never writes the error, and the second
-      search's start clears it before the aborted request's catch runs. The request still never
-      settles, for another reason: so that only the aborted first one can write the error.
-    - Steps 3 and 4 say cleanup sets `cancelled` before it aborts, as if that order held the
-      guard. It does not: the rejection reaches the catch in a later microtask, and swapping the
-      two cleanup lines passes every test. What holds is that only cleanup aborts these
-      controllers, and cleanup also sets `cancelled`.
-  - The Tips catch comment keeps its own first and last sentences around the new middle one.
+  - Two of the plan's reasons in Steps 2 to 4 are wrong. The quality review found both with
+    experiments, and a second commit, `dd71620`, corrects the comments that carried them; spec
+    section 4 gives each.
+  - Step 3: the Tips catch comment keeps its own first and last sentences; only the middle one
+    takes the plan's text, as `dd71620` corrects it.
   - A comment explains the recipe test's act-wrapped 30 ms wait. Without the wait, a missing
     guard was caught in only four of six runs.
-  - Step 6's second mutation survives: the suggestions catch's `cancelled` check has no test that
-    fails without it. That was already so on `main`, where deleting that catch's whole guard
-    line fails no test. It is listed below.
+  - Step 6's second mutation survives, as it would on `main`; see below.
 
 Found while it ran, and left for the owner (lines as on each PR's branch):
 
 - **The suggestions catch's `cancelled` check** (`useMealDbSearch.js:98`, #524) has no test that
-  fails without it; with it deleted, the whole client suite passes. A test would change the track
-  while the suggestions load is in flight and check that no error shows.
-- **The Tips abort test's 30 ms wait** (`TipsView.test.jsx:447`, #524) is a bare `setTimeout`, not
-  wrapped in `act` and with no comment, unlike the recipe test's.
+  fails without it; with it deleted, the whole client suite passes. The code is correct today, so
+  this is safe to leave: only a regression would go unnoticed. A fix takes a test that changes the
+  track while the suggestions load is in flight and checks that no error shows, and is proved by
+  that test failing with the check deleted.
+- **The Tips abort test's 30 ms wait** (`TipsView.test.jsx:447`, #524; `:451` on `main`) is a bare
+  `setTimeout`, not wrapped in `act` and with no comment, unlike the recipe test's. It is
+  unchanged from `main`, so #524 did not introduce it, and Step 6's Tips mutation was caught
+  through it, so it is safe to leave. A fix wraps it in `act` with a one-line comment, as the
+  recipe test does.
 - **TipsView.css's filter rules**, `.tips-view .tips-filters input` (`:59-69`) and
   `.tips-view .tips-filters select` (`:71-81`, #521), have identical bodies and could be one
-  selector list. They were identical on `main` too.
+  selector list. They were identical on `main` too. Safe to leave; a merge takes #521's `dash-tips`
+  states and the capture compare.
 - **The summary cards' layout** now comes only from `card-shell` and `equal-card-grid`
   (`SummaryView.jsx:184-380`). No unit or E2E test pins those classes on the cards; only
-  SummaryView.css's header names them.
+  SummaryView.css's header names them. Safe to leave: a dropped class would show in the capture
+  compare. A fix takes a test asserting that each `.overview-card` and `.hub-card` carries
+  `card-shell`.
 - **Two more copies of theme's card layout** restate `display: grid; gap: 10px; height: 100%`:
   - `.plans-view .hub-card` (`PlansView.css:55-62`) ties theme's `.dashboard-page .card-shell`
-    and loads later, so it is live, with the same values.
-  - `.dashboard-glance-card` (`glance-loading.css:23-31`) has one class less than
+    and loads later, so it wins, with the same values. Every Plans hub card carries `card-shell`
+    (`PlansView.jsx:317-538`), so a change to theme's `display`, `gap` or `height` for cards would
+    not reach the Plans cards. Deleting the three declarations takes Task 2's compare, with
+    `dash-plans-hub`.
+  - `.dashboard-glance-card` (`glance-loading.css:23-31`) is one class less specific than
     `.dashboard-page .card-shell`, and every at-a-glance card carries `card-shell`
-    (`DashboardAtAGlance.jsx:80-163`), so those three declarations never show. #522's control
-    moved those cards' `row-gap` with theme's. Deleting them takes Task 2's compare.
+    (`DashboardAtAGlance.jsx:80-163`), so its `display`, `gap` and `height` lose at any load
+    order. Safe to leave; deleting them is a tidy-up only. The proof is that specificity check
+    plus Task 2's compare: #522's control shows the compare sees these cards' gaps; it did not
+    exercise their `height` or `display`.
 - **The message builder's empty-part filter** (`requestValidationService.js:31`) guards a case no
   current schema reaches. A future `z.record` would reach it: given an empty-string key, it
-  reports its issue at the path `[""]`.
+  reports its issue at the path `[""]`. Keep it: #523's test pins it.
 
 **Goal:** Close the seven items the follow-ups plan left for the owner: the CSS that theme
 always overrides in the Meal, Tips, Plans and Summary views, three test gaps, and three second
