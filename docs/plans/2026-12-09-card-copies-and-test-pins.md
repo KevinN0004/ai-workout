@@ -2,10 +2,90 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status: planned, 2026-12-09.**
+**Status: all tasks done, 2026-12-09; their PRs await the owner's word to merge.**
+
+- **Tasks:** 0 is #526, 1 is #527 and 2 is #528. Task 3 is this close-out.
+- **Order:** the tasks ran in order. Each was done, and passed its spec and quality reviews,
+  before the next started.
+- **Branching:** Tasks 1 and 2 branched from `5ff09af` and touch disjoint files. This close-out
+  branched from Task 0's branch, because the plan and spec exist only there until #526 merges.
 
 Spec: `docs/specs/2026-12-09-card-copies-and-test-pins-design.md`. Every file, line and figure in
 the tasks below was read on `5ff09af`, where CI and Deploy were green.
+
+Departures and results (lines as on each PR's branch):
+
+- **Conventions:** each implementer committed, and the controller pushed and opened each PR.
+  This close-out was written by the controller.
+- **Task 1 (#527):**
+  - **Step 7 was wrong.** Client coverage rose by 1 statement and 2 branches, all in
+    `useMealDbSearch.js`, where the plan expected no change.
+    - The new meal test is the first to reach the suggestions catch with `cancelled` true. It
+      covers the `return` at `:98`, that guard's true arm, and the false arm of the `finally`'s
+      `if (!cancelled)`.
+    - Coverage rerun with the old test files gave the old counts, so the gain is not noise.
+    - Slack after: statements 7.51, branches 5.79, functions 2.83, lines 4.98. No floor line
+      changed.
+  - **Mutations.** Each mutation in Step 6 was caught:
+    - the meal guard in 6 of 6 runs (quality review);
+    - the Tips guard in 5 of 5 runs, and 3 of 3 in the spec review;
+    - `card-shell` removed from the first overview card.
+  - **The act-wrapped tick is load-bearing.** With the meal guard deleted and the tick also
+    removed, the new test caught the mutant in only 1 of 3 runs.
+  - **A second commit, `e5ba096`, came from the quality review:**
+    - The Summary test walks each grid's children (four cards each) instead of counting eight
+      cards, so a new card without `card-shell` cannot slip past. A fourth mutation, on the
+      last hub card (`SummaryView.jsx:380`), is caught too.
+    - Its comment no longer says `.equal-card-grid` stretches the cards. A grid item without a
+      set height stretches by default, and `.card-shell` already sets the height.
+    - The meal comment now names the mock's `AbortError` as what copies the browser.
+- **Task 2 (#528):**
+  - Step 1's checks all held.
+  - **Step 5:** the compare printed `identical` over 80 states, with no NOISE rows.
+  - **Steps 3 and 6** captured a subset: `dash-summary` (it has desktop and phone only) and
+    `dash-plans-hub` at three viewports. Each was compared with the same subset of the full
+    capture.
+    - On `main`, the 11px gap moved the four at-a-glance cards in every state and the summary
+      cards, and no Plans hub card.
+    - On the branch, it also moved 16 Plans hub cards per viewport: 7 workout-day buttons,
+      7 meal-day buttons and 2 tips cards.
+    - The two saved-exercise cards stayed at 8px on both sides. Their gap comes from
+      `.plans-view .saved-exercise-card` (`PlansView.css:291-293`), not from either copy.
+    - No state in the controls draws an empty-state hub card. By reading, it follows theme like
+      the others, and the full compare, which draws one in `dash-plans`, was identical.
+  - **Step 7:** only `PlansView-*.css` and `index-*.css` differ, each by its three deleted
+    declarations.
+    - `TipsView-*.css` is byte-identical: Lightning CSS already wrote the two filter rules as
+      one in `main`'s build.
+    - The spec review rebuilt both sides and matched every built file byte for byte.
+  - There was no second commit: both reviews approved `f12f22f` as it stood.
+
+Found while it ran, and left for the owner (lines as on each PR's branch):
+
+- **The Plans cards' height is still set locally.**
+  - `.plans-view .plan-row-grid > * { height: 100%; }` (`PlansView.css:45-47`) is (0,2,0) and
+    loads after theme. Every child of `.plan-row-grid` is a `card-shell` hub card.
+  - So a change to `.card-shell`'s `height` alone still would not reach the Plans cards.
+  - Safe to leave while the values match.
+  - A fix deletes the rule and takes Task 2's compare. Whether MealView.css and TipsView.css
+    have the same pattern was not checked.
+- **"unmounting mid-flight does not write to a gone component"** (`TipsView.test.jsx:452-463`)
+  asserts `expect(true).toBe(true)`.
+  - It fails only if something throws, so it pins nothing about what the component does after
+    unmounting. It has been like this on `main`.
+  - Safe to leave: a regression there writes nothing a visitor sees.
+  - A fix asserts that the request's signal was aborted, as the meal hook's unmount test does.
+- **The Tips file's other bare waits.** `:461` (the test above) and `:886` are not
+  act-wrapped.
+  - Safe to leave: each test passes, and neither guards a catch.
+- **"as in the browser" in the search abort test** (`useMealDbSearch.test.jsx:373`).
+  - It attaches to the cleanup aborting the request. What copies the browser is the mock's
+    `AbortError`, as #527 now says in the suggestions test.
+  - Safe to leave: it is a comment.
+- **PlansView.css's header** says `.card-shell` lays out the hub cards. The saved-exercise and
+  empty-state cards adjust that in the same file (an 8px gap, `align-content`).
+  - The quality review judged the wording true enough, and it matches `SummaryView.css`'s.
+  - Safe to leave.
 
 **Goal:** Close the five actionable items the theme ties plan left for the owner: three test
 gaps and three CSS copies of rules that theme already sets.
@@ -78,7 +158,7 @@ capture tool), Lightning CSS (the build), Prettier, knip.
 
 **Branch:** `docs/card-copies-plan`.
 
-- [ ] Commit `docs/specs/2026-12-09-card-copies-and-test-pins-design.md` and this plan, run
+- [x] Commit `docs/specs/2026-12-09-card-copies-and-test-pins-design.md` and this plan, run
       `format:check` and `test:scripts`, push and open the PR.
 
 ---
@@ -95,9 +175,9 @@ Spec section 1. **Branch:** `test/card-and-abort-pins`.
 - Modify: `client/src/pages/dashboard/views/__tests__/SummaryView.test.jsx` (a new describe at
   the end of `describe("SummaryView")`)
 
-- [ ] **Step 1: Measure coverage before**, as the conventions say, into `$S/t1-cov-before.txt`.
+- [x] **Step 1: Measure coverage before**, as the conventions say, into `$S/t1-cov-before.txt`.
       Record the four counts and slacks.
-- [ ] **Step 2: Add the suggestions abort test.** In `useMealDbSearch.test.jsx`, inside
+- [x] **Step 2: Add the suggestions abort test.** In `useMealDbSearch.test.jsx`, inside
       `describe("goal recommendations")`, directly after the test "aborts the in-flight requests
       when unmounted", add:
 
@@ -145,7 +225,7 @@ Spec section 1. **Branch:** `test/card-and-abort-pins`.
   `npx vitest run src/pages/dashboard/meal/__tests__/useMealDbSearch.test.jsx --root client > "$S/t1-meal.txt" 2>&1; echo "exit=$?"`.
   Expected: exit 0.
 
-- [ ] **Step 3: Rewrap the Tips wait.** In `TipsView.test.jsx`, in "an aborted request is not
+- [x] **Step 3: Rewrap the Tips wait.** In `TipsView.test.jsx`, in "an aborted request is not
       reported as an error" (`:412-450`), replace line 447:
 
   ```jsx
@@ -162,7 +242,7 @@ Spec section 1. **Branch:** `test/card-and-abort-pins`.
   `act` is already imported. Leave the waits at `:461` and `:886` alone (spec section 1). Run the
   file; expected: exit 0.
 
-- [ ] **Step 4: Add the card-class test.** In `SummaryView.test.jsx`, as the last block inside
+- [x] **Step 4: Add the card-class test.** In `SummaryView.test.jsx`, as the last block inside
       `describe("SummaryView")`, add:
 
   ```jsx
@@ -185,9 +265,9 @@ Spec section 1. **Branch:** `test/card-and-abort-pins`.
 
   Run the file; expected: exit 0.
 
-- [ ] **Step 5: Format, then commit** the three test files:
+- [x] **Step 5: Format, then commit** the three test files:
       `test: pin the suggestions abort guard, the Summary card classes, and wrap the Tips wait in act`.
-- [ ] **Step 6: Mutate.** On the committed tree, one at a time, each reverted before the next:
+- [x] **Step 6: Mutate.** On the committed tree, one at a time, each reverted before the next:
   1. Delete `if (cancelled) return;` at `useMealDbSearch.js:98` (the suggestions catch, under
      the three-line comment). Run `useMealDbSearch.test.jsx`. Expected: the new test fails,
      with `mealDbRecommendationsError` holding the abort's message.
@@ -196,9 +276,9 @@ Spec section 1. **Branch:** `test/card-and-abort-pins`.
      fails in all five. Report the count if not.
   3. Remove `card-shell` from the first overview card's `className` (`SummaryView.jsx:185`).
      Run `SummaryView.test.jsx`. Expected: the new test fails.
-- [ ] **Step 7: Measure coverage after**, into `$S/t1-cov-after.txt`. Expected: the counts do
+- [x] **Step 7: Measure coverage after**, into `$S/t1-cov-after.txt`. Expected: the counts do
       not change (tests only), and every slack is at 0 or above.
-- [ ] **Step 8: Gates.** Run every gate in the conventions. Report each exit code and each
+- [x] **Step 8: Gates.** Run every gate in the conventions. Report each exit code and each
       suite's `Tests` line.
 
 ---
@@ -213,7 +293,7 @@ Spec section 2. **Branch:** `chore/card-layout-copies`.
 - Modify: `client/src/pages/dashboard/views/PlansView.css:1-4`, `:55-62`
 - Modify: `client/src/pages/dashboard/styles/glance-loading.css:23-31`
 
-- [ ] **Step 1: Check the cascade.** Confirm on the branch, before editing, and report each:
+- [x] **Step 1: Check the cascade.** Confirm on the branch, before editing, and report each:
   - every element with `hub-card` in `PlansView.jsx` also has `card-shell` (`:317`, `:337`,
     `:383`, `:416`, `:438`, `:473`, `:524`, `:538`), and nothing else in `client/src` renders
     `hub-card` inside `.plans-view`;
@@ -227,16 +307,16 @@ Spec section 2. **Branch:** `chore/card-layout-copies`.
 
   A check that fails stops the task: report it.
 
-- [ ] **Step 2: Capture `main`.** On the branch with no change yet, build, keep a copy of
+- [x] **Step 2: Capture `main`.** On the branch with no change yet, build, keep a copy of
       `client/dist/assets/*.css` under `$S/t2/dist-main/`, and capture into `$S/t2/shots-main`.
-- [ ] **Step 3: The control on `main`.** Change `gap: 10px;` to `gap: 11px;` in
+- [x] **Step 3: The control on `main`.** Change `gap: 10px;` to `gap: 11px;` in
       `.dashboard-page .card-shell` (`theme.css:180`), build, capture into
       `$S/t2/shots-main-control`, compare with `$S/t2/shots-main`, and revert with
       `git checkout -- client/src/pages/dashboard/styles/theme.css`. Expected: the at-a-glance
       cards' and the summary cards' `row-gap` and `column-gap` change; the Plans hub cards'
       (`dash-plans-hub`) do not, because `PlansView.css`'s copy wins. Report the capture and
       difference counts and which states changed.
-- [ ] **Step 4: Edit the sheets.**
+- [x] **Step 4: Edit the sheets.**
   - `TipsView.css`: replace the two rules at `:59-81` with one:
 
     ```css
@@ -287,20 +367,20 @@ Spec section 2. **Branch:** `chore/card-layout-copies`.
     The file starts with a byte-order mark; keep it, and check with `git diff` that line 1 is
     unchanged.
 
-- [ ] **Step 5: Capture the branch.** Build, keep `client/dist/assets/*.css` under
+- [x] **Step 5: Capture the branch.** Build, keep `client/dist/assets/*.css` under
       `$S/t2/dist-branch/`, capture into `$S/t2/shots-branch`, and compare with
       `$S/t2/shots-main`. Expected: `identical`, or NOISE rows only.
-- [ ] **Step 6: The control on the branch.** The same scratch edit as Step 3, built and
+- [x] **Step 6: The control on the branch.** The same scratch edit as Step 3, built and
       captured into `$S/t2/shots-branch-control`, compared with `$S/t2/shots-branch`, then
       reverted. Expected: as Step 3, and now the `dash-plans-hub` hub cards' `row-gap` and
       `column-gap` change too. Report the counts.
-- [ ] **Step 7: Diff the built CSS.** Match each file in `$S/t2/dist-main/` to its branch
+- [x] **Step 7: Diff the built CSS.** Match each file in `$S/t2/dist-main/` to its branch
       counterpart by the name before the hash, and diff each pair (a formatter such as
       `npx prettier --parser css` on both sides first makes the diff readable). Expected: the
       Tips filter rules are one rule or already were (spec, "Not checked"; report which), the
       Plans hub card rule lost `display`, `gap` and `height`, the glance card rule lost the same
       three, and nothing else changed.
-- [ ] **Step 8: Format, gates, commit:**
+- [x] **Step 8: Format, gates, commit:**
       `chore: drop the card layout copies theme already sets, and merge the Tips filter rules`.
 
 ---
@@ -309,11 +389,11 @@ Spec section 2. **Branch:** `chore/card-layout-copies`.
 
 **Branch:** `docs/card-copies-close-out`.
 
-- [ ] **Step 1:** In this plan, set the status to done with each PR's number and merge commit,
+- [x] **Step 1:** In this plan, set the status to done with each PR's number and merge commit,
       tick every step, and list the departures and results, as the theme ties plan does.
-- [ ] **Step 2:** In the spec, set the status to applied, correct anything the work found
+- [x] **Step 2:** In the spec, set the status to applied, correct anything the work found
       otherwise, and answer both "Not checked" items.
-- [ ] **Step 3:** List anything found and left for the owner, each with whether it is safe to
+- [x] **Step 3:** List anything found and left for the owner, each with whether it is safe to
       leave.
 - [ ] **Step 4:** Format, run `format:check` and `test:scripts`, push and open the PR. After the
       merges, delete the local branches.
