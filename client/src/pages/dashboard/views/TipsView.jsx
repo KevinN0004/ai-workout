@@ -192,9 +192,8 @@ export default function TipsView({
       } catch (/** @type {any} */ err) {
         // fetch's rejections, the refusal thrown above, and readJson's throws are Errors.
         // Cleanup sets `cancelled` before it aborts, so a superseded load is dropped
-        // whether it rejects as fetch's AbortError or as readJson's Error for an
+        // however it rejects, as fetch's AbortError or as readJson's Error for an
         // aborted body read. A real failure empties the list and shows its error.
-        if (err?.name === "AbortError") return;
         if (cancelled) return;
         setLibraryError(err?.message || "Couldn't load exercises right now.");
         setExercises([]);
