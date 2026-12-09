@@ -947,4 +947,20 @@ describe("SummaryView", () => {
       expect(container.querySelectorAll(".summary-list-row")).toHaveLength(4);
     });
   });
+
+  describe("card layout", () => {
+    // The cards take their grid, gap and height from theme.css's .card-shell,
+    // and their grids stretch them through .equal-card-grid; SummaryView.css
+    // sets none of it, so a card without its class would lose its layout.
+    test("every overview and hub card is a card-shell in an equal-card-grid", () => {
+      const { container } = renderView();
+      const cards = Array.from(container.querySelectorAll(".overview-card, .hub-card"));
+      const grids = Array.from(container.querySelectorAll(".overview-grid, .hub-grid"));
+
+      expect(cards).toHaveLength(8);
+      for (const card of cards) expect(card).toHaveClass("card-shell");
+      expect(grids).toHaveLength(2);
+      for (const grid of grids) expect(grid).toHaveClass("equal-card-grid");
+    });
+  });
 });
