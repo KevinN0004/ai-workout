@@ -330,17 +330,35 @@ describe("searching", () => {
       expect(result.current.mealDbError).toBe("network down");
     });
 
-    // A request cancelled because the user typed something else is not a
-    // failure, and showing it as one would flash an error on every keystroke.
-    test("says nothing when the request was aborted", async () => {
+    // A request cancelled because a newer search replaced it is not a failure,
+    // and showing it as one would flash an error each time a search replaces
+    // another. A second search's cleanup aborts the first request, as in the
+    // browser. The second request never settles, so only the aborted first one
+    // can write the error.
+    test("says nothing when a newer search aborts the request", async () => {
       const { result } = render();
-      const abortError = new Error("The user aborted a request.");
-      abortError.name = "AbortError";
-      fetchMock.mockRejectedValue(abortError);
+      await waitFor(() => expect(result.current.mealDbRecommendationsLoading).toBe(false));
+      fetchMock.mockImplementation(
+        /**
+         * @param {string} _url
+         * @param {RequestInit} init
+         */
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener("abort", () =>
+              reject(new DOMException("The user aborted a request.", "AbortError"))
+            );
+          })
+      );
 
       act(() => result.current.runMealDbSearch("penne"));
+      await waitFor(() => expect(searchCalls("penne")).toHaveLength(1));
+      act(() => result.current.runMealDbSearch("risotto"));
+      await waitFor(() => expect(searchCalls("risotto")).toHaveLength(1));
+      // An act-wrapped tick lets a stray catch's update render.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
 
-      await waitFor(() => expect(result.current.mealDbLoading).toBe(false));
+      expect(searchCalls("penne")[0][1].signal.aborted).toBe(true);
       expect(result.current.mealDbError).toBe("");
     });
   });

@@ -412,15 +412,11 @@ describe("TipsView", () => {
     test("an aborted request is not reported as an error", async () => {
       // Changing a filter cancels the in-flight request. That is the app
       // working, not something to tell the visitor about. The replacement
-      // request is left hanging deliberately: if it resolved it would clear
-      // the error that a missing AbortError guard had just set, and the test
-      // would pass either way.
+      // request is left hanging deliberately, so only the aborted first one
+      // can write the error.
       //
-      // The `err?.name === "AbortError"` check is still belt-and-braces even
-      // so, and mutation testing shows it: the only abort comes from the
-      // effect's cleanup, which sets `cancelled = true` before calling
-      // `controller.abort()`, so the `cancelled` guard immediately below it
-      // would return first regardless. Either one alone is enough.
+      // Only the effect's cleanup aborts, and it also sets `cancelled`, so
+      // that guard drops the rejection.
       let exerciseCalls = 0;
       const fetchMock = vi.fn(async (url, options) => {
         if (String(url).includes("/api/wger/meta")) return ok(META);
