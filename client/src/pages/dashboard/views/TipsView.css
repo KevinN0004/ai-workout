@@ -1,6 +1,7 @@
 /* TipsView, the dashboard's Guides view: the section selector and filters, the loading
    skeleton, ExerciseTile's tiles, the training guide, and ExerciseDetailsModal. Imported by
-   the view, so it loads in the view's lazy chunk. */
+   the view, so it loads in the view's lazy chunk; theme.css colours the filters, the save
+   feedback, the tiles' category lines and the guide text. */
 
 /* ---- View and section selector ------------------------------------------- */
 .tips-view {
@@ -51,7 +52,6 @@
   display: grid;
   gap: 6px;
   font-size: 0.82rem;
-  color: #d8d8d8;
   justify-items: start;
   min-width: 0;
 }
@@ -61,10 +61,9 @@
   min-width: max-content;
   max-width: 100%;
   justify-self: start;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-width: 1px;
+  border-style: solid;
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.46);
-  color: #f2f2f2;
   padding: 10px 12px;
   font: inherit;
 }
@@ -74,22 +73,17 @@
   min-width: max-content;
   max-width: 100%;
   justify-self: start;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-width: 1px;
+  border-style: solid;
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.46);
-  color: #f2f2f2;
   padding: 10px 12px;
   font: inherit;
 }
 
-/* ---- Blocks and save feedback -------------------------------------------- */
+/* ---- Blocks -------------------------------------------------------------- */
 .tips-view .tips-block {
   display: grid;
   gap: 12px;
-}
-
-.tips-view .save-feedback {
-  color: #d8d8d8;
 }
 
 /* ---- Loading skeleton ---------------------------------------------------- */
@@ -192,7 +186,6 @@
   font-size: 0.73rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #f2f2f2;
 }
 
 .tips-view .exercise-tile-actions {
@@ -234,7 +227,6 @@
 }
 
 .tips-view .training-card p {
-  color: #e2e2e2;
   font-size: 0.93rem;
   line-height: 1.4;
   margin: 0;
