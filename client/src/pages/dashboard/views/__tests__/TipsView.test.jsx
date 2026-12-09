@@ -444,7 +444,8 @@ describe("TipsView", () => {
       fireEvent.change(screen.getByLabelText("Category"), { target: { value: "1" } });
 
       await waitFor(() => expect(exerciseCalls).toBeGreaterThan(1));
-      await new Promise((resolve) => setTimeout(resolve, 30));
+      // An act-wrapped tick lets a stray catch's update render.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
 
       expect(document.querySelector("p.error")).toBeNull();
     });
