@@ -92,9 +92,9 @@ export default function useMealDbSearch(mealTrack) {
         }));
         setMealDbRecommendations(deduped);
       } catch (/** @type {any} */ err) {
-        // Cleanup sets `cancelled` before it aborts, so a superseded load is dropped
-        // however it rejects, as fetch's AbortError or as readJson's Error for an
-        // aborted body read; any other `err` is an Error from fetch, readJson or above.
+        // Only cleanup aborts, and it sets `cancelled` before any rejection reaches here, so a
+        // superseded load is dropped however it rejects: fetch's AbortError, or readJson's Error
+        // for an aborted body read. Any other `err` is an Error from fetch, readJson or above.
         if (cancelled) return;
         setMealDbRecommendations([]);
         setMealDbRecommendationsError(err?.message || "Couldn't load meal suggestions right now.");
@@ -154,9 +154,9 @@ export default function useMealDbSearch(mealTrack) {
           .filter((item) => item.id && item.title);
         setMealDbMeals(normalized);
       } catch (/** @type {any} */ err) {
-        // Cleanup sets `cancelled` before it aborts, so a superseded load is dropped
-        // however it rejects, as fetch's AbortError or as readJson's Error for an
-        // aborted body read; any other `err` is an Error from fetch, readJson or above.
+        // Only cleanup aborts, and it sets `cancelled` before any rejection reaches here, so a
+        // superseded load is dropped however it rejects: fetch's AbortError, or readJson's Error
+        // for an aborted body read. Any other `err` is an Error from fetch, readJson or above.
         if (cancelled) return;
         setMealDbMeals([]);
         setMealDbError(err?.message || "Couldn't load recipes right now.");

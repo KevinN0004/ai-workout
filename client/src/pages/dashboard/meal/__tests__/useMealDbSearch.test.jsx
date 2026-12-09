@@ -298,11 +298,11 @@ describe("searching", () => {
       expect(result.current.mealDbError).toBe("network down");
     });
 
-    // A request cancelled because the user typed something else is not a
-    // failure, and showing it as one would flash an error on every keystroke.
-    // A second search's cleanup aborts the first request, as in the browser.
-    // The second request never settles: a success would clear the error a
-    // missing guard had just set, and the test would pass either way.
+    // A request cancelled because a newer search replaced it is not a failure,
+    // and showing it as one would flash an error each time a search replaces
+    // another. A second search's cleanup aborts the first request, as in the
+    // browser. The second request never settles, so only the aborted first one
+    // can write the error.
     test("says nothing when a newer search aborts the request", async () => {
       const { result } = render();
       await waitFor(() => expect(result.current.mealDbRecommendationsLoading).toBe(false));
@@ -323,6 +323,7 @@ describe("searching", () => {
       await waitFor(() => expect(searchCalls("penne")).toHaveLength(1));
       act(() => result.current.runMealDbSearch("risotto"));
       await waitFor(() => expect(searchCalls("risotto")).toHaveLength(1));
+      // An act-wrapped tick lets a stray catch's update render.
       await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
 
       expect(searchCalls("penne")[0][1].signal.aborted).toBe(true);
