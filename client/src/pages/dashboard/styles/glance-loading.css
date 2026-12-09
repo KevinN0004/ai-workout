@@ -25,9 +25,6 @@
   border-radius: 14px;
   padding: 12px;
   background: var(--dash-card-bg);
-  display: grid;
-  gap: 10px;
-  height: 100%;
 }
 
 .dashboard-glance-card h3 {

@@ -234,6 +234,44 @@ describe("goal recommendations", () => {
 
     expect(signal.aborted).toBe(true);
   });
+
+  // Switching to another track's sections aborts the previous track's
+  // requests, and the mock rejects an aborted fetch with an AbortError, as the
+  // browser does. The new track's requests never settle, so only the aborted
+  // ones can write the error.
+  test("says nothing when a track change aborts the previous track's load", async () => {
+    fetchMock.mockImplementation(
+      /**
+       * @param {string} _url
+       * @param {RequestInit} init
+       */
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () =>
+            reject(new DOMException("The user aborted a request.", "AbortError"))
+          );
+        })
+    );
+    const { result, rerender } = renderHook(
+      /** @param {{ track: string }} props */
+      ({ track }) => useMealDbSearch(/** @type {Track} */ (track)),
+      { initialProps: { track: "lean_strength" } }
+    );
+    const firstCount = sectionsFor("lean_strength").length;
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(firstCount));
+
+    rerender({ track: "endurance" });
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledTimes(firstCount + sectionsFor("endurance").length)
+    );
+    // An act-wrapped tick lets a stray catch's update render.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+
+    for (const [, init] of fetchMock.mock.calls.slice(0, firstCount)) {
+      expect(init.signal.aborted).toBe(true);
+    }
+    expect(result.current.mealDbRecommendationsError).toBe("");
+  });
 });
 
 describe("searching", () => {
