@@ -235,9 +235,10 @@ describe("goal recommendations", () => {
     expect(signal.aborted).toBe(true);
   });
 
-  // Changing the track aborts the previous track's requests, as in the
-  // browser. The new track's requests never settle, so only the aborted ones
-  // can write the error.
+  // Switching to another track's sections aborts the previous track's
+  // requests, and the mock rejects an aborted fetch with an AbortError, as the
+  // browser does. The new track's requests never settle, so only the aborted
+  // ones can write the error.
   test("says nothing when a track change aborts the previous track's load", async () => {
     fetchMock.mockImplementation(
       /**
