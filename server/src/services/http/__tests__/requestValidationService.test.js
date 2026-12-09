@@ -142,6 +142,11 @@ describe("the message builder", () => {
     expect(getSchemaValidationMessage(issue([]))).toBe("request: Too big");
   });
 
+  test("an empty part is left out of the path, and a path of only empty parts names the request", () => {
+    expect(getSchemaValidationMessage(issue(["", "x"]))).toBe("x: Too big");
+    expect(getSchemaValidationMessage(issue([""]))).toBe("request: Too big");
+  });
+
   test("an error with no issue says the request is invalid", () => {
     expect(getSchemaValidationMessage(undefined)).toBe("Invalid request.");
     expect(getSchemaValidationMessage({ issues: [] })).toBe("Invalid request.");
