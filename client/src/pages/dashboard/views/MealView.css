@@ -1,6 +1,7 @@
 /* MealView, the dashboard's Meal prep view, and the panels it renders from ../meal: the
    meal log, the recipe search, the course pills, the suggestion cards and MealDetailsModal.
-   Imported by the view, so it loads in the view's lazy chunk. */
+   Imported by the view, so it loads in the view's lazy chunk; theme.css colours the context
+   lines, the pills (all but their hover and active borders) and the card meta. */
 
 /* ---- View header and context --------------------------------------------- */
 .meal-view {
@@ -29,7 +30,6 @@
 
 .meal-view .meal-context p {
   margin: 0;
-  color: #d9d9d9;
 }
 
 /* ---- Panels -------------------------------------------------------------- */
@@ -69,9 +69,8 @@
 }
 
 .meal-view .meal-course-pill {
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.04);
-  color: #e8e8e8;
+  border-width: 1px;
+  border-style: solid;
   border-radius: 999px;
   padding: 8px 12px;
   display: inline-flex;
@@ -89,7 +88,6 @@
 
 .meal-view .meal-course-pill.active {
   border-color: rgba(255, 255, 255, 0.45);
-  background: rgba(255, 255, 255, 0.12);
 }
 
 .meal-view .meal-course-count {
@@ -262,7 +260,6 @@
 
 .meal-view .meal-card-meta {
   font-size: 0.87rem;
-  color: #cccccc;
   margin: 0;
 }
 
