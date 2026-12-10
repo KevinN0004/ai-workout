@@ -195,12 +195,13 @@
   column-gap: 10px;
 }
 
+/* Its gap narrows the one theme.css's .card-shell puts between the card's sections: this sheet
+   loads later, so it wins their tie, and the gap needs .card-shell to keep the card a grid. */
 .tips-view .training-card {
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.04);
   padding: 14px;
-  /* Spaces the sections because theme's .card-shell makes the card a grid. */
   gap: 8px;
 }
 
