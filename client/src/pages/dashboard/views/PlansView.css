@@ -1,7 +1,7 @@
-/* PlansView, the dashboard's Weekly plan view: a row of hub cards for each of the workout
-   week, the saved exercises, the meals week and the week's tips, and the day-detail modal.
-   Imported by the view, so it loads in the view's lazy chunk; theme.css colours the hints,
-   pills and lists, and its .card-shell lays out the hub cards. */
+/* PlansView, the dashboard's Weekly plan view: hub cards for the workout week, the saved
+   exercises, the meals week and the week's tips, and the day-detail modal. Imported by the
+   view, in its lazy chunk. theme.css colours the hints, pills and lists, and its .card-shell
+   lays out the hub cards; the saved-exercise and empty-state cards adjust it below. */
 
 /* ---- View and plan rows -------------------------------------------------- */
 .plans-view {
@@ -40,10 +40,6 @@
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
   align-items: stretch;
-}
-
-.plans-view .plan-row-grid > * {
-  height: 100%;
 }
 
 .plans-view .plan-row-grid-split {
