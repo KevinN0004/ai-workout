@@ -450,17 +450,29 @@ describe("TipsView", () => {
       expect(document.querySelector("p.error")).toBeNull();
     });
 
-    test("unmounting mid-flight does not write to a gone component", async () => {
+    // The exercises effect asks for its first page before its first await,
+    // so the request exists as soon as the view mounts, and the cleanup
+    // aborts it.
+    test("unmounting mid-flight aborts the exercises request", () => {
       const fetchMock = vi.fn(
-        () => new Promise((resolve) => setTimeout(() => resolve(ok({ exercises: [] })), 50))
+        /**
+         * @param {string} _url
+         * @param {RequestInit} [_init]
+         */
+        (_url, _init) => new Promise(() => {})
       );
       vi.stubGlobal("fetch", fetchMock);
 
       const { unmount } = renderView();
+      const exercisesCall = fetchMock.mock.calls.find(([url]) =>
+        String(url).includes("/api/wger/exercises")
+      );
+      expect(exercisesCall).toBeDefined();
+      expect(exercisesCall?.[1]?.signal?.aborted).toBe(false);
+
       unmount();
 
-      await new Promise((resolve) => setTimeout(resolve, 80));
-      expect(true).toBe(true);
+      expect(exercisesCall?.[1]?.signal?.aborted).toBe(true);
     });
   });
 
@@ -875,16 +887,16 @@ describe("TipsView", () => {
       expect(await screen.findByText("Save to plan")).toBeInTheDocument();
     });
 
-    test("a missing save handler leaves the button inert rather than throwing", async () => {
+    test("a missing save handler leaves the button inert", async () => {
       // Without the early return the call itself throws a TypeError, which
-      // the surrounding catch turns into an error message on screen -- so
-      // "it did not throw" alone does not distinguish the two.
+      // the surrounding catch turns into an error message on screen. The throw
+      // comes before the handler's first await, so that message would land
+      // inside the click's act, and the checks below need no wait.
       withExercises([exercise(7, "Row")]);
       renderView({ onSaveExerciseToPlan: undefined });
       const button = await screen.findByText("Save to plan");
 
-      expect(() => fireEvent.click(button)).not.toThrow();
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      fireEvent.click(button);
 
       expect(screen.queryByText(/Saved "Row"/)).toBeNull();
       expect(document.querySelector("p.error")).toBeNull();
