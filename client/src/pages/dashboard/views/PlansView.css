@@ -39,7 +39,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
-  align-items: stretch;
 }
 
 .plans-view .plan-row-grid-split {
@@ -285,11 +284,8 @@
 
 /* ---- Saved exercises and empty states ------------------------------------ */
 .plans-view .saved-exercise-card {
+  /* Spaces the sections because theme's .card-shell makes the card a grid. */
   gap: 8px;
-}
-
-.plans-view .plan-empty-state-card {
-  align-content: start;
 }
 
 .plans-view .plan-empty-state-card .ghost {
