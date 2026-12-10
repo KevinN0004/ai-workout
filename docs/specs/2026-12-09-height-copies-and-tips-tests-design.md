@@ -1,8 +1,12 @@
 # The card copies' left-overs: height copies and Tips tests, design
 
-Status: **decided** 2026-12-09 with the owner. The plan is
-`docs/plans/2026-12-09-height-copies-and-tips-tests.md`. Every file, line and figure below was
-read on `fe07726`, where CI and Deploy were green.
+Status: **applied** 2026-12-09, in #531 and #532; `main` is `be8a7e6`. Decided 2026-12-09 with the owner. The plan is
+`docs/plans/2026-12-09-height-copies-and-tips-tests.md`, which lists every departure. Every file,
+line and figure below was read on `fe07726`, where CI and Deploy were green. Where the work found
+otherwise, the text below is corrected: which `cancelled` guards a test can reach, and the
+save-handler test (section 1), and the training cards' third copy, the empty-state adjustment
+and the built CSS (section 2). Both items under "Not checked when this was written" are now
+answered, except the summary cards, which the controls did not capture.
 
 ## Where this comes from
 
@@ -16,6 +20,8 @@ PlansView.css does. That question is answered in section 2.
 1. **All five items are in scope**, in two groups. The first is three test fixes (section 1). The
    second is two CSS height copies and the PlansView.css header (section 2).
 2. **Two PRs and a close-out**, one per group, tests first.
+3. **Widened** 2026-12-09, after Task 2's Step 1 check: the training card's `display: grid` and
+   `height: 100%` go too, since each training card is also a `.card-shell`.
 
 ## What changes
 
@@ -32,16 +38,26 @@ PlansView.css does. That question is answered in section 2.
     with a `fetch` that never settles, finds the `/api/wger/exercises` call, and expects that
     call's signal to be live before the unmount and aborted after it. The bare wait and
     `expect(true)` go, as the meal hook's unmount test (`useMealDbSearch.test.jsx:228-236`)
-    already does it.
+    already does it. On #531's branch the test also checks first that the call was found, so a
+    missed call reports plainly.
   - **Not pinned:** the `cancelled` guards. Nothing a test can observe changes after an unmount.
     The meta effect (`:111-153`) has no AbortController, so its request cannot be pinned this way.
+    **Corrected:** an unmount cannot show the guards, but a superseded load can: a refresh while
+    the first request is in flight, with the stale response landing after the second request
+    starts. #531's quality review wrote two such tests, which fail with `:126` or `:188` deleted
+    or `:146` made unconditional, and left them for the owner. The old unmount test was the only
+    one to reach those three arms, without asserting anything, so client coverage fell by 2
+    statements and 3 branches.
 - **The missing-save-handler test loses its wait.**
   - "a missing save handler leaves the button inert rather than throwing" (`:878-891`) waits a
     bare 20 ms at `:887`. That wait carries nothing.
   - Without the early return at `TipsView.jsx:314`, calling the absent handler throws a
     `TypeError` inside the `try` before any `await` (`:326`). The `catch` then sets the error
     synchronously, inside `fireEvent`'s `act`, so the assertions after the click already see it.
-  - The wait goes.
+  - The wait goes. **Corrected:** so does the test's
+    `expect(() => fireEvent.click(button)).not.toThrow()`, which could never fail: `saveExercise`
+    is async, and `fireEvent` does not rethrow a handler's error. It is a plain click on #531's
+    branch, and the test is now "a missing save handler leaves the button inert".
 - **The meal search abort test's comment says what copies the browser.**
   - In "says nothing when a newer search aborts the request" (`useMealDbSearch.test.jsx:371-375`),
     "as in the browser" attaches to the cleanup aborting the request.
@@ -50,7 +66,9 @@ PlansView.css does. That question is answered in section 2.
 
 **The proof:**
 
-- The rewritten unmount test fails with `controller.abort()` deleted at `TipsView.jsx:207`.
+- The rewritten unmount test fails with `controller.abort()` deleted at `TipsView.jsx:207`. It
+  also fails with `signal: controller.signal` deleted at `:178`, which the older "an aborted
+  request is not reported as an error" test misses.
 - The save-handler test, without its wait, still fails with the early return deleted at `:314`.
 - The comment change is checked by reading.
 
@@ -66,7 +84,13 @@ PlansView.css does. That question is answered in section 2.
   - Every child of `.plan-row-grid` carries `card-shell` (`PlansView.jsx:317-538`). The
     training guide grid's only children are `training-card card-shell` articles
     (`TipsView.jsx:508-519`).
-  - Both rules go.
+  - **Corrected: the training cards have a third copy.** `.tips-view .training-card`
+    (`TipsView.css:203-211`) also sets `display: grid` and `height: 100%` (`:208`, `:210`), the
+    values `.card-shell` sets. It is (0,2,0) too and comes later in the same sheet, so deleting
+    the grid rule alone would not let theme's height reach the training cards. #532's Step 1
+    found it, and the owner chose to drop both declarations as well.
+  - Both rules go, and so do the training card's two declarations. Its `gap: 8px` stays, and now
+    works only because `.card-shell` makes the card a grid.
   - The grids' `align-items: stretch` stays. The narrow-screen blocks (`PlansView.css:333`,
     `TipsView.css:353`) set only columns.
 - **Two grids keep theirs.**
@@ -80,7 +104,12 @@ PlansView.css does. That question is answered in section 2.
   - PlansView.css's header (`:1-4`) says theme's `.card-shell` lays out the hub cards. In the same
     file, the saved-exercise cards set their own `gap: 8px` (`:291-293`) and the empty-state
     cards their own `align-content` (`:295-297`).
-  - The header is rewritten, in at most four lines of text, to say so.
+  - The header is rewritten, in at most four lines of text, to say so. On #532's branch,
+    TipsView.css's header also says that `.card-shell` lays out the guide cards.
+  - **Corrected:** the empty-state cards' `align-content: start` has no effect. `.card-shell`'s
+    `1fr` row takes all the free space (#532's quality review, in a static page). The
+    empty-state rules on `.ghost` and `.card-section-foot` do adjust the card, so the header
+    still holds.
 
 **The proof:**
 
@@ -92,7 +121,9 @@ PlansView.css does. That question is answered in section 2.
   - On `main`, the edit must leave the Plans grid cards' and the training cards' heights alone,
     because the local copies win.
   - On the branch, it must change them.
-- **The built CSS.** A diff against `main`'s must show only the two rules gone.
+- **The built CSS.** A diff against `main`'s must show only the two rules gone. **Corrected:**
+  it shows the two rules and the training card's two declarations gone, in `PlansView-*.css` and
+  `TipsView-*.css`, and nothing else.
 
 ## How it ships
 
@@ -117,7 +148,13 @@ PR 1 measures exact client coverage slack before and after. No floor line change
 
 - Whether the rewritten unmount test's fetch can be found synchronously after `render`, as read
   above. If the call appears only after a tick, the test waits for it before unmounting.
+  **Checked:** it can. The call is there synchronously after `renderView()`, because the effect
+  calls `fetch` before its first `await`, so the test needs no wait.
 - Whether a `height: 90%` on `.card-shell` changes the summary and at-a-glance cards. Theme's
   `.dashboard-page .equal-card-grid > *` (`theme.css:203-205`) sets their height after
   `.card-shell` at the same specificity. Only the Plans and training cards decide the control,
-  so either result is fine; the plan reports which.
+  so either result is fine; the plan reports which. **Checked:** the at-a-glance cards do not
+  change. On `main` the four in each captured state kept their height, and on the branch all 36
+  (four in each of the 9 states) stayed the same. The summary cards were not checked: the
+  controls captured `dash-plans`, `dash-plans-hub` and `dash-tips-guide`, and `dash-summary` was
+  not among them.
