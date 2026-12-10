@@ -370,9 +370,10 @@ describe("searching", () => {
 
     // A request cancelled because a newer search replaced it is not a failure,
     // and showing it as one would flash an error each time a search replaces
-    // another. A second search's cleanup aborts the first request, as in the
-    // browser. The second request never settles, so only the aborted first one
-    // can write the error.
+    // another. A second search's cleanup aborts the first request, and the mock
+    // rejects an aborted fetch with an AbortError, as the browser does. The
+    // second request never settles, so only the aborted first one can write the
+    // error.
     test("says nothing when a newer search aborts the request", async () => {
       const { result } = render();
       await waitFor(() => expect(result.current.mealDbRecommendationsLoading).toBe(false));
