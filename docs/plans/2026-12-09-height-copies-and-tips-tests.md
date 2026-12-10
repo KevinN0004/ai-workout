@@ -18,7 +18,7 @@ in the tasks below was read on `fe07726`, where CI and Deploy were green.
 Departures and results (lines as on each PR's branch):
 
 - **Conventions:** each implementer committed, and the controller pushed and opened each PR.
-  This close-out was written by an implementer, and a reviewer fact-checks it before its PR.
+  This close-out was written by an implementer, and a reviewer fact-checked it before its PR.
 - **Task 1 (#531):**
   - **Step 2:** the `/api/wger/exercises` call is there synchronously after `renderView()`, so
     the `waitFor` fallback was not needed. Lint and typecheck accepted the JSDoc as given.
@@ -52,20 +52,23 @@ Departures and results (lines as on each PR's branch):
       `:188` (exercises), the `return` and the true arm of each, and the cancelled arm of the
       meta `finally`'s `if (!cancelled)` at `:146`. The old unmount test's mock resolved every
       fetch 50 ms after the unmount, so it ran those arms but asserted nothing about them. No
-      other test reaches them. The spec review compared the old and new coverage counter by
-      counter and found no other change.
-    - Measured on `e87d5bd`; `56f2a66` changes only test assertions. No floor line changed.
+      other test reaches them. The implementer compared the two coverage summaries file by
+      file, and the spec review compared `TipsView.jsx`'s counters one by one. Neither found
+      another change.
+    - Measured on `e87d5bd`; `56f2a66` changes only the test file. No floor line changed.
     - This corrects the spec's "Not pinned" (section 1): a superseded load is observable. See
       the first item under "Found while it ran".
-  - **Gates:** all exit 0. `npm test`: scripts 256, client 3751 and server 3146 tests, all
-    passed. The main chunk is 481.33 kB, with no warning (built on `e87d5bd`).
+  - **Gates:** all six exit 0 on `e87d5bd`. `npm test`: scripts 256, client 3751 and server
+    3146 tests, all passed. The main chunk is 481.33 kB, with no warning. On `56f2a66`,
+    `format:check`, `lint`, `typecheck` and `npm test` exit 0 again, and the controller ran
+    `knip`, exit 0.
 - **Task 2 (#532):**
   - **Step 1 failed one check, and the owner widened the task.** `.tips-view .training-card`
     (`TipsView.css:203-211` on `fe07726`) also set `display: grid` and `height: 100%`, the values
     theme's `.card-shell` sets. It is (0,2,0) too and comes later in the lazy sheet, so with only
     the grid rule gone, theme's height still would not have reached the training cards. The
     implementer stopped, and the owner chose to drop those two declarations as well. So the
-    change differs from the Files list, Step 4 and Step 8:
+    change differs from the Files list, Step 4, Step 7's expected diff and Step 8:
     - `.tips-view .training-card` loses `display: grid;` and `height: 100%;`, and keeps its
       `border`, `border-radius`, `background`, `padding` and `gap: 8px`;
     - the commit is "chore: drop the copies of theme's card height and display, and name the
@@ -121,8 +124,9 @@ Found while it ran, and left for the owner (lines as on each PR's branch):
 
 - **No test reaches the `cancelled` guards in `TipsView.jsx`** (`:126`, `:146`, `:188`).
   - On #531's branch, nothing runs them. The quality review wrote two superseded-load tests,
-    about 45 lines, as a scratch experiment, and reverted them. Each starts a refresh while the first
-    request is in flight, and resolves the stale first request after the second has started.
+    about 45 lines, as a scratch experiment, and reverted them. Each starts a refresh while the
+    first request is in flight, and resolves the stale first request after the second has
+    started.
   - They pass on the current source. They fail with `:126` or `:188` deleted, or with `:146`
     made unconditional.
   - Safe to leave: the old test reached these arms but asserted nothing, so no protection was

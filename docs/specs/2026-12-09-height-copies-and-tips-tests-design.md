@@ -7,7 +7,7 @@ line and figure below was read on `fe07726`, where CI and Deploy were green. Whe
 otherwise, the text below is corrected: which `cancelled` guards a test can reach, and the
 save-handler test (section 1), and the training cards' third copy, the empty-state adjustment
 and the built CSS (section 2). Both items under "Not checked when this was written" are now
-checked.
+answered, except the summary cards, which the controls did not capture.
 
 ## Where this comes from
 
@@ -21,6 +21,8 @@ PlansView.css does. That question is answered in section 2.
 1. **All five items are in scope**, in two groups. The first is three test fixes (section 1). The
    second is two CSS height copies and the PlansView.css header (section 2).
 2. **Two PRs and a close-out**, one per group, tests first.
+3. **Widened** 2026-12-09, after Task 2's Step 1 check: the training card's `display: grid` and
+   `height: 100%` go too, since each training card is also a `.card-shell`.
 
 ## What changes
 
