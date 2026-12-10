@@ -1,7 +1,6 @@
 # The card copies' left-overs: height copies and Tips tests, design
 
-Status: **applied** 2026-12-09, in #531 and #532, which await the owner's merge; `main` is
-`fe07726`. Decided 2026-12-09 with the owner. The plan is
+Status: **applied** 2026-12-09, in #531 and #532; `main` is `be8a7e6`. Decided 2026-12-09 with the owner. The plan is
 `docs/plans/2026-12-09-height-copies-and-tips-tests.md`, which lists every departure. Every file,
 line and figure below was read on `fe07726`, where CI and Deploy were green. Where the work found
 otherwise, the text below is corrected: which `cancelled` guards a test can reach, and the

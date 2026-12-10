@@ -4,13 +4,15 @@
 
 **Status: done, 2026-12-09.**
 
-- **Tasks:** 0 is #530, 1 #531 and 2 #532, all open and awaiting the owner's merge; `main` is
-  `fe07726`. Task 3 is this close-out.
+- **Tasks:** 0 is #530 (`810f671`), 1 #531 (`9b8bc86`) and 2 #532 (`be8a7e6`), all live;
+  `main` is `be8a7e6`. Task 3 is this close-out.
 - **Order:** the tasks ran in order. Each was done, and passed its spec and quality reviews,
   before the next started.
 - **Branching:** Tasks 1 and 2 branched from `fe07726` and touch disjoint files. This close-out
-  branched from Task 0's branch, because the plan and spec exist only there until #530 merges.
-- **Merging:** in task order, on the owner's word. None has merged yet.
+  branched from Task 0's branch, because the plan and spec existed only there until #530 merged.
+- **Merging:** in task order, on the owner's word. Each PR was brought up to `main` with
+  `gh pr update-branch` and given fresh CI first, with `main`'s CI and Deploy green after each
+  merge.
 
 Spec: `docs/specs/2026-12-09-height-copies-and-tips-tests-design.md`. Every file, line and figure
 in the tasks below was read on `fe07726`, where CI and Deploy were green.
