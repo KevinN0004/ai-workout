@@ -507,7 +507,7 @@ describe("TipsView", () => {
     });
 
     // The mock ignores the abort signal, standing in for a response whose body
-    // was already read when the refresh came, so only `cancelled` drops it.
+    // had already arrived when the refresh came, so only `cancelled` drops it.
     test("drops a superseded exercises load", async () => {
       /** @type {((value: unknown) => void)[]} */
       const exerciseResolvers = [];
@@ -525,6 +525,8 @@ describe("TipsView", () => {
       await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
       expect(screen.queryByText("Row")).toBeNull();
+      // The stale run leaves the loading flag to the newer one.
+      expect(document.querySelector(".tips-skeleton-grid")).not.toBeNull();
 
       exerciseResolvers[1](ok({ exercises: [exercise(2, "Squat")] }));
 
