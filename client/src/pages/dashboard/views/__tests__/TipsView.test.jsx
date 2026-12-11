@@ -474,6 +474,64 @@ describe("TipsView", () => {
 
       expect(exercisesCall?.[1]?.signal?.aborted).toBe(true);
     });
+
+    // A refresh reruns both effects while the first run's requests are still in
+    // flight. The first run's cleanup sets its `cancelled`, so an answer that
+    // lands afterwards is dropped, and only the newer one reaches the page.
+    test("drops a superseded filter-options load", async () => {
+      /** @type {((value: unknown) => void)[]} */
+      const metaResolvers = [];
+      const fetchMock = vi.fn(async (url) => {
+        if (String(url).includes("/api/wger/meta")) {
+          return new Promise((resolve) => metaResolvers.push(resolve));
+        }
+        return ok({ exercises: [] });
+      });
+      vi.stubGlobal("fetch", fetchMock);
+
+      renderView();
+      fireEvent.click(screen.getByLabelText("Refresh exercise ideas"));
+      await waitFor(() => expect(metaResolvers).toHaveLength(2));
+
+      metaResolvers[0](ok(META));
+      // An act-wrapped tick lets a stale answer's update render, if it made one.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+      expect(screen.queryByRole("option", { name: "Arms" })).toBeNull();
+      // The stale run leaves the loading flag to the newer one.
+      expect(document.querySelector(".tips-skeleton-grid")).not.toBeNull();
+
+      metaResolvers[1](ok({ ...META, categories: [{ id: 4, name: "Legs" }] }));
+
+      expect(await screen.findByRole("option", { name: "Legs" })).toBeInTheDocument();
+    });
+
+    // The mock ignores the abort signal, standing in for a response whose body
+    // had already arrived when the refresh came, so only `cancelled` drops it.
+    test("drops a superseded exercises load", async () => {
+      /** @type {((value: unknown) => void)[]} */
+      const exerciseResolvers = [];
+      const fetchMock = vi.fn(async (url) => {
+        if (String(url).includes("/api/wger/meta")) return ok(META);
+        return new Promise((resolve) => exerciseResolvers.push(resolve));
+      });
+      vi.stubGlobal("fetch", fetchMock);
+
+      renderView();
+      fireEvent.click(screen.getByLabelText("Refresh exercise ideas"));
+      await waitFor(() => expect(exerciseResolvers).toHaveLength(2));
+
+      exerciseResolvers[0](ok({ exercises: [exercise(1, "Row")] }));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+      expect(screen.queryByText("Row")).toBeNull();
+      // The stale run leaves the loading flag to the newer one.
+      expect(document.querySelector(".tips-skeleton-grid")).not.toBeNull();
+
+      exerciseResolvers[1](ok({ exercises: [exercise(2, "Squat")] }));
+
+      expect(await screen.findByText("Squat")).toBeInTheDocument();
+    });
   });
 
   describe("the context it scores against", () => {
