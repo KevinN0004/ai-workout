@@ -78,7 +78,8 @@ Departures and results (lines as on each PR's branch):
       changed.
   - **Gates:** all six exit 0 on `b6cdd4e`. `npm test`: scripts 256, client 3753 and server
     3146 tests, all passed. The main chunk is 481.33 kB, with no warning. On `62399cf`,
-    `format:check`, `lint`, `typecheck` and `npm test` exit 0 again, with the same counts.
+    `format:check`, `lint`, `typecheck` and `npm test` exit 0 again, with the same counts, and
+    the controller ran `knip`, exit 0.
 - **Task 2 (#536):**
   - **Step 1:** every check held.
     - All three empty-state cards (`PlansView.jsx:317`, `:416`, `:438`) also carry `card-shell`.
@@ -173,7 +174,7 @@ Departures and results (lines as on each PR's branch):
   - **Gates:** all six exit 0 on `084091d`. `npm test`: scripts 256, client 3751 and server
     3146 tests, all passed. The main chunk is 481.33 kB, with no warning. On `13e26cf`,
     `format:check`, `lint`, `build` and `npm test` exit 0 again, with the same counts and chunk
-    size.
+    size, and the controller ran `typecheck` and `knip`, each exit 0.
 
 Found while it ran, and left for the owner (lines as on each PR's branch):
 

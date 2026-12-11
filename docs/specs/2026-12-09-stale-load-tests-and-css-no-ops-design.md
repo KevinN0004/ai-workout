@@ -87,6 +87,9 @@ keep them, because they are deliberate.
     `.plans-view .saved-exercise-card` (`PlansView.css:287-289`) set only a gap. It spaces the
     card's sections because theme's `.card-shell` makes the card a grid; a block ignores `gap`.
   - A one-line comment above each says so.
+  - **Corrected:** only `.plans-view .saved-exercise-card` sets just a gap.
+    `.tips-view .training-card` sets its gap among four other declarations: `border`,
+    `border-radius`, `background` and `padding`.
   - **Corrected:** the gap does not space the sections; theme already does. `.card-shell` sets
     `gap: 10px` (`theme.css:180`), so each rule narrows the gap to 8px. Each view rule ties with
     `.dashboard-page .card-shell` at (0,2,0), and wins only because the view's lazy sheet loads
