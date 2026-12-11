@@ -1,8 +1,12 @@
 # The height copies' left-overs: stale-load tests and CSS no-ops, design
 
-Status: **decided** 2026-12-09 with the owner. The plan is
-`docs/plans/2026-12-09-stale-load-tests-and-css-no-ops.md`. Every file, line and figure below was
-read on `4ade3a9`, where CI and Deploy were green.
+Status: **applied** 2026-12-09, in #535 and #536, both open and awaiting the owner's merge;
+`main` is `4ade3a9`. Decided 2026-12-09 with the owner. The plan is
+`docs/plans/2026-12-09-stale-load-tests-and-css-no-ops.md`, which lists every departure. Every
+file, line and figure below was read on `4ade3a9`, where CI and Deploy were green. Where the work
+found otherwise, the text below is corrected: the exercises test's comment and a fourth pinned
+check (section 1), and what the cards' `gap: 8px` does (section 2). Both items under "Not checked
+when this was written" are now answered.
 
 ## Where this comes from
 
@@ -41,7 +45,9 @@ keep them, because they are deliberate.
   - **The exercises.** The meta resolves at once; the exercises hang. The mock ignores the abort
     signal, standing in for a response whose body was already read when the refresh came, so only
     `cancelled` can drop it. The stale first request resolves with "Row", which must not appear;
-    the second resolves with "Squat", which must.
+    the second resolves with "Squat", which must. **Corrected:** a body already _read_ would mean
+    the code after `readJson` had already run, before the refresh. The case the abort cannot stop
+    is a body that had already _arrived_, and #535's comment says so.
 
 **The proof:**
 
@@ -51,6 +57,10 @@ keep them, because they are deliberate.
   skeleton check.
 - Exact client coverage, before and after. The expected gain is the 2 statements and 3 branches
   #531 lost. No floor line changes.
+- **Corrected:** a fourth check is pinned too. The exercises effect's `finally` guard,
+  `if (!cancelled) setLibraryLoading(false);` (`:201`), was pinned by no test: made
+  unconditional, it passed all 70 tests in the file. On #535's branch the exercises test also
+  checks that the skeleton is still up after the stale answer, and that mutation fails it.
 
 ### 2. Two CSS no-ops and two comments (no visible change)
 
@@ -61,7 +71,8 @@ keep them, because they are deliberate.
     `auto minmax(0, 1fr) auto` and `height: 100%`. The `1fr` row takes all the free space, so
     there is none left for `align-content` to place.
   - The rule goes. The empty-state rules below it (`.ghost`, `.card-section-foot`) do have an
-    effect, and stay.
+    effect, and stay. **Questioned:** #536's quality review removed them in a static page and no
+    box changed. It was not checked in the app, so the plan leaves it for the owner.
 - **Two grids restate the default `align-items`.**
   - `align-items: stretch` on `.plans-view .plan-row-grid` (`PlansView.css:42`) and on
     `.tips-view .training-guide-grid` (`TipsView.css:196`). Every child of both grids is a
@@ -76,6 +87,14 @@ keep them, because they are deliberate.
     `.plans-view .saved-exercise-card` (`PlansView.css:287-289`) set only a gap. It spaces the
     card's sections because theme's `.card-shell` makes the card a grid; a block ignores `gap`.
   - A one-line comment above each says so.
+  - **Corrected:** the gap does not space the sections; theme already does. `.card-shell` sets
+    `gap: 10px` (`theme.css:180`), so each rule narrows the gap to 8px. Each view rule ties with
+    `.dashboard-page .card-shell` at (0,2,0), and wins only because the view's lazy sheet loads
+    after theme.css. A block does ignore `gap`, so the 8px still needs `.card-shell`'s grid.
+    #536's second commit, `13e26cf`, rewrote both comments to say this, as two lines above each
+    rule. This also corrects the height copies plan's owner item, which said the training card's
+    gap "works only because" theme's `.card-shell` makes the card a grid. The 8px does need that
+    grid, but without the view rule theme's own 10px gap spaces the sections.
 
 **The proof:**
 
@@ -115,6 +134,10 @@ PR 1 measures exact client coverage slack before and after. No floor line change
 
 - Whether a refresh leaves exactly two exercises requests in the exercises test. The debounced
   search starts as the empty query, so no third request is expected; if there is one, the test
-  resolves the requests by position all the same, and the plan reports it.
+  resolves the requests by position all the same, and the plan reports it. **Checked:** exactly
+  two are pending, in both tests. #535's spec review waited 600 ms after the refresh, past the
+  320 ms search debounce (`TipsView.jsx:41`), and found no third request.
 - Whether the dump also lists the `place-content` and `place-items` shorthands. If it does, they
-  change with their longhands, and the expectation file names them too.
+  change with their longhands, and the expectation file names them too. **Checked:** it does
+  not. The dump lists 581 longhands and no `place-*` shorthands, so the expectation file has no
+  `place-*` entries. #536's file also anchors each target on the element's own class label.
