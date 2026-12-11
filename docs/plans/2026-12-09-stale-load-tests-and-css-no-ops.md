@@ -2,15 +2,17 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status: done, 2026-12-09, and awaiting the owner's merges.**
+**Status: done, 2026-12-09.**
 
-- **Tasks:** 0 is #534, 1 #535 and 2 #536, all open and awaiting the owner's merge; `main` is
-  `4ade3a9`. Task 3 is this close-out.
+- **Tasks:** 0 is #534 (`0bb1918`), 1 #535 (`9de1bc2`) and 2 #536 (`9c368bf`), all live;
+  `main` is `9c368bf`. Task 3 is this close-out.
 - **Order:** the tasks ran in order. Task 1 was done, with its spec and quality reviews and its
   follow-up commit, before Task 2 started.
 - **Branching:** Tasks 1 and 2 branched from `4ade3a9` and touch disjoint files. This close-out
-  branched from Task 0's branch, because the plan and spec exist only there until #534 merges.
-- **Merging:** not yet. Each PR merges in task order, on the owner's word.
+  branched from Task 0's branch, because the plan and spec existed only there until #534 merged.
+- **Merging:** in task order, on the owner's word. Each PR was brought up to `main` with
+  `gh pr update-branch` and given fresh CI first, with `main`'s CI and Deploy green after each
+  merge.
 
 Spec: `docs/specs/2026-12-09-stale-load-tests-and-css-no-ops-design.md`. Every file, line and
 figure in the tasks below was read on `4ade3a9`, where CI and Deploy were green.

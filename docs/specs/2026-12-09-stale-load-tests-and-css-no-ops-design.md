@@ -1,7 +1,7 @@
 # The height copies' left-overs: stale-load tests and CSS no-ops, design
 
-Status: **applied** 2026-12-09, in #535 and #536, both open and awaiting the owner's merge;
-`main` is `4ade3a9`. Decided 2026-12-09 with the owner. The plan is
+Status: **applied** 2026-12-09, in #535 and #536; `main` is `9c368bf`. Decided 2026-12-09 with
+the owner. The plan is
 `docs/plans/2026-12-09-stale-load-tests-and-css-no-ops.md`, which lists every departure. Every
 file, line and figure below was read on `4ade3a9`, where CI and Deploy were green. Where the work
 found otherwise, the text below is corrected: the exercises test's comment and a fourth pinned
