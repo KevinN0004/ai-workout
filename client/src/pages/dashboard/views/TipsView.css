@@ -193,9 +193,10 @@
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   row-gap: 12px;
   column-gap: 10px;
-  align-items: stretch;
 }
 
+/* Its gap narrows the one theme.css's .card-shell puts between the card's sections: this sheet
+   loads later, so it wins their tie, and the gap needs .card-shell to keep the card a grid. */
 .tips-view .training-card {
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 16px;
