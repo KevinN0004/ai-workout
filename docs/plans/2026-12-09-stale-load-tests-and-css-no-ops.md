@@ -18,7 +18,10 @@ figure in the tasks below was read on `4ade3a9`, where CI and Deploy were green.
 Departures and results (lines as on each PR's branch):
 
 - **Conventions:** each implementer committed, and the controller pushed and opened each PR.
-  This close-out was written by an implementer, and a reviewer fact-checks it before its PR.
+  This close-out was written by an implementer, and a reviewer fact-checked it before its PR.
+  - **Paths:** Task 1's Steps 1, 2 and 5 name `$S/t1-...`, and the work used `$S/s1/...`.
+    Task 2's Steps 2, 4, 5 and 6 name `$S/t2/...`, and the work used `$S/s2/...`. This is
+    cosmetic.
 - **Task 1 (#535):**
   - **Step 1:** statements 6393/6439 (slack 5.51) and branches 4160/4344 (slack 2.79), as
     expected. Functions are 1465/1471 (slack 2.83) and lines 5728/5746 (slack 4.98).
@@ -38,8 +41,9 @@ Departures and results (lines as on each PR's branch):
     - the comment above that test (`:509-510`) says the mock stands in for a response whose body
       had already _arrived_ when the refresh came, not one already _read_.
     - Coverage did not change.
-  - **Step 4, mutations.** Each was caught, on the check the plan named, and in every
-    implementer run the file's other 69 tests passed:
+  - **Step 4, mutations.** Each was caught, on the check the plan named or, for the fourth
+    (`:201`), on the new skeleton check. In every implementer run the file's other 69 tests
+    passed:
     - `:126` deleted: 5 of 5 runs, 3 by the implementer and 2 in the spec review. The
       filter-options test fails on its "Arms" check (`:500`), with
       `expected <option value="1"></option> to be null`.
@@ -61,7 +65,10 @@ Departures and results (lines as on each PR's branch):
     | 3 extra microtasks              | fails                        | fails                      |
     | `setTimeout(0)`                 | fails                        | fails                      |
     | two chained `setTimeout(0)`     | fails                        | fails                      |
-    | `setTimeout(5)`                 | slips through, 3 of 4 runs   | slips through, 2 of 4 runs |
+    | `setTimeout(5)`                 | slips through, 1 of 4 runs   | slips through, 2 of 4 runs |
+
+    The `setTimeout(5)` counts come from the review's raw runs. Its report swaps the
+    filter-options figure: it gives 3 of 4, which is the count of runs that caught the update.
 
     The stale path as written crosses only microtasks: the stubbed fetch, then `readJson`
     (`client/src/app/network.js:86`). So the act-wrapped 0 ms tick has room to spare. The two
@@ -89,8 +96,6 @@ Departures and results (lines as on each PR's branch):
       `gap: 10px`.
     - No other rule sets `align-content` on the empty-state cards or `align-items` on the two
       grids.
-  - **Paths:** Steps 2, 4 and 5 name `$S/t2/...`, and the work used `$S/s2/...`. This is
-    cosmetic.
   - **The implementer edited the sheets while the `main` capture was still running.** The spec
     review confirmed that `main`'s capture came from `main`'s build:
     - it rebuilt `4ade3a9` in a worktree, and all 9 built CSS files are byte-identical to the
@@ -185,7 +190,8 @@ Found while it ran, and left for the owner (lines as on each PR's branch):
   - In #536's quality review, a static probe loaded the real `base.css`, `theme.css` and
     `PlansView.css`, with a fallback font. Removing `justify-self`, `justify-content` or the
     whole foot rule changed no box.
-  - That contradicts the height copies plan, which said these rules "do have an effect".
+  - That contradicts the height copies plan and spec, which said these rules "do have an effect"
+    and "do adjust the card".
   - Safe to leave: at worst they change nothing. The probe was not run in the app, so a capture
     compare should decide it. If they go, the banner (`:285`) and the header's "and empty
     states" need rewording.
@@ -193,13 +199,14 @@ Found while it ran, and left for the owner (lines as on each PR's branch):
   measured. The lines are as on `main`:
   - `theme.css:200`, in `.dashboard-page .equal-card-grid`. Its children are `.card-shell`, and
     `.equal-card-grid > *` (`:203-205`) and `.card-shell` already set `height: 100%`.
-    `SummaryView.test.jsx:955-961` asserts the class name, not the declaration.
+    `SummaryView.test.jsx:955-965` asserts the class name, not the declaration.
   - `MealView.css:214` (`.meal-grid`) and `TipsView.css:120` (`.exercise-grid`). Their children
     are not `.card-shell`, but each grid has a `> * { height: 100%; }` rule.
   - `MealView.css:284` (`.meal-modal-grid`). Its children are two `<section>` elements.
   - Safe to leave: if the reasoning holds, each changes nothing. A capture compare with an
     expectation file, as in Task 2, would prove it.
-- **Keep `TipsView.css:231`** (`.exercise-modal-content`, `:232` on #536's branch).
+- **Keep `TipsView.css:232` on #536's branch** (`:231` on `main`), in
+  `.exercise-modal-content`.
   - Its first child is an `<img>` with `aspect-ratio: 4 / 3`, so `normal` acts as `start` there,
     and `stretch` sets the image's height. In a static probe with a 600px body, the image is
     600px tall with `stretch` and 255px without it.

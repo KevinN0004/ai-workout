@@ -95,8 +95,8 @@ keep them, because they are deliberate.
     `.dashboard-page .card-shell` at (0,2,0), and wins only because the view's lazy sheet loads
     after theme.css. A block does ignore `gap`, so the 8px still needs `.card-shell`'s grid.
     #536's second commit, `13e26cf`, rewrote both comments to say this, as two lines above each
-    rule. This also corrects the height copies plan's owner item, which said the training card's
-    gap "works only because" theme's `.card-shell` makes the card a grid. The 8px does need that
+    rule. This also corrects the height copies plan and spec, which said the training card's gap
+    "works only because" `.card-shell` makes the card a grid. The 8px does need that
     grid, but without the view rule theme's own 10px gap spaces the sections.
 
 **The proof:**
