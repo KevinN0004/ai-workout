@@ -1,8 +1,13 @@
 # The stale-load left-overs: empty-state rules, stretch lines and the Tips describe, design
 
-Status: **approved** 2026-12-12 with the owner. The plan is
-`docs/plans/2026-12-12-empty-state-rules-and-stretch-lines.md`. Every file, line and figure below
-was read on `04abf67`, where CI and Deploy were green.
+Status: **applied** 2026-12-12, in #539 and #540, both open and awaiting the owner's merge;
+`main` is `04abf67`. Approved 2026-12-12 with the owner. The plan is
+`docs/plans/2026-12-12-empty-state-rules-and-stretch-lines.md`, which lists every departure.
+Every file, line and figure below was read on `04abf67`, where CI and Deploy were green. Where
+the work found otherwise, the text below is corrected: what the stretch grids' children are,
+the line said to stay, and the proof's expectation list (section 1), and the new describe's
+comment and what catches the abort mutation (section 2). Both items under "Not checked when
+this was written" are now answered.
 
 ## Where this comes from
 
@@ -55,7 +60,10 @@ The sixth item, that view rules beat theme's `.card-shell` only by load order, i
 **The stretch lines.** Each grid below sets `align-items: stretch`, which the default `normal`
 already does for its children. A grid item that is not replaced and has no aspect ratio
 stretches under `normal`, and each child here is a `<div>`, `<article>` or `<section>` with
-neither.
+neither. **Corrected:** that is inexact. `.meal-grid`'s children are `<button class="meal-card">`
+(`client/src/pages/dashboard/meal/MealSections.jsx:27-32`). A button is neither replaced nor
+given an aspect ratio, and `.meal-view .meal-grid > *` (`MealView.css:217-219`) sets
+`height: 100%` anyway, so the conclusion holds.
 
 | Line               | Rule                               | Where it renders                                           |
 | ------------------ | ---------------------------------- | ---------------------------------------------------------- |
@@ -79,6 +87,19 @@ rule `:228-234`) does work: the grid's first child is the exercise image, which 
 its ratio; `stretch` makes it fill the row beside the text, and `object-fit: cover` crops it.
 In #536's quality review, a static probe with a 600px body measured the image at 600px tall with
 `stretch` and 255px without. A comment above the rule says so.
+
+**Corrected:** this is false. `.exercise-modal-image` sets `align-self: center`
+(`TipsView.css:242` on `main`), which overrides the grid's `align-items`. So the
+`align-items: stretch` in `.exercise-modal-content` changes nothing, and the image keeps its
+4 / 3 height, centred.
+
+- #539's quality review probed the built CSS with a 980px modal and a 600px body. The image was
+  342×257, at the same top (179.5), with `stretch` and with `normal`. Only with the image's
+  `align-self` removed did `stretch` take effect: 342×600 against 342×257.
+- The "600px … 255px" figure came from #536's quality-review probe, which left out the image's
+  `align-self`.
+- #539's first commit, `acae1eb`, added the comment asked for here. Its second, `490cda5`, removed
+  it, so the rule reads as on `main`. Deleting the line is left for the owner.
 
 **The proof.**
 
@@ -105,6 +126,18 @@ In #536's quality review, a static probe with a 600px body measured the image at
   It must exit 0, with every entry matched. A rect, picture or page-state row is a change a
   visitor could see, and fails it.
 
+  **Corrected:**
+  - this Chromium (159) reads a computed `flex-start` back as `flow-start`, so the foot's
+    `justify-content` goes from `flow-start` to `normal`;
+  - the list lacked two derived changes. The foot's `::before` and `::after` `display` goes from
+    `block` to `inline`; both have `content: none`, so neither draws a box. The `.ghost`'s
+    `min-width`, `min-height`, `min-inline-size` and `min-block-size` go from `auto` to `0px`;
+  - "a … picture … row fails it" needs a caveat. `desktop-dash-tips` and
+    `desktop-dash-calories-motion` flip between two renderings with identical CSS (10 px, colour
+    delta 1). The capture tool reports that as a picture row whenever the capture also carries
+    an expected style row, so the file has one `png` entry, bounded to those two captures and to
+    10 px. The plan gives the evidence that the flip is not the change.
+
 - **The built CSS.** A diff against `main`'s shows only the deleted declarations and rules, in
   `theme`'s, `PlansView`'s, `MealView`'s and `TipsView`'s built files. The comments are stripped.
 
@@ -123,6 +156,13 @@ In #536's quality review, a static probe with a 600px body measured the image at
   is an act-wrapped tick that lets a stray update render. The abort rejection reaches the
   effect's `catch` through microtasks only, so 0 ms should be enough. The wait becomes 0 ms if
   the test still catches what it guards.
+- **Corrected:** the new describe's comment was reworded in #540's second commit, `acf8d76`, to
+  cover all four tests, not only the error:
+
+  ```jsx
+  // A filter change, a refresh or an unmount ends a load the view has already
+  // started, and whatever it brings back afterwards, an answer or an error, is dropped.
+  ```
 
 **The proof.**
 
@@ -131,6 +171,9 @@ In #536's quality review, a static probe with a 600px body measured the image at
   effect's `catch` (`TipsView.jsx:197`) lets the aborted request's rejection write the error, and
   the abort test must fail on its `p.error` check, at 0 ms, in each of three runs. If it passes
   in any run, the wait stays at 30 ms, and a comment says the abort's rejection needs it.
+  **Corrected:** it fails at 0 ms in every run, so the wait is 0 ms. But the act tick is not what
+  catches the mutation: `waitFor`'s own 0 ms drain already renders the error. With the tick
+  removed as well, the test still fails.
 
 ## How it ships
 
@@ -156,6 +199,14 @@ changes.
 
 - Whether the dump records the `.ghost`'s `display` as `block` inside the flex foot and
   `inline-block` without it. If it records other derived longhands, such as `min-width`, the
-  plan says how to handle them.
+  plan says how to handle them. **Checked:** it does, `block` in the flex foot and
+  `inline-block` without it. Two more derived sets appeared, the `.ghost`'s min-\* longhands and
+  the foot's pseudo-elements, and were handled as the plan's first fallback says.
 - Whether the new Plans states render all three empty-state cards with the capture tool's
   fixtures, and whether the meal modal opens from a meal card in the capture's meal state.
+  **Checked:** they do, and it does.
+  - `dash-plans-empty` shows "No weekly workout plan yet" and "No saved exercises yet". It uses
+    the default dashboard, which has no weekly plan, so no empty plan was built.
+  - `dash-plans-more` shows 24 saved-exercise cards and "More saved exercises", and "No weekly
+    workout plan yet" too.
+  - The meal modal opens on a click of the first `.meal-card`.
