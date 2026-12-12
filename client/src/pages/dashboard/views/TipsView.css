@@ -224,8 +224,6 @@
   text-align: left;
 }
 
-/* align-items: stretch is not the default here: the image has an aspect-ratio, so under
-   normal it keeps its 4 / 3 height, and stretch makes it fill the row beside the text. */
 .exercise-modal-content {
   display: grid;
   grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
