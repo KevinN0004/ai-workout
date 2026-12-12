@@ -196,10 +196,6 @@
   margin-top: auto;
 }
 
-.dashboard-page .equal-card-grid {
-  align-items: stretch;
-}
-
 .dashboard-page .equal-card-grid > * {
   height: 100%;
 }

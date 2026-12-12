@@ -1,7 +1,7 @@
 /* PlansView, the dashboard's Weekly plan view: hub cards for the workout week, the saved
    exercises, the meals week and the week's tips, and the day-detail modal. Imported by the
    view, so it loads in the view's lazy chunk; theme.css colours the hints, pills and lists,
-   and its .card-shell lays out the hub cards, adjusted for saved exercises and empty states. */
+   and its .card-shell lays out the hub cards, adjusted for saved exercises. */
 
 /* ---- View and plan rows -------------------------------------------------- */
 .plans-view {
@@ -282,20 +282,11 @@
   gap: 8px;
 }
 
-/* ---- Saved exercises and empty states ------------------------------------ */
+/* ---- Saved exercises ----------------------------------------------------- */
 /* Narrows the gap theme.css's .card-shell puts between the card's sections: this sheet loads
    later, so it wins their tie, and the gap needs .card-shell to keep the card a grid. */
 .plans-view .saved-exercise-card {
   gap: 8px;
-}
-
-.plans-view .plan-empty-state-card .ghost {
-  justify-self: start;
-}
-
-.plans-view .plan-empty-state-card .card-section-foot {
-  display: flex;
-  justify-content: flex-start;
 }
 
 .plans-view .saved-exercise-actions {
