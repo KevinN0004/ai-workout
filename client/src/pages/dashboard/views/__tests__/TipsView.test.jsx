@@ -412,7 +412,7 @@ describe("TipsView", () => {
 
   describe("when a load is cut short", () => {
     // A filter change, a refresh or an unmount ends a load the view has already
-    // started. None of that is a failure to show the visitor.
+    // started, and whatever it brings back afterwards, an answer or an error, is dropped.
     test("an aborted request is not reported as an error", async () => {
       // Changing a filter cancels the in-flight request. That is the app
       // working, not something to tell the visitor about. The replacement
