@@ -27,10 +27,10 @@ Departures and results (lines as on each PR's branch, unless they say `main`):
     - Each empty-state card's foot holds one `button.ghost` (`PlansView.jsx:326-330`,
       `:426-434`, `:447-451`).
     - Only the four target lines set `align-items` on those grids.
-    - No grid item has an aspect ratio. The aspect ratios sit on images, at these lines on
-      `main`: `MealView.css:302` (the meal modal's image) and `TipsView.css:156` (the exercise
-      tile's image) are inside grid items, and `:238` is the exercise modal's image, in
-      `.exercise-modal-content`, which this task leaves alone.
+    - No item of the four target grids has an aspect ratio. The aspect ratios sit on images, at
+      these lines on `main`: `MealView.css:302` (the meal modal's image) and `TipsView.css:156`
+      (the exercise tile's image) are inside grid items, and `:238` is the exercise modal's
+      image, an item of `.exercise-modal-content`, which this task leaves alone.
   - **Step 2:** three states were added to the capture tool, each on desktop, tablet and phone
     with `motion: "reduce"`:
     - `dash-plans-empty` uses the default dashboard, and its check needs both titles among the
@@ -53,9 +53,15 @@ Departures and results (lines as on each PR's branch, unless they say `main`):
       `flex-start` back as `flow-start` (probe at `$S/t1/jc-probe.txt`).
     - A dump spells the targets `…/article[1]/div[3] div.card-section-foot` and
       `…/div[3]/button[1] button.ghost`, which the plan's targets match.
-    - Three entries were added in Step 6, under the plan's first fallback and for the picture
-      noise below: the foot's `::before` and `::after` `display`; the `.ghost`'s `min-width`,
-      `min-height`, `min-inline-size` and `min-block-size`; and one bounded `png` entry.
+    - Three entries were added in Step 6.
+      - Two follow the plan's first fallback, for derived style rows: the foot's `::before` and
+        `::after` `display`, and the `.ghost`'s `min-width`, `min-height`, `min-inline-size` and
+        `min-block-size`.
+      - The third, one bounded `png` entry, departs from the second fallback, which says to find
+        the deletion behind a picture row and restore it. The bisect was done: restoring the
+        exercise-grid line, the equal-card-grid rule, or both, still left 10 px on tips. The flip
+        happens with identical CSS (see the picture noise below), so nothing was restored, and the
+        entry was added instead.
 
     The file:
 
@@ -76,8 +82,11 @@ Departures and results (lines as on each PR's branch, unless they say `main`):
     ```
 
   - **Step 6:** the compare exits 0, with "281 difference(s); 0 unexpected; 0 expected but
-    absent". There are 280 style rows and 1 `png` row, and no `rect` or `meta` row, so no width,
-    height or position changed.
+    absent". There are 280 style rows and 1 `png` row, and no `rect` or `meta` row. The `rect`
+    rows prove nothing here: the tool records boxes only for eight unrelated selectors
+    (`RECT_SELECTORS`, `$S/le7/tools/capture.mjs:197-206`). But no style row is a `width` or
+    `height`, and the pictures match apart from the noise below, so no box changed size or
+    moved.
 
     | Entry                                                          | Rows                                      |
     | -------------------------------------------------------------- | ----------------------------------------- |
@@ -94,8 +103,8 @@ Departures and results (lines as on each PR's branch, unless they say `main`):
     | added: the `png` entry                                         | 1 (`desktop-dash-calories-motion`)        |
     - Every `.ghost` and foot row sits inside an
       `article.hub-card.plan-empty-state-card.card-shell`.
-    - Per capture: 21 in each `dash-plans-empty` and `dash-plans-more` capture, 11 in each
-      `dash-plans`, 5 in each `dash-meal-modal` and 4 in each `dash-meal`.
+    - All rows per capture, of every entry: 21 in each `dash-plans-empty` and `dash-plans-more`
+      capture, 11 in each `dash-plans`, 5 in each `dash-meal-modal` and 4 in each `dash-meal`.
     - The foot's pseudo-elements have `content: none`, so they draw no box.
 
   - **The picture noise, and why the `png` entry is safe.** `desktop-dash-tips` and
@@ -126,8 +135,10 @@ Departures and results (lines as on each PR's branch, unless they say `main`):
     the commit, so the gates ran on the committed tree.
   - **The quality review failed the first commit, then passed `490cda5`.**
     - The new TipsView comment was false (Step 4).
-    - `acae1eb`'s subject, "…and say why one stretch stays", is false too. The house never
-      amends, so `490cda5` corrects it, and #539's body says so.
+    - `acae1eb`'s message is false too: its subject, "…and say why one stretch stays", and the
+      last sentence of its body, "The stretch in .exercise-modal-content does work, and a
+      comment now says why." The house never amends, so `490cda5` corrects them, and #539's
+      body says so.
     - `490cda5` is "fix: drop the exercise modal comment, whose stretch changes nothing". Its
       built CSS is byte-identical to `acae1eb`'s. `format:check`, `lint`, `typecheck` and
       `test:scripts` exit 0.
@@ -146,7 +157,7 @@ Departures and results (lines as on each PR's branch, unless they say `main`):
   - **Step 5, the mutation.** Deleting `if (cancelled) return;` at `TipsView.jsx:197` failed the
     abort test on its `p.error` check (`:454`) in 3 of 3 runs by the implementer and 2 of 2 in
     the spec review. So the 0 ms stays, and the fallback was not needed.
-    - Unmutated, the file passed 5 of 5 runs.
+    - Unmutated, the file passed 5 of 5 runs in the spec review.
     - Deleting `:126` fails the superseded filter-options test (`:504`), and deleting `:188`
       fails the superseded exercises test (`:531`).
   - **Step 6:** every gate exits 0, with the same counts. The main chunk is 481.33 kB.
@@ -193,8 +204,10 @@ Found while it ran, and left for the owner (lines as on each PR's branch, unless
 - **`TipsView.test.jsx:352`** says "The existing failure tests", a history word.
   - Safe to leave: the comment is still true.
 - **The abort test's own comment** ("That is the app working, not something to tell the visitor
-  about", `:417-418`) repeats what the describe's comment says.
-  - Safe to leave: it is only a repeat.
+  about", `:417-418`) overlaps the describe's comment, which since `acf8d76` says that what a
+  cut-short load brings back is dropped.
+  - Safe to leave: the two agree, and the test's comment goes on to say why only the aborted
+    request can write the error.
 - **The abort test's act tick is not load-bearing.** `waitFor`'s own drain already renders the
   error.
   - Safe to leave: its comment, "An act-wrapped tick lets a stray catch's update render", is not
@@ -202,7 +215,7 @@ Found while it ran, and left for the owner (lines as on each PR's branch, unless
 - **The abort test's first mock leaves a 10 s `setTimeout` running** after the test.
   - Safe to leave: it resolves a promise that has already rejected, which does nothing.
 - **Two commit messages are false, and stay so,** because the house never amends: `acae1eb`'s
-  subject and `acf8d76`'s body.
+  subject and the last sentence of its body, and `acf8d76`'s body.
   - Safe to leave: each PR's body corrects them.
 - **Still open from the stale-load list:** every view rule at (0,2,0) ties with theme's
   `.card-shell` and wins only by load order.
@@ -210,7 +223,8 @@ Found while it ran, and left for the owner (lines as on each PR's branch, unless
 
 **Goal:** Close three of the stale-load plan's owner items: delete the empty-state rules and four
 `align-items: stretch` lines if they change nothing, comment the one stretch line that does work,
-and give the Tips view's cut-short tests a describe of their own.
+and give the Tips view's cut-short tests a describe of their own. (**Corrected:** that stretch
+line changes nothing, so it has no comment; see Task 1's Step 4 in the results.)
 
 **Architecture:** Two PRs and a close-out, one concern each, run one at a time.
 

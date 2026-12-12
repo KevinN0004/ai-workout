@@ -19,7 +19,8 @@ effort takes three of them and one rider:
 - four more `align-items: stretch` lines, which probably repeat the default;
 - the drifted describe name and the abort test's 30 ms wait;
 - the rider: the `align-items: stretch` that does work, at `TipsView.css:232`, gets a comment so
-  a later sweep does not take it.
+  a later sweep does not take it. (**Corrected:** it changes nothing, so it has no comment; see
+  section 1.)
 
 The sixth item, that view rules beat theme's `.card-shell` only by load order, is left as it is.
 #536's comments record the tie for the two gap rules.
@@ -136,7 +137,13 @@ In #536's quality review, a static probe with a 600px body measured the image at
     `desktop-dash-calories-motion` flip between two renderings with identical CSS (10 px, colour
     delta 1). The capture tool reports that as a picture row whenever the capture also carries
     an expected style row, so the file has one `png` entry, bounded to those two captures and to
-    10 px. The plan gives the evidence that the flip is not the change.
+    10 px. The plan gives the evidence that the flip is not the change. Restoring the
+    exercise-grid line, the equal-card-grid rule, or both, still left 10 px on tips, so nothing
+    was restored;
+  - a missing `rect` row proves nothing here: the tool records boxes only for eight selectors
+    (`RECT_SELECTORS` in the capture tool), none of them on these pages' grids or cards. What
+    shows that no box changed size or moved is that no style row is a `width` or `height`, and
+    the pictures match apart from that noise.
 
 - **The built CSS.** A diff against `main`'s shows only the deleted declarations and rules, in
   `theme`'s, `PlansView`'s, `MealView`'s and `TipsView`'s built files. The comments are stripped.
@@ -201,7 +208,8 @@ changes.
   `inline-block` without it. If it records other derived longhands, such as `min-width`, the
   plan says how to handle them. **Checked:** it does, `block` in the flex foot and
   `inline-block` without it. Two more derived sets appeared, the `.ghost`'s min-\* longhands and
-  the foot's pseudo-elements, and were handled as the plan's first fallback says.
+  the foot's pseudo-elements, and were handled as the plan's first fallback says. The `png`
+  entry is not one of them: it departs from the plan's second fallback, and the plan says why.
 - Whether the new Plans states render all three empty-state cards with the capture tool's
   fixtures, and whether the meal modal opens from a meal card in the capture's meal state.
   **Checked:** they do, and it does.
