@@ -4,7 +4,7 @@
  * done with Undo, the exercise list, and Finish or Cancel. Kept on the device.
  */
 import { useState } from "react";
-import "./SessionPage.css";
+import "./WorkoutPage.css";
 import { readJsonCache, writeJsonCache } from "../../lib/cache";
 import { fromLoadKg } from "../../lib/exerciseSets";
 import { weightUnit } from "../../lib/units";
@@ -35,7 +35,7 @@ import { beep, buzz, unlockAudio } from "./lib/restAlert";
 /** @typedef {"metric" | "imperial"} MeasurementSystem */
 
 /**
- * @typedef {object} SessionPageProps
+ * @typedef {object} WorkoutPageProps
  * @property {import("../../lib/cache.js").CacheUser} user
  * @property {WorkoutSession} initialSession
  * @property {MeasurementSystem} system
@@ -80,9 +80,9 @@ const setText = (exercise, set, index, system) => {
  * and Dashboard runs `onLeave`, which keeps the session for later. In a session
  * from a plan, an exercise can be swapped over `apiFetch` (roadmap C4): the plan
  * the server answers goes to `onPlanChanged`, and the session takes the new one.
- * @param {SessionPageProps} props
+ * @param {WorkoutPageProps} props
  */
-export default function SessionPage({
+export default function WorkoutPage({
   user,
   initialSession,
   system,

@@ -64,7 +64,7 @@ import "./styles/app.css";
 const PlannerSetupModal = lazy(() => import("./app/components/PlannerSetupModal"));
 // The in-gym session screen is its own chunk too, fetched on the first visit to
 // /workout: most visits never open it.
-const SessionPage = lazy(() => import("./pages/workout/SessionPage"));
+const WorkoutPage = lazy(() => import("./pages/workout/WorkoutPage"));
 
 // How long the session check waits before asking again while the server cannot
 // answer it, in milliseconds: one delay per failed attempt, the last repeated.
@@ -674,7 +674,7 @@ export default function App() {
     return withNotice(
       openSession ? (
         <Suspense fallback={null}>
-          <SessionPage
+          <WorkoutPage
             key={openSession.clientId}
             user={user}
             initialSession={openSession}

@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 /** @typedef {import("../app/components/PlannerSetupModal.jsx").PlannerSetupModalProps} PlannerSetupModalProps */
 /** @typedef {import("../pages/auth/AuthPage.jsx").AuthPageProps} AuthPageProps */
 /** @typedef {import("../pages/workout-result/WorkoutResultPage.jsx").WorkoutResultPageProps} WorkoutResultPageProps */
-/** @typedef {import("../pages/workout/SessionPage.jsx").SessionPageProps} SessionPageProps */
+/** @typedef {import("../pages/workout/WorkoutPage.jsx").WorkoutPageProps} WorkoutPageProps */
 
 const home = vi.hoisted(
   () => /** @type {{ props: HomePageProps }} */ (/** @type {unknown} */ ({ props: null }))
@@ -63,12 +63,12 @@ vi.mock("../pages/workout-result/WorkoutResultPage", () => ({
   }
 }));
 
-const sessionPage = vi.hoisted(
-  () => /** @type {{ props: SessionPageProps }} */ (/** @type {unknown} */ ({ props: null }))
+const workoutPage = vi.hoisted(
+  () => /** @type {{ props: WorkoutPageProps }} */ (/** @type {unknown} */ ({ props: null }))
 );
-vi.mock("../pages/workout/SessionPage", () => ({
-  default: (/** @type {typeof sessionPage.props} */ props) => {
-    sessionPage.props = props;
+vi.mock("../pages/workout/WorkoutPage", () => ({
+  default: (/** @type {typeof workoutPage.props} */ props) => {
+    workoutPage.props = props;
     return <div data-testid="session-page">Session page</div>;
   }
 }));
@@ -842,7 +842,7 @@ describe("App", () => {
       );
 
     beforeEach(() => {
-      sessionPage.props = /** @type {SessionPageProps} */ (/** @type {unknown} */ (null));
+      workoutPage.props = /** @type {WorkoutPageProps} */ (/** @type {unknown} */ (null));
       document.cookie = "csrfToken=session-token";
     });
 
@@ -858,8 +858,8 @@ describe("App", () => {
       await renderSettled("/workout");
 
       expect(await screen.findByTestId("session-page")).toBeInTheDocument();
-      expect(sessionPage.props.initialSession).toEqual(open);
-      expect(sessionPage.props.user).toEqual(ada);
+      expect(workoutPage.props.initialSession).toEqual(open);
+      expect(workoutPage.props.user).toEqual(ada);
     });
 
     test("/workout with no session open goes to the Logs", async () => {
@@ -885,7 +885,7 @@ describe("App", () => {
       await renderSettled("/workout");
       await screen.findByTestId("session-page");
 
-      await act(async () => sessionPage.props.onLeave());
+      await act(async () => workoutPage.props.onLeave());
 
       expect(window.location.pathname).toBe("/dashboard/workouts");
       expect(screen.getByRole("status")).toHaveTextContent(
@@ -973,7 +973,7 @@ describe("App", () => {
       await renderSettled("/workout");
       await screen.findByTestId("session-page");
 
-      await act(async () => sessionPage.props.onFinish(open));
+      await act(async () => workoutPage.props.onFinish(open));
 
       expect(window.location.pathname).toBe("/dashboard/workouts");
       expect(readActiveSession(ada)).toEqual(open);
@@ -992,7 +992,7 @@ describe("App", () => {
       await renderSettled("/workout");
       await screen.findByTestId("session-page");
 
-      await act(async () => sessionPage.props.onDiscard());
+      await act(async () => workoutPage.props.onDiscard());
 
       expect(readActiveSession(ada)).toBeNull();
       expect(window.location.pathname).toBe("/dashboard/workouts");

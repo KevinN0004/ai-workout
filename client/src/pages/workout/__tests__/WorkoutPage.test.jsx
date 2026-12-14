@@ -6,7 +6,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import SessionPage from "../SessionPage";
+import WorkoutPage from "../WorkoutPage";
 import { readActiveSession } from "../../../lib/activeSession";
 import { addExercise, blankSession, logSet, sessionFromPlanDay } from "../../../lib/workoutSession";
 import { markUnanswered } from "../../../lib/connection";
@@ -38,7 +38,7 @@ const planned = () =>
 // Only the swap tests open a swap, so the rest give the page no apiFetch or
 // onPlanChanged; their handlers are cast to include both. The audio and device
 // fakes hold only what the page calls, and the stored flags a test reads exist.
-/** @typedef {Parameters<typeof SessionPage>[0]} SessionProps */
+/** @typedef {Parameters<typeof WorkoutPage>[0]} SessionProps */
 /**
  * @param {SessionProps["initialSession"]} [initialSession]
  * @param {SessionProps["system"]} [system]
@@ -48,7 +48,7 @@ const renderPage = (initialSession = planned(), system = "metric") => {
     /** @type {Pick<SessionProps, "apiFetch" | "onPlanChanged"> & import("vitest").Mocked<Pick<SessionProps, "onFinish" | "onDiscard" | "onLeave">>} */ (
       /** @type {unknown} */ ({ onFinish: vi.fn(), onDiscard: vi.fn(), onLeave: vi.fn() })
     );
-  render(<SessionPage user={user} initialSession={initialSession} system={system} {...handlers} />);
+  render(<WorkoutPage user={user} initialSession={initialSession} system={system} {...handlers} />);
   return handlers;
 };
 
@@ -59,7 +59,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("SessionPage", () => {
+describe("WorkoutPage", () => {
   test("shows the session, the current exercise, its target and the set to log", () => {
     renderPage();
 
@@ -351,7 +351,7 @@ class FakeAudioContext {
   }
 }
 
-describe("SessionPage's rest timer, sound and screen", () => {
+describe("WorkoutPage's rest timer, sound and screen", () => {
   /** @param {number} ms */
   const tick = (ms) =>
     act(() => {
@@ -514,7 +514,7 @@ describe("SessionPage's rest timer, sound and screen", () => {
     Object.defineProperty(navigator, "wakeLock", { value: { request }, configurable: true });
 
     const { unmount } = render(
-      <SessionPage
+      <WorkoutPage
         user={user}
         initialSession={planned()}
         system="metric"
@@ -587,7 +587,7 @@ describe("swapping an exercise on the in-gym screen", () => {
     };
     const apiFetch = swapFetch(answered);
     render(
-      <SessionPage
+      <WorkoutPage
         user={user}
         initialSession={initialSession}
         system="metric"
