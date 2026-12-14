@@ -237,11 +237,12 @@ captured answers. Three things to know:
 
 **Logging a workout against a plan day** works only for the newest plan, only for a
 training day, and only when the plan was saved with its structure (`savedPlanDays`): a
-session's `planDayIndex` points into those days, never into a text parse. The Plans view's day details fill the Log workout
-form with `buildPlanDayPrefill` (`planUtils.js`) and the link (`planId`, `planDayIndex`).
-Every other way of opening that form spreads `NO_PLAN_LINK` into it, so a link left by an
-unsent plan-day log never reaches an ordinary workout. An ordinary workout leaves the link
-out of its body altogether: the server accepts an absent `planId` and refuses a null one.
+session's `planDayIndex` points into those days, never into a text parse. The Plans
+view's day details fill the Log workout form with `buildPlanDayPrefill`
+(`pages/dashboard/lib/planUtils.js`) and the link (`planId`, `planDayIndex`). Every other
+way of opening that form spreads `NO_PLAN_LINK` into it, so a link left by an unsent
+plan-day log never reaches an ordinary workout. An ordinary workout leaves the link out of
+its body altogether: the server accepts an absent `planId` and refuses a null one.
 
 **Planned versus done** is `buildPlanWeek` (`pages/dashboard/lib/planWeek.js`): this week,
 Monday to Sunday, of the newest plan's training days. A day is done when a workout linked
