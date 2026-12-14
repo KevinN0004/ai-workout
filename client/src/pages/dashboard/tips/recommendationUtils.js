@@ -3,9 +3,9 @@
  * equipment, the weather and an injury note score a wger exercise, and the
  * training-guide cards. Used by TipsView and the tips components.
  */
-import { hasWord } from "../wordMatch.js";
+import { hasWord } from "../lib/wordMatch.js";
 
-/** @typedef {import("../planUtils.js").Track} Track */
+/** @typedef {import("../lib/planUtils.js").Track} Track */
 
 /**
  * An injury named in the note: its risky keywords and what a conflict costs.

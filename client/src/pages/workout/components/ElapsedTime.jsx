@@ -2,7 +2,7 @@
  * The time since the session started, under its title on the session page,
  * counting each second (roadmap B6).
  */
-import clockText from "../clockText";
+import clockText from "../lib/clockText";
 import useNow from "../hooks/useNow";
 
 /**

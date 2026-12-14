@@ -4,8 +4,8 @@
  * workout and meals, and this week of the plan. Called by DashboardPage.
  */
 import { useMemo } from "react";
-import { buildWeeklyMealPlan } from "../planUtils";
-import { buildPlanWeek } from "../planWeek";
+import { buildWeeklyMealPlan } from "../lib/planUtils";
+import { buildPlanWeek } from "../lib/planWeek";
 import { buildLinePath } from "../../../lib/linePath";
 import { toLocalDateKey, toNumberOrNull } from "../../../lib/units";
 

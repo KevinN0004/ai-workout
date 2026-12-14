@@ -13,7 +13,7 @@ import { MEALDB_RECOMMENDATION_QUERIES } from "../data";
 // goal has, and a submit event with only the preventDefault it calls.
 // `render` fixes the track at mount, so a test that changes the track calls
 // `renderHook` with the track as a prop.
-/** @typedef {import("../../planUtils.js").Track} Track */
+/** @typedef {import("../../lib/planUtils.js").Track} Track */
 
 /**
  * @param {string} id

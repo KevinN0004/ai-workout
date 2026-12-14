@@ -237,13 +237,14 @@ captured answers. Three things to know:
 
 **Logging a workout against a plan day** works only for the newest plan, only for a
 training day, and only when the plan was saved with its structure (`savedPlanDays`): a
-session's `planDayIndex` points into those days, never into a text parse. The Plans view's day details fill the Log workout
-form with `buildPlanDayPrefill` (`planUtils.js`) and the link (`planId`, `planDayIndex`).
-Every other way of opening that form spreads `NO_PLAN_LINK` into it, so a link left by an
-unsent plan-day log never reaches an ordinary workout. An ordinary workout leaves the link
-out of its body altogether: the server accepts an absent `planId` and refuses a null one.
+session's `planDayIndex` points into those days, never into a text parse. The Plans
+view's day details fill the Log workout form with `buildPlanDayPrefill`
+(`pages/dashboard/lib/planUtils.js`) and the link (`planId`, `planDayIndex`). Every other
+way of opening that form spreads `NO_PLAN_LINK` into it, so a link left by an unsent
+plan-day log never reaches an ordinary workout. An ordinary workout leaves the link out of
+its body altogether: the server accepts an absent `planId` and refuses a null one.
 
-**Planned versus done** is `buildPlanWeek` (`pages/dashboard/planWeek.js`): this week,
+**Planned versus done** is `buildPlanWeek` (`pages/dashboard/lib/planWeek.js`): this week,
 Monday to Sunday, of the newest plan's training days. A day is done when a workout linked
 to it is dated this week, or when a workout with no link is dated on it; a workout linked
 to an older plan completes nothing. Training days before the plan was saved are
@@ -270,7 +271,7 @@ Excluding one outright needs a filter, not a bigger penalty.
 Two details that are not obvious from reading the file:
 
 - Injury names, goal keywords and plan-line keywords match as **whole words**
-  (`pages/dashboard/wordMatch.js`), with the plurals and compounds each rule accepts
+  (`pages/dashboard/lib/wordMatch.js`), with the plurals and compounds each rule accepts
   listed, so "hip" is not found in "relationship" nor "run" in "crunches". `lower back`
   is tried before `back`, and a flagged lower back covers the back, so a lower-back note
   is one flag. That flag costs **14**, not 7: when the two rules overlapped, its conflicts were

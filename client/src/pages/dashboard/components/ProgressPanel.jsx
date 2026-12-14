@@ -6,7 +6,7 @@
 import { useId, useMemo, useState } from "react";
 import { fromLoadKg } from "../../../lib/exerciseSets";
 import { weightUnit } from "../../../lib/units";
-import { liftRecords, weeklySets } from "../progress";
+import { liftRecords, weeklySets } from "../lib/progress";
 
 const RECORDS_SHOWN = 8;
 
@@ -19,7 +19,7 @@ const RECORD_WORDS = { e1rm: "best e1RM", heaviest: "heaviest set", reps: "most 
  * out rather than read "up 0 kg".
  */
 /**
- * @param {import("../progress.js").LiftRecord} record
+ * @param {import("../lib/progress.js").LiftRecord} record
  * @param {"metric" | "imperial"} system
  */
 const recordLine = ({ name, e1rm, heaviest, mostReps }, system) => {
@@ -49,7 +49,7 @@ const recordLine = ({ name, e1rm, heaviest, mostReps }, system) => {
  * The records a session set, in words: "Squat, best e1RM and heaviest set;
  * Pull-up, most reps".
  */
-/** @param {import("../progress.js").PrMark[]} marks */
+/** @param {import("../lib/progress.js").PrMark[]} marks */
 const prLabel = (marks) => {
   const byLift = new Map();
   for (const { name, record } of marks) {
@@ -61,7 +61,7 @@ const prLabel = (marks) => {
 /**
  * A workout row's "PR" tag for a session that set a record. The visible "PR"
  * is hidden from screen readers, which read the records it stands for.
- * @param {{ marks: import("../progress.js").PrMark[] }} props
+ * @param {{ marks: import("../lib/progress.js").PrMark[] }} props
  */
 export function PrTag({ marks }) {
   return (

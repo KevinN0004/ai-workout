@@ -19,7 +19,7 @@ import { NO_PLAN_LINK } from "../../../lib/plans";
 import { blankSession } from "../../../lib/workoutSession";
 import ProgressPanel, { PrTag } from "../components/ProgressPanel";
 import useOlderLogPages from "../hooks/useOlderLogPages";
-import { prSessions } from "../progress";
+import { prSessions } from "../lib/progress";
 import "./WorkoutsView.css";
 
 /** @typedef {import("../DashboardPage.jsx").DashboardPageProps} DashboardPageProps */

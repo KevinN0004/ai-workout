@@ -3,7 +3,7 @@
  * against the four before, each lift's best e1RM, heaviest set and bodyweight
  * reps with their four-week change, and which sessions set a record.
  */
-import { toNumberOrNull } from "../../lib/units";
+import { toNumberOrNull } from "../../../lib/units";
 
 /**
  * A muscle group the Progress panel counts sets for, and the library patterns

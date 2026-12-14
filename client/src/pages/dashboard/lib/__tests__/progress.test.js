@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { EXERCISES } from "../../../../../server/src/services/planning/exerciseLibrary.js";
+import { EXERCISES } from "../../../../../../server/src/services/planning/exerciseLibrary.js";
 import { GROUPS, e1rmOf, liftRecords, prSessions, weeklySets } from "../progress";
 
 // Roadmap B2's arithmetic, against numbers worked by hand. "Today" is

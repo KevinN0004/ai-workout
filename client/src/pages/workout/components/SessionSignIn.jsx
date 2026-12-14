@@ -2,7 +2,7 @@
  * What /workout shows with nobody signed in (roadmap B6): a session is kept per
  * account, so there is none to open until someone signs in. Rendered by App.
  */
-import "../SessionPage.css";
+import "../WorkoutPage.css";
 
 /**
  * Asks to sign in, and `onSignIn` opens the sign-in page.

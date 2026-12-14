@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { describe, expect, test, vi } from "vitest";
 import PlansView from "../PlansView";
 import { markUnanswered } from "../../../../lib/connection";
-import { buildPlanDayPrefill } from "../../planUtils";
+import { buildPlanDayPrefill } from "../../lib/planUtils";
 
 // Prop-driven throughout -- no fetching -- so this drives the parts a visitor
 // actually operates: the two empty states, the three callbacks the dashboard

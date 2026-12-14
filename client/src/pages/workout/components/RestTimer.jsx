@@ -3,7 +3,7 @@
  * digits, −15 s, +15 s and Skip rest, and "Rest over" once it ends. The digits
  * are not announced; the page's live region says when a rest starts and ends.
  */
-import clockText from "../clockText";
+import clockText from "../lib/clockText";
 import useRestTimer from "../hooks/useRestTimer";
 
 const STEP_SECONDS = 15;
