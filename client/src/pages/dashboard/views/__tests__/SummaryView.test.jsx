@@ -951,14 +951,13 @@ describe("SummaryView", () => {
   describe("card layout", () => {
     // The cards take their grid, gap and height from theme.css's .card-shell;
     // SummaryView.css sets none of it, so a card without the class would lose
-    // its layout. Their grids carry theme.css's .equal-card-grid.
-    test("every overview and hub card is a card-shell in an equal-card-grid", () => {
+    // its layout.
+    test("every overview and hub card is a card-shell", () => {
       const { container } = renderView();
       const grids = Array.from(container.querySelectorAll(".overview-grid, .hub-grid"));
 
       expect(grids).toHaveLength(2);
       for (const grid of grids) {
-        expect(grid).toHaveClass("equal-card-grid");
         expect(grid.children).toHaveLength(4);
         for (const card of Array.from(grid.children)) expect(card).toHaveClass("card-shell");
       }

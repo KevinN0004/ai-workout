@@ -119,10 +119,6 @@
   column-gap: 10px;
 }
 
-.tips-view .exercise-grid > * {
-  height: 100%;
-}
-
 .tips-view .exercise-tile {
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 16px;
@@ -228,7 +224,6 @@
   display: grid;
   grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
   column-gap: 24px;
-  align-items: stretch;
   min-width: 620px;
 }
 

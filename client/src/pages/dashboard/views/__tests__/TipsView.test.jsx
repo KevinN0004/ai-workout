@@ -349,8 +349,9 @@ describe("TipsView", () => {
   });
 
   describe("when the exercise library itself fails", () => {
-    // The existing failure tests all break the metadata endpoint. This is the
-    // other one, and it is the request that actually fills the page.
+    // The failure tests at the top of this file all break the metadata
+    // endpoint. This is the other one, and it is the request that actually
+    // fills the page.
     test("surfaces a non-ok response", async () => {
       stubFetch({ meta: ok(META), exercises: failed() });
       renderView();
@@ -414,10 +415,8 @@ describe("TipsView", () => {
     // A filter change, a refresh or an unmount ends a load the view has already
     // started, and whatever it brings back afterwards, an answer or an error, is dropped.
     test("an aborted request is not reported as an error", async () => {
-      // Changing a filter cancels the in-flight request. That is the app
-      // working, not something to tell the visitor about. The replacement
-      // request is left hanging deliberately, so only the aborted first one
-      // can write the error.
+      // Changing a filter cancels the in-flight request. Every exercises request
+      // hangs until it is aborted, so only an abort can write the error.
       //
       // Only the effect's cleanup aborts, and it also sets `cancelled`, so
       // that guard drops the rejection.
@@ -425,15 +424,12 @@ describe("TipsView", () => {
       const fetchMock = vi.fn(async (url, options) => {
         if (String(url).includes("/api/wger/meta")) return ok(META);
         exerciseCalls += 1;
-        const isFirst = exerciseCalls === 1;
-        return new Promise((resolve, reject) => {
+        return new Promise((_resolve, reject) => {
           options?.signal?.addEventListener("abort", () => {
             const err = new Error("aborted");
             err.name = "AbortError";
             reject(err);
           });
-          if (isFirst) setTimeout(() => resolve(ok({ exercises: [] })), 10_000);
-          // The replacement never settles.
         });
       });
       vi.stubGlobal("fetch", fetchMock);
@@ -448,7 +444,8 @@ describe("TipsView", () => {
       fireEvent.change(screen.getByLabelText("Category"), { target: { value: "1" } });
 
       await waitFor(() => expect(exerciseCalls).toBeGreaterThan(1));
-      // An act-wrapped tick lets a stray catch's update render.
+      // An act-wrapped tick lets a stray catch's update render, so the check
+      // below does not rely on waitFor's own last tick.
       await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
       expect(document.querySelector("p.error")).toBeNull();

@@ -196,10 +196,6 @@
   margin-top: auto;
 }
 
-.dashboard-page .equal-card-grid > * {
-  height: 100%;
-}
-
 /* ---- Summary view -------------------------------------------------------- */
 .dashboard-page .summary-view .eyebrow {
   color: #ececec;
