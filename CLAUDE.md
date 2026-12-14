@@ -47,11 +47,12 @@
   `client/src/pages/home/components/physique/assets/`); there is no top-level
   `client/src/assets/`. `client/src/app/` is the **app shell**: the modules nothing
   outside the shell names (the app's own modals and error boundary, its routing, error
-  tracking, and the hooks only `App.jsx` uses). A plain module that a page or a shared
-  module names, by an import or a JSDoc `import()` type, is in `client/src/lib/`, and a
-  page's own top-level helpers are in that page's `lib/`. Outside `app/`, only
-  `App.jsx`, `main.jsx` and tests import from `app/` (JavaScript only: `styles/app.css`
-  imports the planner's CSS); `scripts/__tests__/repo-invariants.test.mjs` checks that.
+  tracking, and the hooks only `App.jsx` uses). A plain module named from more than one
+  place (two pages, a page and the shell, or a shared module), by an import or a JSDoc
+  `import()` type, is in `client/src/lib/`; one only a single page names is in that
+  page's `lib/`. Outside `app/`, only `App.jsx`, `main.jsx` and tests import from `app/`
+  (JavaScript only: `styles/app.css` imports the planner's CSS);
+  `scripts/__tests__/repo-invariants.test.mjs` checks that.
   Folder names are lowercase, kebab-case where needed (`workout-result/`)
 - `server/src` — Express 5 API, services, routes. Only the app bootstrap
   (`index.js`, `corsPolicy.js`, `shutdown.js`, `staticClient.js`) stays at this level

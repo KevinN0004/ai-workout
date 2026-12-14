@@ -69,7 +69,7 @@ const workoutPage = vi.hoisted(
 vi.mock("../pages/workout/WorkoutPage", () => ({
   default: (/** @type {typeof workoutPage.props} */ props) => {
     workoutPage.props = props;
-    return <div data-testid="session-page">Session page</div>;
+    return <div data-testid="workout-page">Workout page</div>;
   }
 }));
 
@@ -857,7 +857,7 @@ describe("App", () => {
       stubSession(sessionResponse({ user: ada }));
       await renderSettled("/workout");
 
-      expect(await screen.findByTestId("session-page")).toBeInTheDocument();
+      expect(await screen.findByTestId("workout-page")).toBeInTheDocument();
       expect(workoutPage.props.initialSession).toEqual(open);
       expect(workoutPage.props.user).toEqual(ada);
     });
@@ -883,7 +883,7 @@ describe("App", () => {
       writeActiveSession(ada, withSet());
       stubSession(sessionResponse({ user: ada }));
       await renderSettled("/workout");
-      await screen.findByTestId("session-page");
+      await screen.findByTestId("workout-page");
 
       await act(async () => workoutPage.props.onLeave());
 
@@ -909,7 +909,7 @@ describe("App", () => {
       writeActiveSession(ada, withSet());
       stubSession(sessionResponse({ user: ada }));
       await renderSettled("/workout");
-      await screen.findByTestId("session-page");
+      await screen.findByTestId("workout-page");
 
       expect(screen.queryByText(/Workout in progress/)).not.toBeInTheDocument();
     });
@@ -971,7 +971,7 @@ describe("App", () => {
       writeActiveSession(ada, open);
       stubSession(sessionResponse({ user: ada }));
       await renderSettled("/workout");
-      await screen.findByTestId("session-page");
+      await screen.findByTestId("workout-page");
 
       await act(async () => workoutPage.props.onFinish(open));
 
@@ -990,7 +990,7 @@ describe("App", () => {
       writeActiveSession(ada, withSet());
       stubSession(sessionResponse({ user: ada }));
       await renderSettled("/workout");
-      await screen.findByTestId("session-page");
+      await screen.findByTestId("workout-page");
 
       await act(async () => workoutPage.props.onDiscard());
 

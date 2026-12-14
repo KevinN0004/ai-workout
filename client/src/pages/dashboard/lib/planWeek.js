@@ -1,7 +1,7 @@
 /**
  * This week of the newest plan, Monday to Sunday, against the workouts logged:
  * which of its training days are done, missed, today's or still to come.
- * Called by useDashboardMetrics for the summary's weekly card.
+ * Called by useDashboardMetrics for the summary's weekly card, and by PlansView.
  */
 import { weekDays } from "../../../lib/constants";
 import { isRestDay, readPlan } from "../../../lib/plans";

@@ -1,7 +1,7 @@
 /**
  * Whole-word matching for the dashboard's keyword rules: the goal's track, the
- * injury flags and the categories today's plan favours. Used by planUtils.js and
- * tips/recommendationUtils.js.
+ * injury flags and the categories today's plan favours. Used by planUtils.js,
+ * PlansView and recommendationUtils.js.
  */
 
 /**
