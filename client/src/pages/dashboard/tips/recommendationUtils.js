@@ -209,7 +209,7 @@ export const buildContextCategories = ({ track, goalText, todayLines }) => {
  * selected in the planner form, a label the map lacks adding none. When that
  * yields nothing and the environment is Home, a bodyweight-friendly set stands
  * in.
- * @param {{ form: Pick<import("../../../app/requestBodies.js").PlannerForm, "equipment" | "environment"> | null | undefined }} planner
+ * @param {{ form: Pick<import("../../../lib/requestBodies.js").PlannerForm, "equipment" | "environment"> | null | undefined }} planner
  */
 export const buildEquipmentKeywords = ({ form }) => {
   const selected = Array.isArray(form?.equipment) ? form.equipment : [];
@@ -281,7 +281,7 @@ export const buildInjuryText = (injuries, notes) =>
  * of today's lines in the exercise; each injury conflict costs more than any
  * single match earns (7, or the flag's own penalty). A score of 0 or below gets a generic reason. Returns the
  * exercise with its score and reasons.
- * @template {import("../../../app/requestBodies.js").LibraryExercise & { description?: string }} T
+ * @template {import("../../../lib/requestBodies.js").LibraryExercise & { description?: string }} T
  * @param {T} exercise
  * @param {RecommendationContext} context
  */

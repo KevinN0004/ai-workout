@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, vi } from "vitest";
-import { markAnswered } from "../app/connection";
+import { markAnswered } from "../lib/connection";
 
 // The connection store lives for a whole test file. A test whose request got
 // no answer leaves it offline, so each test hands the next an online page.

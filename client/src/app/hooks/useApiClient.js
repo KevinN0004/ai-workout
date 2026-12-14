@@ -4,13 +4,13 @@
  * which passes `apiFetch` to createAppEventHandlers and DashboardPage.
  */
 import { useCallback } from "react";
-import { CSRF_COOKIE_NAME, CSRF_HEADER_NAME } from "../constants";
-import { readCookie } from "../cache";
-import { fetchWithTimeout } from "../network";
+import { CSRF_COOKIE_NAME, CSRF_HEADER_NAME } from "../../lib/constants";
+import { readCookie } from "../../lib/cache";
+import { fetchWithTimeout } from "../../lib/network";
 
 /**
  * @template T
- * @typedef {import("../network.js").Wire<T>} Wire
+ * @typedef {import("../../lib/network.js").Wire<T>} Wire
  */
 /** @typedef {import("../../../../server/src/routes/systemRoutes.js").CsrfTokenResponse} CsrfTokenResponse */
 

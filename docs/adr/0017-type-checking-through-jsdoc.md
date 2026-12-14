@@ -65,7 +65,7 @@ every file is checked, so the ban is gone.
 ## Types shared across the workspaces (phase 2)
 
 Decided 2026-11-14, `docs/specs/2026-11-14-api-body-types-design.md`. Each request body the
-client sends is built by a function in `client/src/app/requestBodies.js` (and the profile by
+client sends is built by a function in `client/src/lib/requestBodies.js` (and the profile by
 `personalToProfile`), whose `@returns` names a typedef beside the server's zod schema, so a
 misspelled or mistyped field fails `npm run typecheck`.
 
@@ -97,7 +97,7 @@ proved annotation only by a build byte-identical to `main`'s.
   moved folder cannot leave it checking nothing.
 - **The server's answers stay `any`** until the server's read side is checked: each
   `res.json()` and the signed-in user. Where one is passed around whole it has a name,
-  `Dashboard` in `app/dashboard.js`, so typing it later changes one typedef.
+  `Dashboard` in `lib/dashboard.js`, so typing it later changes one typedef.
 - **Props.** A component with up to three props types them inline in its `@param`; one with
   more gets a `<Name>Props` typedef.
 - **State or a ref that starts empty** is typed at its initial value,

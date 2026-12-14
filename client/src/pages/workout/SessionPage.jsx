@@ -5,9 +5,9 @@
  */
 import { useState } from "react";
 import "./SessionPage.css";
-import { readJsonCache, writeJsonCache } from "../../app/cache";
-import { fromLoadKg } from "../../app/exerciseSets";
-import { weightUnit } from "../../app/units";
+import { readJsonCache, writeJsonCache } from "../../lib/cache";
+import { fromLoadKg } from "../../lib/exerciseSets";
+import { weightUnit } from "../../lib/units";
 import {
   addExercise,
   adjustRest,
@@ -18,7 +18,7 @@ import {
   replaceExercise,
   skipExercise,
   undoLastSet
-} from "../../app/workoutSession";
+} from "../../lib/workoutSession";
 import DiscardConfirm from "./components/DiscardConfirm";
 import ElapsedTime from "./components/ElapsedTime";
 import ExerciseList from "./components/ExerciseList";
@@ -29,20 +29,20 @@ import useSessionState from "./hooks/useSessionState";
 import useWakeLock from "./hooks/useWakeLock";
 import { beep, buzz, unlockAudio } from "./restAlert";
 
-/** @typedef {import("../../app/workoutSession.js").WorkoutSession} WorkoutSession */
-/** @typedef {import("../../app/workoutSession.js").SessionExercise} SessionExercise */
-/** @typedef {import("../../app/workoutSession.js").SessionSet} SessionSet */
+/** @typedef {import("../../lib/workoutSession.js").WorkoutSession} WorkoutSession */
+/** @typedef {import("../../lib/workoutSession.js").SessionExercise} SessionExercise */
+/** @typedef {import("../../lib/workoutSession.js").SessionSet} SessionSet */
 /** @typedef {"metric" | "imperial"} MeasurementSystem */
 
 /**
  * @typedef {object} SessionPageProps
- * @property {import("../../app/cache.js").CacheUser} user
+ * @property {import("../../lib/cache.js").CacheUser} user
  * @property {WorkoutSession} initialSession
  * @property {MeasurementSystem} system
  * @property {(session: WorkoutSession) => void} onFinish
  * @property {() => void} onDiscard
  * @property {() => void} onLeave
- * @property {import("../../app/network.js").ApiFetch} apiFetch
+ * @property {import("../../lib/network.js").ApiFetch} apiFetch
  * @property {(plan: import("../../components/SwapStep.jsx").SwappedPlan) => void} onPlanChanged
  */
 

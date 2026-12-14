@@ -3,9 +3,9 @@
  * week of meals (meal, plans and tips views, useDashboardMetrics), and the
  * workout form's pre-fill from a plan day, shaped by the week's progression.
  */
-import { newCard } from "../../app/exerciseSets";
-import { isRestDay } from "../../app/plans";
-import { weightUnit } from "../../app/units";
+import { newCard } from "../../lib/exerciseSets";
+import { isRestDay } from "../../lib/plans";
+import { weightUnit } from "../../lib/units";
 import { hasWord } from "./wordMatch";
 
 // Meal ideas per track, which buildWeeklyMealPlan cycles through by day.
@@ -160,7 +160,7 @@ export const getDailyCalories = (track, baseCalories, trainingDay) => {
  * weekday, has lines for it that are not a rest day's (isRestDay). Returns the
  * goal text and target it used, after their defaults, with the track and the
  * days.
- * @param {{ weekDays: typeof import("../../app/constants.js").weekDays, latestPlanByWeekday: ReturnType<typeof import("../../app/plans.js").extractLatestPlanByWeekday> | null | undefined, goalText: string, targetCalories: unknown }} input
+ * @param {{ weekDays: typeof import("../../lib/constants.js").weekDays, latestPlanByWeekday: ReturnType<typeof import("../../lib/plans.js").extractLatestPlanByWeekday> | null | undefined, goalText: string, targetCalories: unknown }} input
  */
 export const buildWeeklyMealPlan = ({
   weekDays,
@@ -247,7 +247,7 @@ export const deloadSets = (sets) => Math.max(1, Math.ceil(sets / 2));
 // load it is at while an asked step up waits for its answer; null for a lift
 // with no load to set.
 /**
- * @param {NonNullable<import("../../app/network.js").Wire<import("../../../../server/src/routes/dashboard/registerProgressionRoutes.js").ProgressionResponse>["progression"]>["lifts"][number] | undefined} lift
+ * @param {NonNullable<import("../../lib/network.js").Wire<import("../../../../server/src/routes/dashboard/registerProgressionRoutes.js").ProgressionResponse>["progression"]>["lifts"][number] | undefined} lift
  * @param {"kg" | "lb"} unit
  */
 const weekLoadOf = (lift, unit) => {
@@ -261,8 +261,8 @@ const weekLoadOf = (lift, unit) => {
 // progression, a lift opens with the week's sets and load, and in a deload
 // week every other exercise at half its sets.
 /**
- * @param {import("../../app/plans.js").Prescription} prescription
- * @param {import("../../app/network.js").Wire<import("../../../../server/src/routes/dashboard/registerProgressionRoutes.js").ProgressionResponse>["progression"] | null} week
+ * @param {import("../../lib/plans.js").Prescription} prescription
+ * @param {import("../../lib/network.js").Wire<import("../../../../server/src/routes/dashboard/registerProgressionRoutes.js").ProgressionResponse>["progression"] | null} week
  * @param {"kg" | "lb"} unit
  */
 const cardFromPrescription = (prescription, week, unit) => {
@@ -295,8 +295,8 @@ const cardFromPrescription = (prescription, week, unit) => {
  * week's progression when there is one, with loads in `system`'s unit; any
  * other day's are a card with one empty row for each name its bullets
  * prescribe. The sets themselves are left to the person logging.
- * @param {import("../../app/plans.js").PlanDay} day
- * @param {import("../../app/network.js").Wire<import("../../../../server/src/routes/dashboard/registerProgressionRoutes.js").ProgressionResponse>["progression"] | null} [week]
+ * @param {import("../../lib/plans.js").PlanDay} day
+ * @param {import("../../lib/network.js").Wire<import("../../../../server/src/routes/dashboard/registerProgressionRoutes.js").ProgressionResponse>["progression"] | null} [week]
  * @param {"metric" | "imperial"} [system]
  */
 export const buildPlanDayPrefill = (day, week = null, system = "metric") => ({

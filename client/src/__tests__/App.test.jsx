@@ -82,11 +82,11 @@ vi.mock("../app/hooks/useWorkerUpdate", () => ({
 }));
 
 import App from "../App";
-import { DASHBOARD_CACHE_PREFIX, SESSION_CACHE_KEY, goalOptions } from "../app/constants";
-import { markUnanswered } from "../app/connection";
-import { addToOutbox, readOutbox } from "../app/outbox";
-import { readActiveSession, writeActiveSession } from "../app/activeSession";
-import { addExercise, blankSession, logSet } from "../app/workoutSession";
+import { DASHBOARD_CACHE_PREFIX, SESSION_CACHE_KEY, goalOptions } from "../lib/constants";
+import { markUnanswered } from "../lib/connection";
+import { addToOutbox, readOutbox } from "../lib/outbox";
+import { readActiveSession, writeActiveSession } from "../lib/activeSession";
+import { addExercise, blankSession, logSet } from "../lib/workoutSession";
 
 /** @param {string} path */
 const setPath = (path) => {

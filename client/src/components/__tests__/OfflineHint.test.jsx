@@ -5,7 +5,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import OfflineHint from "../OfflineHint";
-import { markAnswered, markUnanswered } from "../../app/connection";
+import { markAnswered, markUnanswered } from "../../lib/connection";
 
 describe("OfflineHint", () => {
   test("says nothing while online", () => {

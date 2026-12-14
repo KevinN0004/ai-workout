@@ -5,7 +5,7 @@
  */
 import OfflineHint from "../../../components/OfflineHint";
 import useConnection from "../../../hooks/useConnection";
-import { weightUnit } from "../../../app/units";
+import { weightUnit } from "../../../lib/units";
 import { liftKeyOf } from "../planUtils";
 
 // What each change reads as, from the load in the unit shown.
@@ -47,7 +47,7 @@ const AnswerButton = ({ label, rest, onClick, disabled }) => (
  * Offline, every answer is disabled: the server keeps them.
  * `error` is why the last answer failed. Nothing renders without a week, or
  * when the day holds none of its lifts outside a deload week.
- * @param {{ week: import("../../../app/network.js").Wire<import("../../../../../server/src/routes/dashboard/registerProgressionRoutes.js").ProgressionResponse>["progression"] | null, prescriptions: import("../../../app/plans.js").Prescription[], system: "metric" | "imperial", onAnswer: (answer: import("../hooks/useProgression.js").ProgressionAnswer) => void, error: string }} props
+ * @param {{ week: import("../../../lib/network.js").Wire<import("../../../../../server/src/routes/dashboard/registerProgressionRoutes.js").ProgressionResponse>["progression"] | null, prescriptions: import("../../../lib/plans.js").Prescription[], system: "metric" | "imperial", onAnswer: (answer: import("../hooks/useProgression.js").ProgressionAnswer) => void, error: string }} props
  */
 export default function WeekProgression({ week, prescriptions, system, onAnswer, error }) {
   const offline = useConnection() === "offline";

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { candidatesFor, generatePlan, prescribe, readInput } from "../generatePlan.js";
 import { buildPlanPayload } from "../../dashboard/planPayloadService.js";
-import { isRestDay } from "../../../../../client/src/app/plans.js";
+import { isRestDay } from "../../../../../client/src/lib/plans.js";
 
 // The rule-based plan generator. Each describe block is one step of the spec
 // (docs/specs/2026-11-03-rule-based-plans-design.md, "The generator"), with its

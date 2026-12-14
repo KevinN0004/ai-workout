@@ -11,7 +11,7 @@ import {
   PREVIEW_WEEK_MIN_WORKOUT_DAYS
 } from "../constants";
 import { normalizePreviewTrainingDay, clamp, roundTo, getPreviewWeekdayName } from "../utils";
-import { IMPERIAL_REGION_CODES, getRegionFromLocale } from "../../../../app/units";
+import { IMPERIAL_REGION_CODES, getRegionFromLocale } from "../../../../lib/units";
 
 // Session names and their exercises, paired by index, handed to the week plan's
 // training days in week order and starting over after the last.
@@ -43,7 +43,7 @@ const TRAINING_EXERCISE_TEMPLATES = [
  * planner `form`, with JOHN_DOE_PREVIEW_PROFILE filling what they leave empty,
  * and from the chapter state PreviewStage passes in. `resolvedHeightCm` and
  * `resolvedWeightKg` are useBodyModel's figures, passed down by HomePage, and
- * `toFeetInchesFromCm` and `toLb` are app/units.js's converters. Returns the
+ * `toFeetInchesFromCm` and `toLb` are lib/units.js's converters. Returns the
  * derived values; refs holding the values to type and their order as they were
  * on the first render; and helpers that size a textarea and cut the week's text
  * down to what has been typed so far.
@@ -67,7 +67,7 @@ export default function usePreviewDerivedData({
   // IMPERIAL_REGION_CODES. A language with no region defers to Intl's default
   // locale, and when that has none either, or Intl throws, the region is the
   // US. App picks heightUnit and weightUnit by another rule,
-  // getPreferredMeasurementSystem in app/units.js, which checks every
+  // getPreferredMeasurementSystem in lib/units.js, which checks every
   // preferred language and otherwise picks metric.
   const usesImperialUnits = useMemo(() => {
     const previewLocale = (() => {

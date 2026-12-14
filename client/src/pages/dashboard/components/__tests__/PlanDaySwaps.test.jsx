@@ -6,7 +6,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import PlanDaySwaps from "../PlanDaySwaps";
-import { markUnanswered } from "../../../../app/connection";
+import { markUnanswered } from "../../../../lib/connection";
 
 /**
  * @param {string} name

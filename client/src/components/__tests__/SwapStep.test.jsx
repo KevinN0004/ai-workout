@@ -27,7 +27,7 @@ const PLAN = { id: "plan-1", payload: { days: [] } };
 
 // Each answer holds only ok and json, which is all the step reads, and each
 // request it makes passes its options.
-/** @typedef {import("../../app/network.js").ApiFetch} ApiFetch */
+/** @typedef {import("../../lib/network.js").ApiFetch} ApiFetch */
 
 /**
  * @param {unknown} body

@@ -4,22 +4,22 @@
  * DashboardPage, above its signed-out return.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { requestJson } from "../../../app/network";
-import { liftDecisionBody, weekDecisionBody } from "../../../app/requestBodies";
-import { getLocalDateKey } from "../../../app/units";
+import { requestJson } from "../../../lib/network";
+import { liftDecisionBody, weekDecisionBody } from "../../../lib/requestBodies";
+import { getLocalDateKey } from "../../../lib/units";
 
 /**
  * @template T
- * @typedef {import("../../../app/network.js").Wire<T>} Wire
+ * @typedef {import("../../../lib/network.js").Wire<T>} Wire
  */
 /** @typedef {import("../../../../../server/src/routes/dashboard/registerProgressionRoutes.js").ProgressionResponse} ProgressionResponse */
 /** @typedef {import("../../../../../server/src/routes/dashboard/registerProgressionRoutes.js").ProgressionAnsweredResponse} ProgressionAnsweredResponse */
-/** @typedef {import("../../../app/requestBodies.js").LiftDecisionBody["decision"]} LiftDecision */
+/** @typedef {import("../../../lib/requestBodies.js").LiftDecisionBody["decision"]} LiftDecision */
 
 /**
  * An answer to the week: a lift's, with its `liftKey`, or the week's own
  * ("normal", the deload declined) without one. A null decision takes it back.
- * @typedef {{ liftKey?: string, decision: LiftDecision | import("../../../app/requestBodies.js").WeekDecisionBody["decision"] | null }} ProgressionAnswer
+ * @typedef {{ liftKey?: string, decision: LiftDecision | import("../../../lib/requestBodies.js").WeekDecisionBody["decision"] | null }} ProgressionAnswer
  */
 
 const PROGRESSION_PATH = "/api/dashboard/progression";
@@ -34,7 +34,7 @@ const ANSWER_FAILED = "Could not save that answer. Try again.";
  * `progression`, null without a plan; `answer({ liftKey, decision })`, which
  * puts a lift's answer, or the week's when there is no `liftKey`, and takes it
  * back when `decision` is null; and `error`, why the last answer failed.
- * @param {{ dashboard: import("../../../app/dashboard.js").Dashboard | null, notes: unknown, apiFetch: import("../../../app/network.js").ApiFetch }} input
+ * @param {{ dashboard: import("../../../lib/dashboard.js").Dashboard | null, notes: unknown, apiFetch: import("../../../lib/network.js").ApiFetch }} input
  */
 export default function useProgression({ dashboard, notes, apiFetch }) {
   const [progression, setProgression] = useState(

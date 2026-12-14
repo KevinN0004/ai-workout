@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import OfflineHint from "../../../components/OfflineHint";
 import useConnection from "../../../hooks/useConnection";
-import { describeAge } from "../../../app/describeAge";
+import { describeAge } from "../../../lib/describeAge";
 import {
   disconnectStrava,
   fetchStravaState,
@@ -14,7 +14,7 @@ import {
   startStravaConnect,
   syncChangedWorkouts,
   syncStrava
-} from "../../../app/strava";
+} from "../../../lib/strava";
 import connectWithStrava from "./assets/btn_strava_connect_with_orange.svg";
 import "./SettingsStravaPanel.css";
 

@@ -5,7 +5,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import ExerciseTile from "../ExerciseTile";
-import { markUnanswered } from "../../../../app/connection";
+import { markUnanswered } from "../../../../lib/connection";
 
 // The exercise holds only the fields the tile reads.
 /** @typedef {Parameters<typeof ExerciseTile>[0]} TileProps */

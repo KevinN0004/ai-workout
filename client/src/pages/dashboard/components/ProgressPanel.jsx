@@ -4,8 +4,8 @@
  * and the PR tag a workout row shows for a session that set a record.
  */
 import { useId, useMemo, useState } from "react";
-import { fromLoadKg } from "../../../app/exerciseSets";
-import { weightUnit } from "../../../app/units";
+import { fromLoadKg } from "../../../lib/exerciseSets";
+import { weightUnit } from "../../../lib/units";
 import { liftRecords, weeklySets } from "../progress";
 
 const RECORDS_SHOWN = 8;
@@ -77,7 +77,7 @@ export function PrTag({ marks }) {
  * "YYYY-MM-DD", with loads in `measurementSystem`'s unit. The sets table and
  * the records each show only when they have a row, and a panel with neither
  * says how to fill it. Eight records show at first; the toggle shows the rest.
- * @param {{ sessions: import("../../../app/dashboard.js").Dashboard["workoutSessions"], today: string, measurementSystem: "metric" | "imperial" }} props
+ * @param {{ sessions: import("../../../lib/dashboard.js").Dashboard["workoutSessions"], today: string, measurementSystem: "metric" | "imperial" }} props
  */
 export default function ProgressPanel({ sessions, today, measurementSystem }) {
   const headingId = useId();

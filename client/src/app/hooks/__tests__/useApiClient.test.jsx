@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import useApiClient from "../useApiClient";
-import { CSRF_COOKIE_NAME, CSRF_HEADER_NAME } from "../../constants";
+import { CSRF_COOKIE_NAME, CSRF_HEADER_NAME } from "../../../lib/constants";
 
 // Every request the app makes goes through here. It was at 44% statements and
 // 9% branch -- the thinnest branch coverage left -- and the branches are the

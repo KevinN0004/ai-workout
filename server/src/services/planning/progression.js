@@ -64,7 +64,7 @@ import { buildInjuryText, detectInjuryAreas } from "./injuryRules.js";
 export const STEPS = Object.freeze({ kg: 2.5, lb: 5 });
 
 // The client stores a load typed in pounds as kg by this factor
-// (client/src/app/exerciseSets.js), so the server reads it back the same way.
+// (client/src/lib/exerciseSets.js), so the server reads it back the same way.
 const KG_PER_LB = 0.45359237;
 const DAY_MS = 86_400_000;
 const WINDOW_DAYS = 28;

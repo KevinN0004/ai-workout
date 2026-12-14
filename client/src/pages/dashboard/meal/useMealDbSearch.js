@@ -3,13 +3,13 @@
  * suggestion sections for their goal track. Called by MealView.
  */
 import { useEffect, useMemo, useState } from "react";
-import { readJson } from "../../../app/network";
+import { readJson } from "../../../lib/network";
 import { MEALDB_RECOMMENDATION_QUERIES } from "./data";
 import { dedupeMeals, normalizeMealDbMeal } from "./utils";
 
 /**
  * @template T
- * @typedef {import("../../../app/network.js").Wire<T>} Wire
+ * @typedef {import("../../../lib/network.js").Wire<T>} Wire
  */
 /** @typedef {import("../../../../../server/src/routes/external/registerMealDbRoutes.js").MealDbSearchResponse} MealDbSearchResponse */
 

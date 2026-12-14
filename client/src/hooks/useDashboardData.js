@@ -4,9 +4,9 @@
  * Called once, by App.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { readJsonCache, writeJsonCache } from "../cache";
-import { fetchWithTimeout, readJson } from "../network";
-import { fromBodyWeightLb, getPreferredMeasurementSystem } from "../units";
+import { readJsonCache, writeJsonCache } from "../lib/cache";
+import { fetchWithTimeout, readJson } from "../lib/network";
+import { fromBodyWeightLb, getPreferredMeasurementSystem } from "../lib/units";
 
 // The coordinates go to the server as query parameters, which request logs and
 // proxies keep, so no more precision leaves the browser than the readings use.
@@ -17,15 +17,15 @@ import { fromBodyWeightLb, getPreferredMeasurementSystem } from "../units";
 /** @param {number} value */
 const roundCoordinate = (value) => Math.round(value * 100) / 100;
 
-/** @typedef {import("../dashboard.js").Dashboard} Dashboard */
+/** @typedef {import("../lib/dashboard.js").Dashboard} Dashboard */
 /**
  * @template T
- * @typedef {import("../network.js").Wire<T>} Wire
+ * @typedef {import("../lib/network.js").Wire<T>} Wire
  */
-/** @typedef {import("../../../../server/src/routes/external/registerWeatherRoutes.js").WeatherRecommendationResponse} WeatherRecommendationResponse */
-/** @typedef {import("../../../../server/src/routes/external/registerAirQualityRoutes.js").AirQualityResponse} AirQualityResponse */
-/** @typedef {import("../../../../server/src/routes/dashboard/registerDashboardReadRoutes.js").DashboardResponse} DashboardResponse */
-/** @typedef {(form: import("../requestBodies.js").GoalsForm) => void} SetGoalForm */
+/** @typedef {import("../../../server/src/routes/external/registerWeatherRoutes.js").WeatherRecommendationResponse} WeatherRecommendationResponse */
+/** @typedef {import("../../../server/src/routes/external/registerAirQualityRoutes.js").AirQualityResponse} AirQualityResponse */
+/** @typedef {import("../../../server/src/routes/dashboard/registerDashboardReadRoutes.js").DashboardResponse} DashboardResponse */
+/** @typedef {(form: import("../lib/requestBodies.js").GoalsForm) => void} SetGoalForm */
 
 // A target weight the user never saved fills the form blank, not with a
 // default: the server leaves a blank target unset, so saving only the calories
@@ -50,7 +50,7 @@ const applyGoalFormFromDashboard = (dashboardValue, setGoalForm) => {
 
 /**
  * @typedef {object} DashboardDataOptions
- * @property {import("../cache.js").CacheUser} user
+ * @property {import("../lib/cache.js").CacheUser} user
  * @property {boolean} isDashboardRoute
  * @property {boolean} shouldLoadAmbientData
  * @property {string} dashboardCacheKey
@@ -89,7 +89,7 @@ export default function useDashboardData({
   const [dashLoading, setDashLoading] = useState(false);
   const [dashError, setDashError] = useState("");
   const [dashboardPagination, setDashboardPagination] = useState(
-    /** @type {import("../dashboard.js").DashboardPagination | null} */ (null)
+    /** @type {import("../lib/dashboard.js").DashboardPagination | null} */ (null)
   );
   // Raised by reloadDashboard; the load effect depends on it, so it runs again.
   const [reloadCount, setReloadCount] = useState(0);

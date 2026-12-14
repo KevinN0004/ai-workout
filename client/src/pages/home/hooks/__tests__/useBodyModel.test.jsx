@@ -2,13 +2,13 @@ import { renderHook } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import useBodyModel from "../useBodyModel";
 
-// Stands in for app/units.js. The empty case matters and is easy to get wrong:
+// Stands in for lib/units.js. The empty case matters and is easy to get wrong:
 // the real helper returns "" when neither field holds anything usable, not 0.
 // A stub that returned 0 would hand the hook a number where the app hands it an
 // empty string, which is exactly the difference the guard in toNumberOrNull
 // turns on -- so the stub would quietly test something the app never does.
 // The converters are the test's own and do not round, so they return numbers
-// where app/units.js's return text; the hook reads either through
+// where lib/units.js's return text; the hook reads either through
 // toNumberOrNull. So each input to the hook, profile and converters together,
 // is cast to its input type.
 /**

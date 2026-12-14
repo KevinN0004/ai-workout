@@ -3,7 +3,7 @@
  * and log, and the goals form. Rendered by DashboardPage, which loads it lazily.
  */
 import { useMemo } from "react";
-import { fromBodyWeightLb, getPreferredMeasurementSystem, weightUnit } from "../../../app/units";
+import { fromBodyWeightLb, getPreferredMeasurementSystem, weightUnit } from "../../../lib/units";
 import OfflineHint from "../../../components/OfflineHint";
 import useConnection from "../../../hooks/useConnection";
 import "./CaloriesView.css";

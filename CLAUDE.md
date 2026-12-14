@@ -141,7 +141,7 @@ measurement.
 **Guard absent input before `Number()`, never after.** `toFiniteNumber` and
 `weatherCodeToText` in `externalDataService.js`, and `toNumberOrNull` in
 `repositories/rowValues.js`, all do this; copy that shape rather than writing a fresh
-coercion. On the client, `toNumberOrNull` in `app/units.js` is that shape: import it.
+coercion. On the client, `toNumberOrNull` in `lib/units.js` is that shape: import it.
 
 **Guarding the converter does not protect a caller that bypasses it.** When you fix one of
 these, grep for every caller of the helper and check what each passes in.
@@ -213,8 +213,8 @@ npm run lint:fix         # eslint . --fix
 
 **A client test can import server modules directly, and the contract tests do.** Vitest
 resolves a relative `server/src/...` path from a client test, so a contract between the two
-sides is asserted without a browser or a database: `app/__tests__/constants.test.js`,
-`app/__tests__/profileContract.test.js`, `app/__tests__/planPayload.contract.test.js` and
+sides is asserted without a browser or a database: `lib/__tests__/constants.test.js`,
+`lib/__tests__/profileContract.test.js`, `lib/__tests__/planPayload.contract.test.js` and
 `__tests__/serverBounds.contract.test.jsx`. Keep such imports to test files.
 
 **Otherwise the E2E suite is the only thing that runs both halves together**, and it is

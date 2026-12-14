@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import CaloriesView from "../CaloriesView";
-import { markUnanswered } from "../../../../app/connection";
+import { markUnanswered } from "../../../../lib/connection";
 
 // The goal view: three forms, two logs, and two charts. Nothing here computes
 // much, but every field writes into a different slice of a different form, and

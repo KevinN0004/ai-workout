@@ -1,8 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import useOptimisticLogs from "../useOptimisticLogs";
-import { OPTIMISTIC_UNDO_WINDOW_MS } from "../../constants";
-import { addToOutbox, readOutbox } from "../../outbox";
+import { OPTIMISTIC_UNDO_WINDOW_MS } from "../../lib/constants";
+import { addToOutbox, readOutbox } from "../../lib/outbox";
 
 // The optimistic log layer: an entry appears on the dashboard before anything
 // is sent, and the request is held back for an undo window so the write can

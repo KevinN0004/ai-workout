@@ -4,14 +4,14 @@
  * Called once, by App.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { classifySendFailure } from "../classifySendFailure";
-import { OPTIMISTIC_UNDO_WINDOW_MS } from "../constants";
-import { addToOutbox, readOutbox } from "../outbox";
-import { sendLog } from "../sendLog";
+import { classifySendFailure } from "../lib/classifySendFailure";
+import { OPTIMISTIC_UNDO_WINDOW_MS } from "../lib/constants";
+import { addToOutbox, readOutbox } from "../lib/outbox";
+import { sendLog } from "../lib/sendLog";
 
 const KEPT_MESSAGE = "Saved on this device. It will be sent when you're back online.";
 
-/** @typedef {import("../dashboard.js").Dashboard} Dashboard */
+/** @typedef {import("../lib/dashboard.js").Dashboard} Dashboard */
 
 /**
  * The dashboard's toast: its text and tone, and an action button when
@@ -29,7 +29,7 @@ const KEPT_MESSAGE = "Saved on this device. It will be sent when you're back onl
  * dashboard's rows hold it, not typed yet (D1 phase 3 spec, decision 2).
  * @typedef {object} OptimisticEntry
  * @property {string} operationId
- * @property {import("../outbox.js").LogType} type
+ * @property {import("../lib/outbox.js").LogType} type
  * @property {any} item
  * @property {number} createdAt
  */
@@ -51,7 +51,7 @@ const KEPT_MESSAGE = "Saved on this device. It will be sent when you're back onl
  * A log handed to queueOptimisticLogCommit. `request` resolves to the server's
  * answer, and `item`, the entry as shown, is not typed yet either.
  * @typedef {object} LogCommit
- * @property {import("../outbox.js").LogType} type
+ * @property {import("../lib/outbox.js").LogType} type
  * @property {any} item
  * @property {() => Promise<any>} request
  * @property {{ clientId: string, url: string, body: unknown }} [outbox]
@@ -66,13 +66,13 @@ const KEPT_MESSAGE = "Saved on this device. It will be sent when you're back onl
  * @typedef {object} OptimisticLogsOptions
  * @property {(dashboard: Dashboard) => void} setDashboard
  * @property {(message: string) => void} setDashError
- * @property {import("../cache.js").CacheUser} user
- * @property {import("../sendLog.js").EnsureCsrfToken} ensureCsrfToken
+ * @property {import("../lib/cache.js").CacheUser} user
+ * @property {import("../lib/sendLog.js").EnsureCsrfToken} ensureCsrfToken
  */
 
 // An outbox entry as the dashboard shows it: pending, and marked not sent yet.
 /**
- * @param {import("../outbox.js").OutboxEntry} entry
+ * @param {import("../lib/outbox.js").OutboxEntry} entry
  * @returns {OptimisticEntry}
  */
 const toKeptEntry = ({ type, item, queuedAt }) => ({

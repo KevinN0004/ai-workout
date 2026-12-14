@@ -64,7 +64,7 @@ import { getLocalDateKey, toNumberOrNull } from "./units";
  */
 
 /**
- * The fields of a Log workout card (app/exerciseSets.js) the session reads.
+ * The fields of a Log workout card (lib/exerciseSets.js) the session reads.
  * @typedef {{ key: string, name: string, kind: "reps" | "seconds", perSide: boolean, targets: { amount?: string, rpe?: string, load?: string } | null, sets: unknown[] }} SessionCard
  */
 

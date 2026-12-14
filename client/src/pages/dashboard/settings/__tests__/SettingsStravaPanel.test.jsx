@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import SettingsStravaPanel from "../SettingsStravaPanel";
-import { markUnanswered } from "../../../../app/connection";
+import { markUnanswered } from "../../../../lib/connection";
 
 // The Connected Apps tab's Strava panel (roadmap C2,
 // docs/specs/2026-11-12-strava-import-design.md, "The client"): one state per
@@ -13,7 +13,7 @@ import { markUnanswered } from "../../../../app/connection";
 //
 // The fake apiFetch answers whatever a route's function gives it, so it is a
 // plain mock; the one cast is the deferred resolver, which the promise sets.
-/** @typedef {Awaited<ReturnType<typeof import("../../../../app/strava.js").fetchStravaState>>} StravaState */
+/** @typedef {Awaited<ReturnType<typeof import("../../../../lib/strava.js").fetchStravaState>>} StravaState */
 
 /**
  * @param {unknown} body

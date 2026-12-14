@@ -4,19 +4,19 @@
  * notes and a PDF download. Rendered by App.
  */
 import { useMemo, useState } from "react";
-import { APP_BRAND_NAME } from "../../app/constants";
+import { APP_BRAND_NAME } from "../../lib/constants";
 import "./WorkoutResultPage.css";
 
-/** @typedef {ReturnType<typeof import("../../app/events.js").createAppEventHandlers>} AppEventHandlers */
+/** @typedef {ReturnType<typeof import("../../lib/events.js").createAppEventHandlers>} AppEventHandlers */
 
 /**
  * What App passes WorkoutResultPage: its page background, the signed-in user,
  * whose presence alone is read, the parsed plan and the two buttons' handlers.
  * @typedef {object} WorkoutResultPageProps
  * @property {import("react").CSSProperties} gradient
- * @property {import("../../app/cache.js").CacheUser} user
+ * @property {import("../../lib/cache.js").CacheUser} user
  * @property {(path: string) => void} go
- * @property {import("../../app/plans.js").PlanSections} planSections
+ * @property {import("../../lib/plans.js").PlanSections} planSections
  * @property {boolean} hasResult
  * @property {AppEventHandlers["downloadPlanPdf"]} onDownloadPlanPdf
  * @property {AppEventHandlers["openSignupWithPrefilledProfile"]} onSignupWithPrefilledProfile

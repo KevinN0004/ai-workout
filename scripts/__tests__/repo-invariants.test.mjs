@@ -1096,7 +1096,7 @@ describe("type-checked files", () => {
   // are left out, readJson's own .json() and requestJson's call to readJson: each
   // returns its read as unknown for its caller to cast.
   test("every JSON read in the client is cast", () => {
-    const NETWORK = "client/src/app/network.js";
+    const NETWORK = "client/src/lib/network.js";
     const reads = sources
       .filter(({ file }) => file.startsWith("client/src/") && !isTest(file))
       .flatMap(({ file, lines }) => {

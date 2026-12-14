@@ -6,10 +6,10 @@
 import { useMemo } from "react";
 import { buildWeeklyMealPlan } from "../planUtils";
 import { buildPlanWeek } from "../planWeek";
-import { buildLinePath } from "../../../app/linePath";
-import { toLocalDateKey, toNumberOrNull } from "../../../app/units";
+import { buildLinePath } from "../../../lib/linePath";
+import { toLocalDateKey, toNumberOrNull } from "../../../lib/units";
 
-/** @typedef {import("../../../app/dashboard.js").Dashboard} Dashboard */
+/** @typedef {import("../../../lib/dashboard.js").Dashboard} Dashboard */
 
 /**
  * A date value as a Date, or null when it is missing or does not parse. A bare
@@ -135,10 +135,10 @@ const progressFallbackKey = (item) =>
  * for `dashboard.goals` until there is a dashboard, `formGoal` (the planner
  * form's goal) is the last fallback for the meal plan's goal, and `weekDays`
  * with `latestPlanByWeekday` give the meal plan its days and mark which are
- * training days. Returns the deduplicated lists, `goals`, app/linePath.js's
+ * training days. Returns the deduplicated lists, `goals`, lib/linePath.js's
  * `buildLinePath` for the charts, and the metrics, all recomputed only when
  * their inputs change.
- * @param {{ dashboard: Dashboard | null, goalForm: import("../../../app/requestBodies.js").GoalsForm, formGoal: string | undefined, weekDays: typeof import("../../../app/constants.js").weekDays, latestPlanByWeekday: ReturnType<typeof import("../../../app/plans.js").extractLatestPlanByWeekday> }} input
+ * @param {{ dashboard: Dashboard | null, goalForm: import("../../../lib/requestBodies.js").GoalsForm, formGoal: string | undefined, weekDays: typeof import("../../../lib/constants.js").weekDays, latestPlanByWeekday: ReturnType<typeof import("../../../lib/plans.js").extractLatestPlanByWeekday> }} input
  */
 export default function useDashboardMetrics({
   dashboard,

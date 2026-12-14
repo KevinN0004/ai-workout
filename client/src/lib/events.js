@@ -108,8 +108,8 @@ const downloadPlanPdfFromText = async (planText) => {
  * @typedef {import("react").Dispatch<import("react").SetStateAction<T>>} SetState
  */
 
-/** @typedef {ReturnType<typeof import("./hooks/useOptimisticLogs.js").default>} OptimisticLogs */
-/** @typedef {ReturnType<typeof import("./hooks/useDashboardData.js").default>} DashboardData */
+/** @typedef {ReturnType<typeof import("../hooks/useOptimisticLogs.js").default>} OptimisticLogs */
+/** @typedef {ReturnType<typeof import("../hooks/useDashboardData.js").default>} DashboardData */
 /** @typedef {import("./workoutSession.js").WorkoutSession} WorkoutSession */
 /** @typedef {import("./requestBodies.js").AuthForm} AuthForm */
 /** @typedef {typeof import("./constants.js").defaultSignupProfileForm} SignupProfileForm */

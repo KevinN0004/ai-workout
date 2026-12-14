@@ -5,7 +5,7 @@
  * other views.
  */
 import { useMemo, useState } from "react";
-import { fromBodyWeightLb, getPreferredMeasurementSystem, weightUnit } from "../../../app/units";
+import { fromBodyWeightLb, getPreferredMeasurementSystem, weightUnit } from "../../../lib/units";
 import "./SummaryView.css";
 
 /** @typedef {import("../DashboardPage.jsx").DashboardPageProps} DashboardPageProps */

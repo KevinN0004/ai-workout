@@ -5,17 +5,17 @@
  * HomePage.
  */
 import { useMemo } from "react";
-import { toNumberOrNull } from "../../../app/units";
+import { toNumberOrNull } from "../../../lib/units";
 
 /**
  * What HomePage hands useBodyModel: App's personal form, its units and
  * converters, and where the silhouette's view box puts the floor.
  * @typedef {object} BodyModelInput
- * @property {import("../../../app/events.js").AppEventDeps["personal"]} personal
+ * @property {import("../../../lib/events.js").AppEventDeps["personal"]} personal
  * @property {string} heightUnit
  * @property {string} weightUnit
- * @property {typeof import("../../../app/units.js").toCmFromFeetInches} toCmFromFeetInches
- * @property {typeof import("../../../app/units.js").toKg} toKg
+ * @property {typeof import("../../../lib/units.js").toCmFromFeetInches} toCmFromFeetInches
+ * @property {typeof import("../../../lib/units.js").toKg} toKg
  * @property {number} silhouetteViewHeight
  * @property {number} silhouetteFloorInset
  */
@@ -138,7 +138,7 @@ const TRAINING_DAY_COUNT_SCORES = [0.35, 0.26, 0.38, 0.52, 0.66, 0.78, 0.88, 0.9
  * else one estimated from BMI; and the silhouette's shape, with a JSON
  * signature of it.
  *
- * `toCmFromFeetInches` and `toKg` are app/units.js's converters, passed down
+ * `toCmFromFeetInches` and `toKg` are lib/units.js's converters, passed down
  * from App. `silhouetteViewHeight` and `silhouetteFloorInset` place the model's
  * landmarks vertically in the view box (see HomePage).
  * @param {BodyModelInput} input
@@ -155,7 +155,7 @@ export default function useBodyModel({
   // ---- Height, weight and BMI -----------------------------------------------
   // The field for the unit in use wins and the other is the fallback, so a
   // profile holding a height in only one of the two still resolves.
-  // personalToProfile in app/profileMapping.js makes the same pick, and the two
+  // personalToProfile in lib/profileMapping.js makes the same pick, and the two
   // must agree.
   const resolvedHeightCm = useMemo(() => {
     const fromCmInput = toNumberOrNull(personal.heightCm);

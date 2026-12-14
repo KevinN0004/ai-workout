@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import PlansView from "../PlansView";
-import { markUnanswered } from "../../../../app/connection";
+import { markUnanswered } from "../../../../lib/connection";
 import { buildPlanDayPrefill } from "../../planUtils";
 
 // Prop-driven throughout -- no fetching -- so this drives the parts a visitor

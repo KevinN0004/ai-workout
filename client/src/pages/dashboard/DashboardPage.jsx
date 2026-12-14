@@ -11,14 +11,14 @@ import DashboardBottomNav from "./components/DashboardBottomNav";
 import DashboardAtAGlance from "./components/DashboardAtAGlance";
 import useDashboardMetrics, { parseDateValue } from "./hooks/useDashboardMetrics";
 import useProgression from "./hooks/useProgression";
-import { getLocalDateKey } from "../../app/units";
-import { NO_PLAN_LINK } from "../../app/plans";
+import { getLocalDateKey } from "../../lib/units";
+import { NO_PLAN_LINK } from "../../lib/plans";
 import "./DashboardPage.css";
 
-/** @typedef {import("../../app/events.js").AppEventDeps} AppEventDeps */
-/** @typedef {ReturnType<typeof import("../../app/events.js").createAppEventHandlers>} AppEventHandlers */
-/** @typedef {ReturnType<typeof import("../../app/hooks/useDashboardData.js").default>} DashboardData */
-/** @typedef {ReturnType<typeof import("../../app/hooks/useOptimisticLogs.js").default>} OptimisticLogs */
+/** @typedef {import("../../lib/events.js").AppEventDeps} AppEventDeps */
+/** @typedef {ReturnType<typeof import("../../lib/events.js").createAppEventHandlers>} AppEventHandlers */
+/** @typedef {ReturnType<typeof import("../../hooks/useDashboardData.js").default>} DashboardData */
+/** @typedef {ReturnType<typeof import("../../hooks/useOptimisticLogs.js").default>} OptimisticLogs */
 /**
  * @template T
  * @typedef {import("react").Dispatch<import("react").SetStateAction<T>>} SetState
@@ -33,10 +33,10 @@ import "./DashboardPage.css";
  * readings, and the modals, toast and requests. Each is named from where App
  * gets it; the views take a Pick of these.
  * @typedef {object} DashboardPageProps
- * @property {import("../../app/network.js").Wire<import("../../../../server/src/routes/authRoutes.js").AuthMeResponse>["user"] | null} user
+ * @property {import("../../lib/network.js").Wire<import("../../../../server/src/routes/authRoutes.js").AuthMeResponse>["user"] | null} user
  * @property {AppEventDeps["go"]} go
  * @property {AppEventHandlers["onLogout"]} onLogout
- * @property {import("../../app/dashboard.js").Dashboard | null} dashboard
+ * @property {import("../../lib/dashboard.js").Dashboard | null} dashboard
  * @property {AppEventDeps["goalForm"]} goalForm
  * @property {SetState<AppEventDeps["goalForm"]>} setGoalForm
  * @property {string} dashView
@@ -51,7 +51,7 @@ import "./DashboardPage.css";
  * @property {AppEventDeps["workoutForm"]} workoutForm
  * @property {AppEventDeps["setWorkoutForm"]} setWorkoutForm
  * @property {AppEventHandlers["submitWorkout"]} submitWorkout
- * @property {import("../../app/requestBodies.js").PlannerForm} form
+ * @property {import("../../lib/requestBodies.js").PlannerForm} form
  * @property {() => void} openPlannerFromProfile
  * @property {AppEventDeps["calorieForm"]} calorieForm
  * @property {SetState<AppEventDeps["calorieForm"]>} setCalorieForm
@@ -66,8 +66,8 @@ import "./DashboardPage.css";
  * @property {AppEventHandlers["submitProfile"]} onSaveProfile
  * @property {AppEventHandlers["changePassword"]} onChangePassword
  * @property {AppEventHandlers["deleteAccount"]} onDeleteAccount
- * @property {typeof import("../../app/constants.js").weekDays} weekDays
- * @property {ReturnType<typeof import("../../app/plans.js").extractLatestPlanByWeekday>} latestPlanByWeekday
+ * @property {typeof import("../../lib/constants.js").weekDays} weekDays
+ * @property {ReturnType<typeof import("../../lib/plans.js").extractLatestPlanByWeekday>} latestPlanByWeekday
  * @property {DashboardData["weatherData"]} weatherData
  * @property {DashboardData["weatherLoading"]} weatherLoading
  * @property {DashboardData["weatherError"]} weatherError

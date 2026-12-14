@@ -4,9 +4,9 @@
  * Rendered by App.
  */
 import ModalPortal from "../../components/ModalPortal";
-import { loggedSetCount, startedAtText } from "../workoutSession";
+import { loggedSetCount, startedAtText } from "../../lib/workoutSession";
 
-/** @typedef {import("../workoutSession.js").WorkoutSession} WorkoutSession */
+/** @typedef {import("../../lib/workoutSession.js").WorkoutSession} WorkoutSession */
 
 /**
  * @typedef {object} StartSessionConfirmProps

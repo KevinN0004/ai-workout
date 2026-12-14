@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import HomePersonalStage from "../HomePersonalStage";
-import { toCmFromFeetInches, toFeetInchesFromCm, toKg, toLb } from "../../../../app/units";
+import { toCmFromFeetInches, toFeetInchesFromCm, toKg, toLb } from "../../../../lib/units";
 
 // The profile form on the home page. Mostly fields, but the unit toggles are
 // not: each one converts what the visitor has already typed and writes it back

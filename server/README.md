@@ -264,8 +264,8 @@ generator may use, and two of its branches are easy to break:
 
 The generator writes weekday headings and the route appends a `"Coach Notes:"` section
 because `services/dashboard/planPayloadService.js` parses exactly those when a plan is
-saved. `client/src/app/plans.js` parses an older plan's text by the same rules, and
-`client/src/app/__tests__/planPayload.contract.test.js` holds the two equal. The saved
+saved. `client/src/lib/plans.js` parses an older plan's text by the same rules, and
+`client/src/lib/__tests__/planPayload.contract.test.js` holds the two equal. The saved
 payload then carries the generator's prescriptions for each day (`withPrescriptions`).
 
 ## Sessions

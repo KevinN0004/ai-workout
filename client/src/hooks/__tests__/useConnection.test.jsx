@@ -5,7 +5,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import useConnection from "../useConnection";
-import { markAnswered, markUnanswered } from "../../app/connection";
+import { markAnswered, markUnanswered } from "../../lib/connection";
 
 afterEach(() => {
   markAnswered();

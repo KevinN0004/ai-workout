@@ -4,8 +4,8 @@
  * plan. Rendered by DashboardPage, which loads it lazily.
  */
 import { useEffect, useMemo, useState } from "react";
-import { savedExerciseBody } from "../../../app/requestBodies";
-import { readJson } from "../../../app/network";
+import { savedExerciseBody } from "../../../lib/requestBodies";
+import { readJson } from "../../../lib/network";
 import { detectTrack } from "../planUtils";
 import ExerciseTile from "../tips/ExerciseTile";
 import ExerciseDetailsModal from "../tips/ExerciseDetailsModal";
@@ -28,11 +28,11 @@ import "./TipsView.css";
 /** @typedef {import("../DashboardPage.jsx").DashboardProgression} DashboardProgression */
 /**
  * @template T
- * @typedef {import("../../../app/network.js").Wire<T>} Wire
+ * @typedef {import("../../../lib/network.js").Wire<T>} Wire
  */
 /** @typedef {import("../../../../../server/src/routes/external/registerWgerRoutes.js").WgerMetaResponse} WgerMetaResponse */
 /** @typedef {import("../../../../../server/src/routes/external/registerWgerRoutes.js").WgerExercisesResponse} WgerExercisesResponse */
-/** @typedef {import("../../../app/requestBodies.js").LibraryExercise} LibraryExercise */
+/** @typedef {import("../../../lib/requestBodies.js").LibraryExercise} LibraryExercise */
 /** @typedef {{ reasons?: string[] }} Recommendation */
 /** @typedef {{ id: number, name: string }} WgerOption */
 /** @typedef {Wire<WgerExercisesResponse>["exercises"][number] & LibraryExercise} LibraryItem */

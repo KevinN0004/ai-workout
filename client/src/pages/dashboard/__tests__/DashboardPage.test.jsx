@@ -136,7 +136,7 @@ vi.mock("../views/DashboardHomeView", () => ({
 }));
 
 import DashboardPage from "../DashboardPage";
-import { NO_PLAN_LINK } from "../../../app/plans";
+import { NO_PLAN_LINK } from "../../../lib/plans";
 
 // The zone the run started in, restored after each test that pins its own.
 const SYSTEM_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;

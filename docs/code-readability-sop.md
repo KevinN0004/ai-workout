@@ -164,7 +164,7 @@ In JSX, a banner is a comment among the element's children, on one line and not 
 Work through the one that matches the file. Every box is a question to answer, not a
 comment to add for its own sake.
 
-**Plain module** (`app/units.js`, `repositories/rowValues.js`)
+**Plain module** (`lib/units.js`, `repositories/rowValues.js`)
 
 - [ ] Header first: what the module is for, and who uses it
 - [ ] Every export summarised

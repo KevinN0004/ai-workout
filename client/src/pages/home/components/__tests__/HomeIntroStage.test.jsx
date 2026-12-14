@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, test, vi } from "vitest";
 import HomeIntroStage from "../HomeIntroStage";
-import { APP_BRAND_TAGLINE } from "../../../../app/constants";
+import { APP_BRAND_TAGLINE } from "../../../../lib/constants";
 
 // The landing stage. Almost all of it is markup, but the Get Started gate is
 // not: the button is disabled while EITHER transition is in flight, and each

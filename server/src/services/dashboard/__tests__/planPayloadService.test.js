@@ -10,7 +10,7 @@ import {
 // The structure a generated plan is saved with. The fixtures are eight real
 // /api/generate answers, captured on 2026-11-02 for synthetic planner profiles
 // (docs/specs/2026-11-02-structured-plans-design.md, "Real answers"). The other
-// cases are the ones client/src/app/__tests__/plans.test.js pins for the text
+// cases are the ones client/src/lib/__tests__/plans.test.js pins for the text
 // parse, whose rules this module shares.
 
 const fixtureDir = new URL("./fixtures/plans/", import.meta.url);

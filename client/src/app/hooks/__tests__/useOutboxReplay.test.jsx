@@ -6,8 +6,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import useOutboxReplay from "../useOutboxReplay";
-import { addToOutbox, readOutbox } from "../../outbox";
-import { markUnanswered } from "../../connection";
+import { addToOutbox, readOutbox } from "../../../lib/outbox";
+import { markUnanswered } from "../../../lib/connection";
 
 // The fake options hold every member the hook reads, each function a mock, with
 // apiFetch a loose one; each answer only ok, status and json.
@@ -18,7 +18,7 @@ const ada = { email: "ada@example.com" };
 // A kept entry of a real log type, sent to its own route under /api/dashboard.
 /**
  * @param {string} clientId
- * @param {import("../../outbox.js").LogType} [type]
+ * @param {import("../../../lib/outbox.js").LogType} [type]
  * @param {string} [route]
  */
 const keep = (clientId, type = "workout", route = type) =>

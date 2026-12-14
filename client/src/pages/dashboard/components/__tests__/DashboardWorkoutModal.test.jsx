@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { MAX_CARDS, newCard } from "../../../../app/exerciseSets";
+import { MAX_CARDS, newCard } from "../../../../lib/exerciseSets";
 import DashboardWorkoutModal from "../DashboardWorkoutModal";
 
 // Loads show in the region's unit; pin one, so the labels below are stable.

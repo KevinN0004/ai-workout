@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import ExerciseDetailsModal from "../ExerciseDetailsModal";
-import { markUnanswered } from "../../../../app/connection";
+import { markUnanswered } from "../../../../lib/connection";
 
 // The detail sheet behind every exercise card in Tips. Almost all of it is
 // fallback text for fields the wger catalogue leaves out -- category, muscles,
