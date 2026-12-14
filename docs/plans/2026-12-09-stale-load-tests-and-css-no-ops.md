@@ -213,6 +213,10 @@ Found while it ran, and left for the owner (lines as on each PR's branch):
     and `stretch` sets the image's height. In a static probe with a 600px body, the image is
     600px tall with `stretch` and 255px without it.
   - Safe to leave: it does work. Do not sweep it up with the others.
+  - **Corrected (2026-12-12):** the line does nothing. `.exercise-modal-image` sets
+    `align-self: center`, which overrides the grid's `align-items`, so the image keeps its
+    4 / 3 height either way. The probe behind "600px … 255px" left that `align-self` out. See
+    `docs/plans/2026-12-12-empty-state-rules-and-stretch-lines.md`.
 - **The describe "when the exercise library itself fails"** (`TipsView.test.jsx:351-535`) now
   also holds abort, unmount and superseded-load tests.
   - The quality review weighed moving the new tests, and recommended leaving them.
