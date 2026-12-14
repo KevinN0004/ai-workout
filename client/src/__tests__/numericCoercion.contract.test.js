@@ -43,14 +43,14 @@ const helpers = [
   },
   // A set's load as the Log workout form saves it. Metric, so a real
   // measurement reads back as typed; the pound conversion is pinned in
-  // app/__tests__/exerciseSets.test.js. A 0 load is bodyweight work.
+  // lib/__tests__/exerciseSets.test.js. A 0 load is bodyweight work.
   {
     name: "toLoadKg (lib/exerciseSets)",
     call: (/** @type {unknown} */ value) => toLoadKg(value, "metric"),
     absent: null
   },
   // A stored body weight as the region shows it. Imperial, so a measurement
-  // reads back as stored; the kg conversion is pinned in app/__tests__/units.test.js.
+  // reads back as stored; the kg conversion is pinned in lib/__tests__/units.test.js.
   {
     name: "fromBodyWeightLb (lib/units)",
     call: (/** @type {unknown} */ value) => fromBodyWeightLb(value, "imperial"),

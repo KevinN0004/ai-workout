@@ -32,7 +32,7 @@ client/
 |   |-- main.jsx                # Entry point
 |   |-- App.jsx                 # Top-level routing and app state
 |   |-- app/                    # The app shell: routing, error tracking, the hooks
-|   |                           #   only App.jsx calls, the planner setup modal, the
+|   |                           #   no other module names, the planner setup modal, the
 |   |                           #   error boundary, and the planner's CSS and images
 |   |-- components/             # Shared UI components
 |   |-- hooks/                  # Shared hooks

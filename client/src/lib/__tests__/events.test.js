@@ -28,7 +28,7 @@ vi.mock("jspdf", () => ({
   }
 }));
 
-// The auth and sign-out handlers out of lib/events.js, which was at 39%.
+// The auth and sign-out handlers out of lib/events.js.
 // These decide what the client does with a session: what it sends to the auth
 // endpoints, and what it clears when a user signs out.
 //

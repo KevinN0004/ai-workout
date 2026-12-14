@@ -87,9 +87,9 @@ a `DeclaredBody` typedef, and every such typedef is named by a checked client fi
 ## The client's data layer (phase 3)
 
 Decided 2026-11-16, `docs/specs/2026-11-16-client-data-layer-types-design.md`. Every source
-file in `client/src/app/` (its `hooks/` and `components/` included), `client/src/hooks/`,
-`client/src/components/`, `App.jsx` and `main.jsx` is checked: 37 files over five PRs, each
-proved annotation only by a build byte-identical to `main`'s.
+file in `client/src/lib/` and `client/src/app/` (its `hooks/` and `components/` included),
+`client/src/hooks/`, `client/src/components/`, `App.jsx` and `main.jsx` is checked: 37 files
+over five PRs, each proved annotation only by a build byte-identical to `main`'s.
 
 - **The guard.** "every source file in the client's data layer is checked", in
   `repo-invariants.test.mjs`, fails on a source file there without the pragma, so a new one
