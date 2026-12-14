@@ -31,11 +31,13 @@ client/
 |-- src/
 |   |-- main.jsx                # Entry point
 |   |-- App.jsx                 # Top-level routing and app state
-|   |-- app/                    # Shared constants, hooks, routing, cache, API helpers;
-|   |                           #   the planner setup modal, the error boundary, and
-|   |                           #   the planner's CSS and images
+|   |-- app/                    # The app shell: routing, error tracking, the hooks
+|   |                           #   only App.jsx calls, the planner setup modal, the
+|   |                           #   error boundary, and the planner's CSS and images
 |   |-- components/             # Shared UI components
 |   |-- hooks/                  # Shared hooks
+|   |-- lib/                    # Shared plain modules: constants, cache, network,
+|   |                           #   events, units, plans
 |   |-- pages/                  # One folder per route, with its own parts
 |   |-- styles/                 # Global CSS: base.css, in the lowest cascade layer,
 |   |                           #   so every page's rules beat it
