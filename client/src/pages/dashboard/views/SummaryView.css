@@ -1,7 +1,7 @@
 /* SummaryView, the dashboard's summary view: overview, today's picks, weather and air quality,
    weekly progress and trend charts, in a main column and a side column. Imported by the view,
    which DashboardPage loads eagerly before DashboardPage.css, so theme.css wins ties: it sets most
-   colours, and .card-shell and .equal-card-grid lay out and size the overview and hub cards. */
+   colours, and .card-shell lays out and sizes the overview and hub cards. */
 
 /* ---- View layout --------------------------------------------------------- */
 .summary-view {
