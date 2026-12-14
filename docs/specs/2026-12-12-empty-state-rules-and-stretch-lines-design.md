@@ -1,7 +1,7 @@
 # The stale-load left-overs: empty-state rules, stretch lines and the Tips describe, design
 
-Status: **applied** 2026-12-12, in #539 and #540, both open and awaiting the owner's merge;
-`main` is `04abf67`. Approved 2026-12-12 with the owner. The plan is
+Status: **applied** 2026-12-12, in #539 and #540; `main` is `cd36d58`. Approved 2026-12-12 with
+the owner. The plan is
 `docs/plans/2026-12-12-empty-state-rules-and-stretch-lines.md`, which lists every departure.
 Every file, line and figure below was read on `04abf67`, where CI and Deploy were green. Where
 the work found otherwise, the text below is corrected: what the stretch grids' children are,

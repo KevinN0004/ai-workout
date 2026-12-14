@@ -4,13 +4,15 @@
 
 **Status: done, 2026-12-12.**
 
-- **Tasks:** 0 is #538, 1 #539 and 2 #540, all open and awaiting the owner's merge; `main` is
-  `04abf67`. Task 3 is this close-out.
+- **Tasks:** 0 is #538 (`4caa76f`), 1 #539 (`61cee7b`) and 2 #540 (`cd36d58`), all live;
+  `main` is `cd36d58`. Task 3 is this close-out.
 - **Order:** the tasks ran in order. Task 1 was done, with its spec and quality reviews and its
   follow-up commit, before Task 2 started.
 - **Branching:** Tasks 1 and 2 branched from `04abf67` and touch disjoint files. This close-out
-  branched from Task 0's branch, because the plan and spec exist only there until #538 merges.
-- **Merging:** not yet. Each PR merges in task order, on the owner's word.
+  branched from Task 0's branch, because the plan and spec existed only there until #538 merged.
+- **Merging:** in task order, on the owner's word. Each PR was brought up to `main` with
+  `gh pr update-branch` and given fresh CI first, with `main`'s CI and Deploy green after each
+  merge.
 
 Spec: `docs/specs/2026-12-12-empty-state-rules-and-stretch-lines-design.md`. Every file, line
 and figure in the tasks below was read on `04abf67`, where CI and Deploy were green.
