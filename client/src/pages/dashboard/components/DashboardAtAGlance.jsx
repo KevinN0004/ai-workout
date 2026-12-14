@@ -75,7 +75,7 @@ export default function DashboardAtAGlance({
         <h2>Today at a glance</h2>
         <p className="muted">Quick status and shortcuts for your day.</p>
       </div>
-      <div className="dashboard-at-a-glance-grid equal-card-grid">
+      <div className="dashboard-at-a-glance-grid">
         {/* ---- Next workout ---- */}
         <article className="dashboard-glance-card card-shell">
           <div className="card-section-head">

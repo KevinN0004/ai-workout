@@ -181,7 +181,7 @@ export default function SummaryView({
               Update plan
             </button>
           </div>
-          <div className="overview-grid equal-card-grid">
+          <div className="overview-grid">
             <article className="overview-card card-shell">
               <div className="card-section-head">
                 <h3>Goal</h3>
@@ -239,7 +239,7 @@ export default function SummaryView({
               </p>
             </div>
           </div>
-          <div className="hub-grid equal-card-grid">
+          <div className="hub-grid">
             <article className="hub-card card-shell">
               <div className="card-section-head">
                 <h3>Workout</h3>
