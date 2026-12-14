@@ -1,7 +1,7 @@
 # The empty-state left-overs: the modal's stretch line, the repeated heights and the abort test, design
 
-Status: **applied** 2026-12-13, in #543 and #544, both open and awaiting the owner's merge;
-`main` is `75c99e2`. Approved 2026-12-13 with the owner. The plan is
+Status: **applied** 2026-12-13, in #543 (`9b3d27d`) and #544 (`ce09838`), both live; `main`
+is `ce09838`. Approved 2026-12-13 with the owner. The plan is
 `docs/plans/2026-12-13-modal-stretch-and-height-repeats.md`, which lists every departure. Every
 file, line and figure below was read on `75c99e2`, where CI and Deploy were green. Where the
 work found otherwise, the text below is corrected: what the Tips grid holds besides its tiles,

@@ -4,14 +4,16 @@
 
 **Status: done, 2026-12-13.**
 
-- **Tasks:** 0 is #542, 1 #543 and 2 #544, all open and awaiting the owner's merge; `main` is
-  `75c99e2`. Task 3 is this close-out.
+- **Tasks:** 0 is #542 (`bc18d85`), 1 #543 (`9b3d27d`) and 2 #544 (`ce09838`), all live;
+  `main` is `ce09838`. Task 3 is this close-out.
 - **Order:** the tasks ran in order. Task 1 was done, with its spec and quality reviews, before
   Task 2 started. Neither task needed a follow-up commit: both reviews passed each task's
   commits as made, as the controller reported.
 - **Branching:** Tasks 1 and 2 branched from `75c99e2` and touch disjoint files. This close-out
-  branched from Task 0's branch, because the plan and spec exist only there until #542 merges.
-- **Merging:** not yet. Each PR merges in task order, on the owner's word.
+  branched from Task 0's branch, because the plan and spec existed only there until #542 merged.
+- **Merging:** in task order, on the owner's word. Each PR was brought up to `main` with
+  `gh pr update-branch` and given fresh CI first, with `main`'s CI and Deploy green after each
+  merge.
 
 Spec: `docs/specs/2026-12-13-modal-stretch-and-height-repeats-design.md`. Every file, line and
 figure in the tasks below was read on `75c99e2`, where CI and Deploy were green.
