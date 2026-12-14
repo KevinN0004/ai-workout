@@ -41,8 +41,13 @@
   by `HomeVisualizerStage`) is `home/components/PhysiqueSilhouette2D.jsx`, with its
   geometry in `home/components/physique/`. `client/src/components/`
   and `client/src/hooks/` hold only shared code: used from more than one page, or by
-  another shared module (`useBodyScrollLock` serves `ModalPortal`). Images follow the
-  same rule, in an `assets/` folder inside the area that owns them
+  another shared module (`useBodyScrollLock` serves `ModalPortal`). `client/src/app/` is
+  the **app shell**: what only `App.jsx`, `main.jsx` and other shell modules import (the
+  app's own modals and error boundary, its routing, error tracking and the hooks only
+  `App.jsx` calls). A plain module that a page or a shared module imports is in
+  `client/src/lib/`, and a page's own helpers are in that page's `lib/`. Nothing outside
+  `app/` imports from it; `scripts/__tests__/repo-invariants.test.mjs` checks that. Images
+  follow the same rule, in an `assets/` folder inside the area that owns them
   (`client/src/app/assets/planner-thumbs/`,
   `client/src/pages/home/components/physique/assets/`); there is no top-level
   `client/src/assets/`.

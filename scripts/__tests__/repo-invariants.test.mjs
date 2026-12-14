@@ -1209,3 +1209,75 @@ describe("type-checked files", () => {
     expect(unnamed, "name each body type in a client file").toEqual([]);
   });
 });
+
+describe("the client's app shell", () => {
+  // client/src/app is the shell: only App.jsx, main.jsx and other shell modules
+  // import it. A module a page or a shared module imports belongs in lib/, so an
+  // import into app/ from anywhere else is one that has drifted
+  // (docs/specs/2026-12-14-client-file-organisation-design.md).
+  const PROBES = ["", ".js", ".jsx", "/index.js", "/index.jsx"];
+  const SPECIFIER = /(?:from\s*|import\(\s*|import\s+)(['"])(\.{1,2}\/[^'"\n]+)\1/g;
+  const SHELL_ROOTS = new Set(["client/src/App.jsx", "client/src/main.jsx"]);
+  const isTestPath = (file) => /\/__tests__\/|\.test\.|^client\/src\/test\//.test(file);
+  // Lists "importer -> target" for each import into client/src/app/ from non-test
+  // source outside it, given the tracked paths and a reader for each file's text.
+  const shellLeaks = (files, read) => {
+    const known = new Set(files);
+    const leaks = [];
+    for (const file of files) {
+      if (!/\.jsx?$/.test(file) || isTestPath(file)) continue;
+      if (file.startsWith("client/src/app/") || SHELL_ROOTS.has(file)) continue;
+      for (const match of read(file).matchAll(SPECIFIER)) {
+        const base = path.posix.normalize(path.posix.join(path.posix.dirname(file), match[2]));
+        const target = PROBES.map((probe) => base + probe).find((c) => known.has(c));
+        if (target?.startsWith("client/src/app/")) leaks.push(`${file} -> ${target}`);
+      }
+    }
+    return leaks;
+  };
+  const clientFiles = execFileSync("git", ["ls-files", "client/src"], {
+    cwd: repoRoot,
+    encoding: "utf8"
+  })
+    .split("\n")
+    .filter((file) => file && existsSync(path.join(repoRoot, file)));
+  const readRepo = (file) => readFileSync(path.join(repoRoot, file), "utf8");
+
+  test("the sweep found the shell and its importers", () => {
+    expect(clientFiles.length, "too few client files").toBeGreaterThan(300);
+    expect(readRepo("client/src/App.jsx"), "App.jsx imports the shell").toMatch(/from "\.\/app\//);
+  });
+
+  test("nothing outside the shell imports from client/src/app", () => {
+    expect(
+      shellLeaks(clientFiles, readRepo),
+      "move each imported module out of app/ into lib/ (or hooks/, components/)"
+    ).toEqual([]);
+  });
+
+  test("client/src/lib holds plain modules, no components", () => {
+    expect(clientFiles.filter((file) => /^client\/src\/lib\/[^_].*\.jsx$/.test(file))).toEqual([]);
+  });
+
+  test("the detector flags a page importing the shell and passes the rest", () => {
+    // Without this the test above could pass because the matcher is broken.
+    const files = [
+      "client/src/app/routing.js",
+      "client/src/lib/units.js",
+      "client/src/pages/home/HomePage.jsx",
+      "client/src/pages/home/__tests__/HomePage.test.jsx",
+      "client/src/App.jsx"
+    ];
+    const text = {
+      "client/src/pages/home/HomePage.jsx":
+        'import { toKg } from "../../lib/units";\nimport { route } from "../../app/routing.js";',
+      "client/src/pages/home/__tests__/HomePage.test.jsx": 'vi.mock("../../../app/routing");',
+      "client/src/App.jsx": 'import { route } from "./app/routing";',
+      "client/src/app/routing.js": "",
+      "client/src/lib/units.js": ""
+    };
+    expect(shellLeaks(files, (file) => text[file])).toEqual([
+      "client/src/pages/home/HomePage.jsx -> client/src/app/routing.js"
+    ]);
+  });
+});
