@@ -2,15 +2,232 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status: approved, 2026-12-13.** Not started.
+**Status: done, 2026-12-13.**
+
+- **Tasks:** 0 is #542, 1 #543 and 2 #544, all open and awaiting the owner's merge; `main` is
+  `75c99e2`. Task 3 is this close-out.
+- **Order:** the tasks ran in order. Task 1 was done, with its spec and quality reviews, before
+  Task 2 started. Neither task needed a follow-up commit: both reviews passed each task's
+  commits as made.
+- **Branching:** Tasks 1 and 2 branched from `75c99e2` and touch disjoint files. This close-out
+  branched from Task 0's branch, because the plan and spec exist only there until #542 merges.
+- **Merging:** not yet. Each PR merges in task order, on the owner's word.
 
 Spec: `docs/specs/2026-12-13-modal-stretch-and-height-repeats-design.md`. Every file, line and
 figure in the tasks below was read on `75c99e2`, where CI and Deploy were green.
+
+Departures and results (lines as on each PR's branch, unless they say `main`):
+
+- **Conventions:** each implementer committed, and the controller pushed and opened each PR.
+  This close-out was written by an implementer, and a reviewer fact-checks it before its PR.
+  - **Paths:** the capture tool is `$S/le7/tools/capture.mjs`, with the copy from before Step 3
+    at `$S/m1/capture.before.mjs`. `$S/m1/` was new. Task 2's files are in `$S/m2/`.
+- **Task 1 (#543):** commits `d565725` (the four declarations) and `569ae01` (the class).
+  - **Step 1:** every check held but one. **Blocked, then decided by the owner.**
+    - Besides the `ExerciseTile`s, each `.exercise-grid` (`TipsView.jsx:474`, `:530`) can hold
+      an empty-state `p.muted`: "No exercises available for current filters." (`:493`) and "No
+      exercises match these filters." (`:547`). The `.tips-view .exercise-grid > *` rule sized
+      that paragraph too.
+    - `.muted` sets `margin-top: 8px` (`client/src/styles/base.css:289`). With the rule the
+      paragraph is 29 px tall and runs 8 px past its 29 px grid; without it, it is 21 px.
+    - The owner chose "Delete it, prove it": delete the rule anyway, and prove with new capture
+      states that nothing visible moves.
+    - The implementer's first report said no state rendered an empty exercise grid, and it
+      corrected this itself: `dash-tips-loading` does, with the Smart picks paragraph.
+  - **Steps 2-4, the noise rule** (C), done in the scratchpad before the compare.
+    - Steps 2 and 3 went in as planned. **Departure:** the controller also rewrapped the lines
+      of the tool's header comment around the new words. It is cosmetic, and scratchpad only.
+    - Step 4, on `$S/t1/shots-main` against `$S/t1/shots-branch`, in `$S/m1/s4-1.txt` to
+      `s4-4-*.txt`. The files do not record exit codes, so the four runs were repeated for this
+      close-out into `$S/e3/recheck/`, with byte-identical output:
+      1. the old tool, with the file without its `png` entry: exit 1, one `UNEXPECTED` row for
+         `desktop-dash-calories-motion.png` (10 px), and "281 difference(s); 1 unexpected; 0
+         expected but absent";
+      2. the new tool, with the same file: exit 0, a `NOISE` line for
+         `desktop-dash-calories-motion.png` (10 px), and "280 difference(s); 0 unexpected; 0
+         expected but absent";
+      3. the new tool, with the full `$S/t1/expect.json`: exit 0, no `NOISE` line, and "281
+         difference(s); 0 unexpected; 0 expected but absent";
+      4. both tools, with no file: identical output (each exits 1, listing the differences).
+    - **Corrected:** the plan expected the noisy picture to be `desktop-dash-tips`. In these
+      captures it is `desktop-dash-calories-motion`. The last effort's `png` entry names both,
+      and the two flip between renderings with identical CSS.
+  - **Step 5, departure:** three states were added, not one, each on desktop, tablet and phone
+    with `motion: "reduce"`:
+    - `dash-tips-exercise-modal`, as planned. It passes `has` to `advanceUntil`, as its
+      neighbours do;
+    - `dash-tips-empty`, Smart picks with no exercises. Its fixtures, `TIPS_EMPTY_API`, are the
+      Tips ones with an empty exercise list. It waits (`tipsEmptyMessage`) until the filter
+      options have loaded, no skeleton card is left, and a `.exercise-grid > p.muted` reads
+      `TIPS_SMART_EMPTY` ("No exercises available for current filters."). Its check needs that
+      paragraph;
+    - `dash-tips-library-empty`, the exercise list with no exercises. It is reached as
+      `dash-tips-empty` is, then picks `library` in the View select and waits for
+      `TIPS_LIBRARY_EMPTY` ("No exercises match these filters."). Its check needs that paragraph.
+  - **Step 6:** 98 states were captured into `$S/m1/shots-main` (`$S/m1/capture-main.txt`), the
+    modal state on all three viewports. The desktop picture shows the modal with its image and
+    body side by side; tablet and phone lay the grid out in one column (`grid-template-columns`
+    `787px` and `317px` in their dumps).
+  - **Step 7:** as planned. The `SummaryView.css` header now ends "so theme.css wins ties: it
+    sets most colours, and .card-shell lays out and sizes the overview and hub cards."
+  - **Step 8, departure:** the expectation file grew from one entry to five.
+    - The first try, `$S/m1/expect-initial.json`, had two entries: the modal's and the
+      paragraph's `height` and `block-size` in the two empty states. It left 24 unexpected rows
+      (`$S/m1/compare.txt`): the paragraph's two origins, and the paragraph in three
+      `dash-tips-loading` captures.
+    - The modal entry's target needed no correction: a dump spells the grid
+      `…/div[2] div.exercise-modal-content`.
+    - The paragraph entries target the paragraph by its path, not every `p.muted`. Its
+      `transform-origin` and `perspective-origin` follow the box's centre, so they move from
+      `… 14.5px` to `… 10.5px`, with x 667 px on desktop, 397 px on tablet and 150 px on phone.
+
+    The file, `$S/m1/expect.json`:
+
+    ```text
+    [
+      { "captures": "dash-tips-exercise-modal$", "kind": "style", "target": " div\\.exercise-modal-content$", "prop": "^align-items$", "from": "stretch", "to": "normal" },
+      { "captures": "dash-tips(-library)?-empty$|dash-tips-loading(-motion)?$", "kind": "style", "target": "/section\\[3\\]/div\\[2\\]/p\\[1\\] p\\.muted$", "prop": "^(height|block-size)$", "from": "29px", "to": "21px" },
+      { "captures": "^desktop-dash-tips(-library)?-empty$|^desktop-dash-tips-loading(-motion)?$", "kind": "style", "target": "/section\\[3\\]/div\\[2\\]/p\\[1\\] p\\.muted$", "prop": "^(transform|perspective)-origin$", "from": "667px 14.5px", "to": "667px 10.5px" },
+      { "captures": "^tablet-dash-tips(-library)?-empty$", "kind": "style", "target": "/section\\[3\\]/div\\[2\\]/p\\[1\\] p\\.muted$", "prop": "^(transform|perspective)-origin$", "from": "397px 14.5px", "to": "397px 10.5px" },
+      { "captures": "^phone-dash-tips(-library)?-empty$|^phone-dash-tips-loading$", "kind": "style", "target": "/section\\[3\\]/div\\[2\\]/p\\[1\\] p\\.muted$", "prop": "^(transform|perspective)-origin$", "from": "150px 14.5px", "to": "150px 10.5px" }
+    ]
+    ```
+
+  - **Step 9:** the final compare (`$S/m1/compare-final.txt`) exits 0:
+
+    ```text
+    NOISE desktop-dash-tips.png: 10 px, and no unexpected style, box or page-state difference
+    NOISE phone-preview-dashboard.png: 13 px, and no unexpected style, box or page-state difference
+    39 difference(s); 0 unexpected; 0 expected but absent
+    ```
+
+    | Entry                                                    | Rows                 |
+    | -------------------------------------------------------- | -------------------- |
+    | the modal's `align-items` `stretch` to `normal`          | 3 (one per viewport) |
+    | the paragraph's `height` and `block-size`, 29px to 21px  | 18 (9 captures × 2)  |
+    | the paragraph's `transform-origin`, `perspective-origin` | 18 (9 captures × 2)  |
+    - The nine paragraph captures, 4 rows each (`$S/m1/diff.txt`): both empty states on all
+      three viewports, `desktop-dash-tips-loading`, `desktop-dash-tips-loading-motion` and
+      `phone-dash-tips-loading`. `dash-tips-loading` has no tablet capture.
+    - The modal shows only its `align-items` row, with no derived row.
+    - No `rect`, `meta` or `png` row besides the two NOISE pictures, and no `width` row. The 12
+      pictures of the empty, loading and modal captures are byte-identical to `main`'s (SHA-256,
+      checked for this close-out).
+    - With the rule gone, the paragraph fits its row exactly. The dumps give the grid a
+      `height` and `grid-template-rows` of `29px` on both sides, and the paragraph an 8 px top
+      margin and no padding, so 8 + 21 = 29 px.
+    - **The bisect:** restoring only the Tips `> *` rule (`$S/m1/shots-bisect-exercise-grid`, the
+      nine paragraph captures) and comparing with the same nine from `main`
+      (`$S/m1/shots-main-subset`) gave `identical` (`$S/m1/compare-bisect.txt`). So every
+      paragraph row comes from that one deletion. No rule was restored.
+
+  - **Step 10** (`$S/m1/css-diff.txt`): six of the nine built files are byte-identical, and the
+    other three lose only the deleted pieces. No comment appears in the build.
+
+    ```text
+    MealView: MealView-7E3Oc8HW.css (5283 B) -> MealView-6hMs1SxJ.css (5247 B)
+      - .meal-view .meal-grid>*{height:100%}
+    TipsView: TipsView-DXIuTmv-.css (4907 B) -> TipsView-CGuh7bKg.css (4847 B)
+      - .tips-view .exercise-grid>*{height:100%}
+      - .exercise-modal-content{grid-template-columns:minmax(0,340px) minmax(0,1fr);align-items:stretch;column-gap:24px;min-width:620px;display:grid}
+      + .exercise-modal-content{grid-template-columns:minmax(0,340px) minmax(0,1fr);column-gap:24px;min-width:620px;display:grid}
+    index: index-5PQeQUqU.css (135317 B) -> index-D_00Vs04.css (135270 B)
+      - .dashboard-page .equal-card-grid>*{height:100%}
+    ```
+
+  - **Steps 11 and 14, the gates,** on `d565725` and on `569ae01` (`$S/m1-c1-*.txt`,
+    `$S/m1-c2-*.txt`): `format:check`, `lint` (0 warnings), `knip`, `typecheck`, `build` and
+    `test` all exit 0, as the controller reported; the files do not record exit codes.
+    - `npm test`: scripts 256, client 3753 and server 3146 tests on both.
+    - The main chunk is 481.33 kB at `d565725` (`index-DxvAg61n.js`) and 481.28 kB at
+      `569ae01` (`index-BcgFstq0.js`), against 481.33 kB on `main`: the class string left the
+      JSX.
+  - **Step 12:** as planned. `grep -rn "equal-card-grid" client/src e2e` prints nothing. The
+    dashboard's tests pass, 1455 in 37 files (`$S/m1/dash-tests.txt`).
+  - **Step 13:** the class compare (`$S/m1/compare-class.txt`) prints
+    `NOISE desktop-dash-tips.png: 10 px, …` and then `identical`.
+    - **Departure:** it reused `$S/m1/shots-branch`, captured from the working tree before
+      `d565725` was committed. The reuse is sound: a rebuild after the bisect
+      (`$S/m1/dist-redo`) is byte-identical to `$S/m1/dist-branch`, and the gate builds of both
+      commits emit the same three CSS file names, content hashes included.
+    - **Departure:** the plan expected `0 differ` from the DOM diff, which printed
+      `98 files; 71 carried " equal-card-grid"; 2 differ` (`$S/m1/dom-class.txt`).
+      `desktop-dash-logs` and `tablet-dash-logs` differ only in React `useId` values (`_r_8_` to
+      `_r_b_` against `_r_4_` to `_r_7_`).
+    - The control (`$S/m1/dom-control.txt`, `main` against `d565725`) also shows 2 differ,
+      `desktop-dash-logs` and `phone-dash-logs`, of the same kind. The two runs flag different
+      viewports, because the ids vary from run to run.
+    - With `useId` values normalised as well, both diffs report `0 differ` over 98 files
+      (`$S/e3/dom-diff-useid.mjs`, `$S/e3/dom-class-useid.txt`, `$S/e3/dom-control-useid.txt`).
+  - **The spec review passed.**
+  - **The quality review passed,** and recorded two gaps in `d565725`'s message, which the house
+    never amends and #543's body records:
+    - it names the paragraph's height and two origins, but not `block-size`, which is 9 of the
+      39 rows;
+    - its opening says each `> *` rule repeated the height the child's own class sets, which its
+      next paragraph qualifies for the Tips rule.
+    - It also noted that at `d565725` alone, the SummaryView test's comment "Their grids carry
+      theme.css's .equal-card-grid." reads false; `569ae01` removes it.
+- **Task 2 (#544):** one commit, `d4040be`.
+  - **Steps 1 and 4:** the file holds 70 tests before and after (`$S/m2/before.txt`,
+    `$S/m2/after.txt`).
+  - **Step 2:** the claim holds. The five failure tests before "the exercise request it builds"
+    (`:112-158`) break the metadata endpoint, and no other test does.
+  - **Step 3:** as planned (`$S/m2/edit.diff`). The first comment now runs `:352-354`.
+  - **Step 5, the mutation.** Deleting `if (cancelled) return;` at `TipsView.jsx:197`
+    (`$S/m2/mutation.diff`) failed the abort test on its `p.error` check in 3 of 3 runs
+    (`$S/m2/mutant-1.txt` to `-3.txt`), and once more in the spec review. It was reverted, and
+    the tree is clean.
+  - **Step 6:** every gate exits 0, as the controller reported (`$S/m2/task2-*.txt`), with the
+    same counts. The main chunk is 481.33 kB.
+  - **The spec review passed.**
+  - **The quality review passed,** and mutated the code three ways (#544's body):
+    - deleting the guard fails the test;
+    - deleting the guard and the act tick still fails it, 5 of 5, so the tick is a backstop, as
+      its comment says;
+    - deleting the cleanup's `controller.abort()` is caught by "unmounting mid-flight aborts the
+      exercises request".
+    - `d4040be` has a subject only. It does not say that the mock no longer resolves the first
+      request at 10 s, or name the `:352` rewording; #544's body records both.
+
+Found while it ran, and left for the owner (lines as on each PR's branch, unless they say `main`):
+
+- **Two comments in `TipsView.test.jsx` still use history words:** `:539-540`, "every existing
+  test supplies a full profile so only the first link was ever taken", and `:727`, "Pinned
+  before the body moved to requestBodies.js (roadmap D1 phase 2)".
+  - Safe to leave: both are still true, and neither affects what a test checks.
+- **Two commit messages from this effort have gaps,** and stay so, because the house never
+  amends: `d565725` omits `block-size` and opens more broadly than its next paragraph allows,
+  and `d4040be` has a subject only.
+  - Safe to leave: #543's and #544's bodies record both.
+- **Dated docs under `docs/` still name `equal-card-grid`,** as history: six plans and five
+  specs dated 2026-12-07 to 2026-12-12, and this effort's own two. Nothing in `client/src`,
+  `e2e` or `scripts` names it.
+  - Safe to leave: they are dated records, and the spec says they are not edited.
+- **The capture tool's DOM diff must normalise React `useId` values,** or a dashboard state can
+  differ between two runs of the same code. The tool's compare does not read `.dom.html`.
+  - Safe to leave: the DOM diff is in the scratchpad, not the repository.
+- **The empty-state foot is a block,** so a `text-align: center` ancestor would centre its
+  button.
+  - Safe to leave: none exists today, and the last effort's quality review checked every
+    ancestor. This effort did not touch the Plans view.
+- **Two commit messages from the last effort are false, and stay so,** because the house never
+  amends: `acae1eb`'s subject and the last sentence of its body, and `acf8d76`'s body.
+  - Safe to leave: #539's and #540's bodies correct them.
+- **Still open from the stale-load list:** every view rule at (0,2,0) ties with theme's
+  `.card-shell` and wins only by load order. This effort did not change which rules tie: the
+  two view rules it deleted sized the children of `.meal-grid` and `.exercise-grid`, none of
+  them a `.card-shell`, and the third deleted rule, `.dashboard-page .equal-card-grid > *`,
+  was in theme.css itself.
+  - Safe to leave: each view sheet loads after theme.css, in its lazy chunk.
 
 **Goal:** Close three groups of the empty-state plan's owner items: delete the exercise modal's
 `align-items: stretch` and the three `> * { height: 100% }` rules, which change nothing, and the
 `equal-card-grid` class that loses its last rule; let the capture tool set aside picture noise
 in a capture whose other rows are all expected; and tidy the Tips view's abort test.
+(**Corrected:** the Tips rule also sized the exercise grid's empty-state paragraph, so deleting
+it changes that paragraph's computed height, though no picture; see Task 1's Step 1 and Step 9
+in the results.)
 
 **Architecture:** Two PRs and a close-out, one concern each, run one at a time.
 
@@ -19,6 +236,8 @@ in a capture whose other rows are all expected; and tidy the Tips view's abort t
   one entry, using a new capture state that opens the exercise modal, and by a diff of the built
   CSS. The second is proved by a compare against the first that must print `identical`, and by
   comparing the saved DOM. The capture tool's noise rule changes first, in the scratchpad.
+  (**Corrected:** the file has five entries, and two more states render the empty grid; see
+  Steps 5 and 8 in the results.)
 - **Task 2** edits one test's comments and mock, proved by the file's test count and a
   mutation.
 
@@ -80,7 +299,7 @@ Lightning CSS (the build), Prettier, knip.
 
 **Branch:** `docs/modal-stretch-plan`.
 
-- [ ] Commit `docs/specs/2026-12-13-modal-stretch-and-height-repeats-design.md` and this plan,
+- [x] Commit `docs/specs/2026-12-13-modal-stretch-and-height-repeats-design.md` and this plan,
       run `format:check` and `test:scripts`, push and open the PR.
 
 ---
@@ -100,7 +319,7 @@ Spec sections 1 and 2. **Branch:** `chore/modal-stretch-and-height-repeats`.
   `client/src/pages/dashboard/views/__tests__/SummaryView.test.jsx:951-965`
 - Scratchpad only: the capture tool, `$S/m1/`
 
-- [ ] **Step 1: Check the cascade.** Before editing, confirm each of these on the branch and
+- [x] **Step 1: Check the cascade.** Before editing, confirm each of these on the branch and
       report it:
   - every child of the three `equal-card-grid` grids (`SummaryView.jsx:184`, `:242`,
     `DashboardAtAGlance.jsx:78`) is an `article` with the class `card-shell`, including any
@@ -121,7 +340,7 @@ Spec sections 1 and 2. **Branch:** `chore/modal-stretch-and-height-repeats`.
 
   A check that fails stops the task: report it.
 
-- [ ] **Step 2: Copy the capture tool** before any edit, to `$S/m1/capture.before.mjs`:
+- [x] **Step 2: Copy the capture tool** before any edit, to `$S/m1/capture.before.mjs`:
 
   ```bash
   cp "$S/le7/tools/capture.mjs" "$S/m1/capture.before.mjs"
@@ -129,7 +348,7 @@ Spec sections 1 and 2. **Branch:** `chore/modal-stretch-and-height-repeats`.
 
   `$S/m1/` should be new; if it holds anything, move it to `$S/m1/old/` first and say so.
 
-- [ ] **Step 3: Change the noise rule** in `$S/le7/tools/capture.mjs`.
+- [x] **Step 3: Change the noise rule** in `$S/le7/tools/capture.mjs`.
   - Replace `dropNoise` (it starts at `// Rasterisation noise:`) with:
 
     ```js
@@ -188,7 +407,7 @@ Spec sections 1 and 2. **Branch:** `chore/modal-stretch-and-height-repeats`.
     no other difference" read "sets aside as NOISE a PNG within NOISE_PIXELS whose capture has
     no other difference, or, given expect.json, none it does not expect".
 
-- [ ] **Step 4: Prove the noise rule** on the last effort's captures. Write
+- [x] **Step 4: Prove the noise rule** on the last effort's captures. Write
       `$S/m1/expect-t1-nopng.json`, the last effort's file without its `png` entry:
 
   ```bash
@@ -207,7 +426,7 @@ Spec sections 1 and 2. **Branch:** `chore/modal-stretch-and-height-repeats`.
   Report each exit code and the lines that matter. If `$S/t1/shots-main` or
   `$S/t1/shots-branch` is gone, stop and report it.
 
-- [ ] **Step 5: Add the capture state.** In the tool's state list, directly after the
+- [x] **Step 5: Add the capture state.** In the tool's state list, directly after the
       `dash-tips-saved` state, add:
 
   ```js
@@ -234,11 +453,11 @@ Spec sections 1 and 2. **Branch:** `chore/modal-stretch-and-height-repeats`.
   Check how the neighbouring states pass `has` to `advanceUntil` and match it. Report the code
   as saved.
 
-- [ ] **Step 6: Capture `main`.** On the branch with no change yet, build, copy
+- [x] **Step 6: Capture `main`.** On the branch with no change yet, build, copy
       `client/dist/assets/*.css` to `$S/m1/dist-main/`, and capture the full set into
       `$S/m1/shots-main`. Confirm `dash-tips-exercise-modal` captured on all three viewports,
       and open its desktop picture to see the modal.
-- [ ] **Step 7: Edit the sheets** (the first commit):
+- [x] **Step 7: Edit the sheets** (the first commit):
   - `TipsView.css`: delete `align-items: stretch;` (`:231`) from `.exercise-modal-content`, and
     the rule `.tips-view .exercise-grid > * { height: 100%; }` (`:122-124`) with the blank line
     after it.
@@ -250,7 +469,7 @@ Spec sections 1 and 2. **Branch:** `chore/modal-stretch-and-height-repeats`.
     overview and hub cards." read "and .card-shell lays out and sizes the overview and hub
     cards.", re-wrapped to the header's width (at most four lines of text).
 
-- [ ] **Step 8: Write the expectation file,** `$S/m1/expect.json`:
+- [x] **Step 8: Write the expectation file,** `$S/m1/expect.json`:
 
   ```json
   [
@@ -268,7 +487,7 @@ Spec sections 1 and 2. **Branch:** `chore/modal-stretch-and-height-repeats`.
   First read one `main` dump for how it spells the modal's content grid, and correct the target
   to match it. Report any correction.
 
-- [ ] **Step 9: Capture the branch and compare.**
+- [x] **Step 9: Capture the branch and compare.**
   1. Build.
   2. Copy `client/dist/assets/*.css` to `$S/m1/dist-branch/`.
   3. Capture the full set into `$S/m1/shots-branch`.
@@ -293,7 +512,7 @@ Spec sections 1 and 2. **Branch:** `chore/modal-stretch-and-height-repeats`.
   - **An unmet entry:** the modal did not render on a viewport that Step 6 said it did. Report
     it.
 
-- [ ] **Step 10: Diff the built CSS:**
+- [x] **Step 10: Diff the built CSS:**
       `node "$S/t1/css-diff.mjs" "$S/m1/dist-main" "$S/m1/dist-branch" > "$S/m1/css-diff.txt" 2>&1`.
 
   Expected, for whatever Step 9 deleted:
@@ -306,11 +525,11 @@ Spec sections 1 and 2. **Branch:** `chore/modal-stretch-and-height-repeats`.
   Report the full diff. Lightning CSS reorders a rule's declarations, so search for the
   declaration, never for the rule as written.
 
-- [ ] **Step 11: Format, gates, commit:**
+- [x] **Step 11: Format, gates, commit:**
       `chore: drop the exercise modal's stretch line and the grid-child heights each card sets`.
       If Step 9 restored a rule, say so in the commit body.
 
-- [ ] **Step 12: Remove the class** (the second commit).
+- [x] **Step 12: Remove the class** (the second commit).
   - `SummaryView.jsx:184`: `className="overview-grid equal-card-grid"` becomes
     `className="overview-grid"`; `:242`: `className="hub-grid equal-card-grid"` becomes
     `className="hub-grid"`.
@@ -341,7 +560,7 @@ Spec sections 1 and 2. **Branch:** `chore/modal-stretch-and-height-repeats`.
     `npx vitest run src/pages/dashboard --root client > "$S/m1/dash-tests.txt" 2>&1; echo "exit=$?"`.
     Expected exit 0.
 
-- [ ] **Step 13: Prove the class commit.**
+- [x] **Step 13: Prove the class commit.**
   1. Build, and capture the full set into `$S/m1/shots-class`.
   2. `node "$S/le7/tools/capture.mjs" compare "$S/m1/shots-branch" "$S/m1/shots-class"`, with no
      expectation file. Expected: `identical`, exit 0, NOISE lines aside.
@@ -383,7 +602,7 @@ Spec sections 1 and 2. **Branch:** `chore/modal-stretch-and-height-repeats`.
 
   If the control differs, report the first differing line of one file before going on.
 
-- [ ] **Step 14: Format, gates, commit:**
+- [x] **Step 14: Format, gates, commit:**
       `chore: retire the equal-card-grid class, which no rule styles any more`.
 
 ---
@@ -396,15 +615,15 @@ Spec section 3. **Branch:** `test/tips-abort-test-tidy`.
 
 - Modify: `client/src/pages/dashboard/views/__tests__/TipsView.test.jsx:352-353`, `:416-455`
 
-- [ ] **Step 1: Count the tests.** Run the file and record its count:
+- [x] **Step 1: Count the tests.** Run the file and record its count:
       `npx vitest run src/pages/dashboard/views/__tests__/TipsView.test.jsx --root client > "$S/m2/before.txt" 2>&1; echo "exit=$?"`.
       Expected 70.
-- [ ] **Step 2: Check the history comment's claim.** Confirm that every failure test before the
+- [x] **Step 2: Check the history comment's claim.** Confirm that every failure test before the
       describe "the exercise request it builds" (`:112-158`) breaks the metadata endpoint
       (`meta: failed()`, `unreadable()`, `refusedWith(…)` or a rejection), and that no other
       failure test in the file does. Report it. If it does not hold, word the comment from what
       you find and report the wording.
-- [ ] **Step 3: Edit the comments and the mock.**
+- [x] **Step 3: Edit the comments and the mock.**
   - `:352-353` becomes:
 
     ```jsx
@@ -454,10 +673,10 @@ Spec section 3. **Branch:** `test/tips-abort-test-tidy`.
     });
     ```
 
-- [ ] **Step 4: Run, format, commit.** Run the file into `$S/m2/after.txt`: exit 0, 70 tests.
+- [x] **Step 4: Run, format, commit.** Run the file into `$S/m2/after.txt`: exit 0, 70 tests.
       Then format, run `npm run typecheck` (the mock's return type changes) and `npm run lint`,
       and commit: `test: say what the Tips abort test's mock and tick are for`.
-- [ ] **Step 5: Mutate.** On the committed tree, delete `if (cancelled) return;` in the exercises
+- [x] **Step 5: Mutate.** On the committed tree, delete `if (cancelled) return;` in the exercises
       effect's `catch`, at `client/src/pages/dashboard/views/TipsView.jsx:197` (the one after
       the comment that ends "A real failure empties the list and shows its error."). Run the
       file three times. Expected: "an aborted request is not reported as an error" fails on its
@@ -466,7 +685,7 @@ Spec section 3. **Branch:** `test/tips-abort-test-tidy`.
   **If it passes in any run:** stop and report each run; the test no longer guards what it is
   for, and the timer's removal is the first suspect.
 
-- [ ] **Step 6: Gates.** Run every gate in the conventions. Report each exit code and each
+- [x] **Step 6: Gates.** Run every gate in the conventions. Report each exit code and each
       suite's `Tests` line.
 
 ---
@@ -476,13 +695,13 @@ Spec section 3. **Branch:** `test/tips-abort-test-tidy`.
 **Branch:** `docs/modal-stretch-close-out`. Branch it from `origin/main` if Task 0's PR has
 merged, otherwise from Task 0's branch.
 
-- [ ] **Step 1:** In this plan, set the status to done. Give each PR's number, tick every step,
+- [x] **Step 1:** In this plan, set the status to done. Give each PR's number, tick every step,
       and list the departures and results, as the empty-state plan does.
-- [ ] **Step 2:** In the spec, set the status to applied, correct anything the work found
+- [x] **Step 2:** In the spec, set the status to applied, correct anything the work found
       otherwise, and answer both "Not checked" items.
-- [ ] **Step 3:** List anything found and left for the owner, each with whether it is safe to
+- [x] **Step 3:** List anything found and left for the owner, each with whether it is safe to
       leave. Carry over the empty-state plan's items this effort did not take: the empty-state
       foot's block display, the two false commit messages, and the load-order ties.
-- [ ] **Step 4:** Have the close-out fact-checked by a reviewer before opening the PR. Format, run
+- [x] **Step 4:** Have the close-out fact-checked by a reviewer before opening the PR. Format, run
       `format:check` and `test:scripts`, push and open the PR. Before it merges, add the merge
       commits of the earlier PRs; after, delete the local branches.

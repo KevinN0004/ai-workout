@@ -1,8 +1,12 @@
 # The empty-state left-overs: the modal's stretch line, the repeated heights and the abort test, design
 
-Status: **approved** 2026-12-13 with the owner. The plan is
-`docs/plans/2026-12-13-modal-stretch-and-height-repeats.md`. Every file, line and figure below
-was read on `75c99e2`, where CI and Deploy were green.
+Status: **applied** 2026-12-13, in #543 and #544, both open and awaiting the owner's merge;
+`main` is `75c99e2`. Approved 2026-12-13 with the owner. The plan is
+`docs/plans/2026-12-13-modal-stretch-and-height-repeats.md`, which lists every departure. Every
+file, line and figure below was read on `75c99e2`, where CI and Deploy were green. Where the
+work found otherwise, the text below is corrected: what the Tips grid holds besides its tiles,
+the proof's expectation file, its capture states and its DOM diff (section 1), and the noisy
+picture (section 2). Both items under "Not checked when this was written" are now answered.
 
 ## Where this comes from
 
@@ -36,6 +40,9 @@ Left as they are:
    It leaves the three grids that carry it and the test that checks for it in a second commit
    in A's PR, proved by its own compare. The header that says it sizes the cards changes in the
    first, with the rule.
+5. **The Tips `> *` rule goes too, though it sizes more than the tiles** (decided during Task 1,
+   when one of its Step 1 checks failed; see section 1). The deletion is proved by new capture
+   states that render the empty grid.
 
 ## What changes
 
@@ -68,6 +75,17 @@ child's own class already sets `height: 100%` from a rule with the same parent c
   own, not in these.
 - So deleting the three rules should change no computed value at all.
 
+**Corrected:** the Tips rule sizes more than the tiles. Each `.exercise-grid`
+(`TipsView.jsx:474`, `:530`) holds an empty-state `p.muted` when it has no tile to show:
+"No exercises available for current filters." (`:493`) or "No exercises match these filters."
+(`:547`).
+
+- `.muted` sets `margin-top: 8px` (`client/src/styles/base.css:289`). With the rule the
+  paragraph is 29 px tall and runs 8 px past its 29 px grid; without it, it is 21 px and, with
+  its margin, fills the row exactly.
+- So deleting that rule changes the paragraph's `height`, `block-size` and two origins, and no
+  picture. The owner chose to delete it anyway and prove that nothing visible moves.
+
 **The `equal-card-grid` class.** With `theme.css:199-201` gone, no rule names
 `.equal-card-grid`. The class comes off:
 
@@ -96,14 +114,30 @@ The plans and specs in `docs/` that name the class are history and are not edite
   `normal` on `div.exercise-modal-content`, in the three `dash-tips-exercise-modal` captures. It
   must exit 0, with the entry matched. A `height` or `width` row anywhere means a deleted height
   rule was doing work: that rule is restored with a comment saying what it does, and if it is
-  the `equal-card-grid` rule, the class stays too.
+  the `equal-card-grid` rule, the class stays too. **Corrected:** the Tips rule's deletion gives
+  `height` rows on the empty-state paragraph, and by the owner's decision it was not restored.
+  - Two more states, each on desktop, tablet and phone, render the empty grid:
+    `dash-tips-empty` (Smart picks with no exercises) and `dash-tips-library-empty` (the
+    exercise list with no exercises). `dash-tips-loading` already rendered the Smart picks
+    paragraph.
+  - The file holds five entries: the modal's `align-items`, the paragraph's `height` and
+    `block-size` from `29px` to `21px`, and its `transform-origin` and `perspective-origin`,
+    which follow the box's centre from `… 14.5px` to `… 10.5px`, one entry per viewport.
+  - The compare exits 0 with 39 rows: 3 for the modal and 36 for the paragraph, in nine
+    captures. No row is a `width`, no `rect`, `meta` or `png` row appears beyond NOISE, and the
+    empty, loading and modal pictures are byte-identical to `main`'s.
+  - A bisect that restored only the Tips rule compared `identical` with `main` on those nine
+    captures, so every paragraph row comes from that one deletion.
 - **The built CSS.** A diff against `main`'s shows only the four deleted declarations, in the
   built `index-*.css` (where `theme.css` lands), `MealView-*.css` and `TipsView-*.css`.
 - **The class commit** is proved by its own compare: the branch with the class gone against the
   branch with only the CSS deleted, with no expectation file. It must print `identical`, NOISE
   rows aside. The compare keys an element by its path and does not compare class names, so the
   tool's saved `.dom.html` files are compared too: with the class name, and the space before
-  it, removed from the first set, every pair must be byte-identical.
+  it, removed from the first set, every pair must be byte-identical. **Corrected:** two
+  `dash-logs` files differ in React `useId` values, which vary from run to run; a control,
+  `main` against the CSS commit, differs the same way. With those values normalised too, all
+  98 pairs match.
 
 ### 2. The capture tool's noise rule (scratchpad only)
 
@@ -122,7 +156,9 @@ same.
 **The proof,** on the last effort's captures (`$S/t1/shots-main` and `$S/t1/shots-branch`):
 
 - with its expectation file minus the `png` entry, the new tool exits 0 and prints NOISE for the
-  tips screenshot, where the tool as it stands today, kept as a copy before the edit, exits 1;
+  tips screenshot, where the tool as it stands today, kept as a copy before the edit, exits 1.
+  **Corrected:** in those captures the noisy screenshot is `desktop-dash-calories-motion`, not
+  the tips one; the two flip between renderings with identical CSS;
 - with the full file, the new tool still exits 0;
 - with no file, the two tools print the same output.
 
@@ -176,7 +212,10 @@ is measured and no floor line changes.
 
 - Whether the new state's click opens the modal in the capture's clock-controlled page. (The
   tablet (900 px) and phone viewports fall under the `max-width: 980px` block, so they render
-  the modal in one column, and only desktop renders two.)
+  the modal in one column, and only desktop renders two.) **Checked:** it does, on all three
+  viewports. The desktop picture shows the modal with its image and body side by side, and the
+  dumps give the grid one column on tablet (`787px`) and phone (`317px`).
 - Whether deleting the `align-items` line gives any derived style row besides `align-items`
   itself. If it does, and no row is a `width` or `height` and the pictures match, the plan says
-  how to handle it.
+  how to handle it. **Checked:** it does not. Each modal capture shows one row, `align-items`
+  from `stretch` to `normal`, and its picture is byte-identical to `main`'s.
