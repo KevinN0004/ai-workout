@@ -1298,3 +1298,35 @@ describe("the client's app shell", () => {
     ]);
   });
 });
+
+describe("the docs index", () => {
+  // docs/README.md is how a reader finds a plan or a spec. It drifted once: the
+  // seven efforts dated 2026-12-07 to 2026-12-13 went unlisted until 2026-12-14.
+  // That every link it holds resolves is checked by "relative links in the
+  // living docs"; this checks the other way.
+  const dated = execFileSync("git", ["ls-files", "-z", "docs/plans", "docs/specs"], {
+    cwd: repoRoot,
+    encoding: "utf8"
+  })
+    .split("\0")
+    .filter((file) => file.endsWith(".md"))
+    .map((file) => file.slice("docs/".length));
+  const index = readFileSync(path.join(repoRoot, "docs", "README.md"), "utf8");
+  // Lists each of the given docs-relative paths that has no link in the text.
+  const unlisted = (paths, text) => paths.filter((rel) => !text.includes(`](${rel})`));
+
+  test("the sweep found plans and specs", () => {
+    expect(dated.filter((rel) => rel.startsWith("plans/")).length).toBeGreaterThan(40);
+    expect(dated.filter((rel) => rel.startsWith("specs/")).length).toBeGreaterThan(30);
+  });
+
+  test("every plan and spec has a link in docs/README.md", () => {
+    expect(unlisted(dated, index), "add a line for each to docs/README.md").toEqual([]);
+  });
+
+  test("the detector flags an unlinked spec and passes a linked plan", () => {
+    expect(unlisted(["plans/a.md", "specs/b.md"], "- [x](plans/a.md)\n- [y](specs/c.md)")).toEqual([
+      "specs/b.md"
+    ]);
+  });
+});
