@@ -121,7 +121,7 @@ review.)
   helper, and `client/README.md`'s mentions of `planWeek.js` and `wordMatch.js` follow.
 - **Corrected:** `CLAUDE.md` now lists `lib/` among a page's usual folders and drops the
   `planUtils.js` example, and its rule says a module only a single page names is in that page's
-  `lib/`. `client/README.md:241` gives `planUtils.js` its full path, and the headers of
+  `lib/`. `client/README.md:242` gives `planUtils.js` its full path, and the headers of
   `wordMatch.js` and `planWeek.js` name every importer. `App.test.jsx`'s stub test id is
   `workout-page`. The `.session-page` classes, `SessionSignIn` and the test's `SessionProps`
   typedef keep their names.
@@ -176,7 +176,8 @@ they force, so a reviewer can check it with `git diff -M --stat` and a scan of c
 the rule and the test come in a second commit.
 
 (**Corrected:** PR 2 was stacked on PR 1's last commit, because PR 1 had not merged, and was
-measured against it. PR 3 was done by the controller, with one combined review in place of two.)
+measured against it. PR 3 was done by the controller, with one combined review in place of
+two, as the controller reported.)
 
 ## Not checked when this was written
 

@@ -13,17 +13,19 @@
   **Departure:** Task 2 branched from Task 1's tip, `debdcdb`, not from `origin/main`, because
   #547 had not merged. #548 was stacked on #547 and showed #547's commits until it merged. This
   close-out branched from `47d6439`, before #549 merged.
-- **Merging:** in task order, on the owner's word. #547 and #548 were brought up to `main` with
-  `gh pr update-branch` (`065ccd5`, `5520bdd`) and given fresh CI first, as the controller
-  reported; #549's base, `47d6439`, was already `main`'s tip. `main`'s CI and Deploy were green
-  after each merge (`gh run list`, checked for this close-out).
+- **Merging:** in task order, on the owner's word, as the controller reported. #547 and #548
+  were brought up to `main` with `gh pr update-branch` (`065ccd5`, `5520bdd`) and given fresh
+  CI first, as the controller reported; #549's base, `47d6439`, was already `main`'s tip.
+  `main`'s CI and Deploy were green after each merge (`gh run list`, checked for this
+  close-out).
 
 Spec: `docs/specs/2026-12-14-client-file-organisation-design.md`. Every file, line and figure in
 the tasks below was read on `e0c2f73`, where CI and Deploy were green.
 
 Departures and results (lines as on each PR's branch, unless they say `main`):
 
-- **Conventions:** each implementer committed, and the controller pushed and opened each PR.
+- **Conventions:** Tasks 1 and 2's implementers committed; the controller committed Task 3, and
+  pushed and opened each PR, as the controller reported.
   This close-out was written by an implementer, and a reviewer fact-checks it before its PR.
   - **Paths:** the four tools are in `$S/org/tools/`. Task 1's files are in `$S/o1/`, Task 2's
     in `$S/o2/` (its spec reviewer's in `$S/o2-review/`), Task 3's in `$S/o3/`, and this
@@ -76,10 +78,10 @@ Departures and results (lines as on each PR's branch, unless they say `main`):
     ```
 
     - Against Step 11's text: the shell is "the modules nothing outside the shell names"
-      (`debdcdb`); a module named by a JSDoc `import()` type counts; `styles/app.css`, which
-      imports the planner's CSS from `app/`, is called out, because the test reads JavaScript
-      only; and the page-`lib/` clause was left to Task 2, because no page had a `lib/` yet
-      (`9b28e7e`).
+      (`debdcdb`); a module named by a JSDoc `import()` type counts, and tests may import
+      from `app/` (both `febbd86`); `styles/app.css`, which imports the planner's CSS from
+      `app/`, is called out, because the test reads JavaScript only; and the page-`lib/`
+      clause was left to Task 2, because no page had a `lib/` yet (`9b28e7e`).
     - The paragraph sits after the Images sentence, not before it (`febbd86`).
 
   - **Step 12, departure:** the block keeps the plan's four test names, "the sweep found the
@@ -114,8 +116,9 @@ Departures and results (lines as on each PR's branch, unless they say `main`):
   - **The spec review** found the README trees stale and `CLAUDE.md`'s wording ahead of the
     tree, fixed in `9b28e7e`, as the controller reported.
   - **A reviewer's resolver** (`$S/o1/review-resolve.mjs`) left no output file. Re-run for this
-    close-out (`$S/o4/t1-resolve.txt`), it prints `139 changed files, 762 specifiers compared,
-0 problem(s)`: every specifier in `b9eb474` names the module it named on `e0c2f73`.
+    close-out (`$S/o4/t1-resolve.txt`), it prints
+    `139 changed files, 762 specifiers compared, 0 problem(s)`: every specifier in `b9eb474`
+    names the module it named on `e0c2f73`.
   - **The quality review** found 3 Important and 5 Minor issues, fixed in `febbd86`. Its
     re-review approved, with an optional wording nit fixed in `debdcdb`. Both as the
     controller reported.
@@ -153,7 +156,7 @@ Departures and results (lines as on each PR's branch, unless they say `main`):
       `client/src/lib/`; one only a single page names is in that page's `lib/`." (`43a5ae8`);
     - `lib/` joins a page's usual folders, and the `dashboard/planUtils.js` example goes
       (`320b0bd`);
-    - `client/README.md:241` names `pages/dashboard/lib/planUtils.js` (`320b0bd`);
+    - `client/README.md:242` names `pages/dashboard/lib/planUtils.js` (`320b0bd`);
     - the headers of `pages/dashboard/lib/wordMatch.js` and `planWeek.js` name every importer
       (`43a5ae8`);
     - `App.test.jsx`'s stub renders the test id `workout-page`, not `session-page` (`43a5ae8`).
@@ -225,7 +228,7 @@ Found while it ran, and left for the owner (lines as on `main`):
   lockfile-only PR follows then.
   - Safe to leave until then.
 - **Dated plans and specs still name `SessionPage` and the old `app/` paths:** 9 name
-  `SessionPage`, this effort's plan and spec among them, and 49 a moved module's old path, this
+  `SessionPage`, this effort's plan and spec among them, and 50 a moved module's old path, this
   plan among them.
   - Safe to leave: they are history, and `docs/README.md` says a plan or spec is not updated
     after it is written.
