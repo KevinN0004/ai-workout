@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import WorkoutsView from "../WorkoutsView";
-import { NO_PLAN_LINK } from "../../../../app/plans";
-import { markUnanswered } from "../../../../app/connection";
+import { NO_PLAN_LINK } from "../../../../lib/plans";
+import { markUnanswered } from "../../../../lib/connection";
 
 // Four log lists over one shared paging state. Prop-driven, but not markup:
 // it sorts every list by date with its own guard against unparseable ones,

@@ -4,7 +4,7 @@
  * avoid (docs/specs/2026-11-03-rule-based-plans-design.md, "The quality gate").
  */
 import { buildPlanPayload } from "../../server/src/services/dashboard/planPayloadService.js";
-import { isRestDay } from "../../client/src/app/plans.js";
+import { isRestDay } from "../../client/src/lib/plans.js";
 import {
   buildInjuryText,
   detectInjuryFlags

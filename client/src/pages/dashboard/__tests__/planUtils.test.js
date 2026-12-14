@@ -6,8 +6,8 @@ import {
   detectTrack,
   getDailyCalories
 } from "../planUtils";
-import { equipmentOptionsByEnv, experienceOptions, goalOptions } from "../../../app/constants";
-import { parsePlanSections } from "../../../app/plans";
+import { equipmentOptionsByEnv, experienceOptions, goalOptions } from "../../../lib/constants";
+import { parsePlanSections } from "../../../lib/plans";
 import { generatePlan } from "../../../../../server/src/services/planning/generatePlan.js";
 import {
   buildPlanPayload,
@@ -21,7 +21,7 @@ import { EXERCISES } from "../../../../../server/src/services/planning/exerciseL
 // Each day here holds only the title and lines (and prescriptions) a pre-fill
 // reads, each fixture day looked up is one of the eight, and each card a
 // pre-fill opens from a prescription has targets.
-/** @typedef {import("../../../app/plans.js").PlanDay} PlanDay */
+/** @typedef {import("../../../lib/plans.js").PlanDay} PlanDay */
 /** @typedef {ReturnType<typeof buildPlanDayPrefill>["exerciseSets"][number]} Card */
 const realDays = Object.entries(
   import.meta.glob("../../../../../server/src/services/dashboard/__tests__/fixtures/plans/*.txt", {

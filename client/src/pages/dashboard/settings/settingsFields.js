@@ -12,13 +12,13 @@ import {
   sexOptions,
   sleepOptions,
   weekDays
-} from "../../../app/constants";
+} from "../../../lib/constants";
 
 // weekDays is [{ label: "Mon", key: "Monday" }, ...]. The stored trainingDays
 // are the keys, so the multiselect offers those rather than the objects.
 const trainingDayOptions = weekDays.map((day) => day.key);
 
-/** @typedef {typeof import("../../../app/constants.js").defaultPersonalForm} PersonalForm */
+/** @typedef {typeof import("../../../lib/constants.js").defaultPersonalForm} PersonalForm */
 
 /**
  * One field of a settings tab, by its input type: a text field's length, a

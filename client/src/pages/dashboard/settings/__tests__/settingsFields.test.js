@@ -9,8 +9,8 @@ import {
   sexOptions,
   sleepOptions,
   defaultPersonalForm
-} from "../../../../app/constants";
-import { toLb } from "../../../../app/units";
+} from "../../../../lib/constants";
+import { toLb } from "../../../../lib/units";
 
 // Each field a test looks up is on its tab, with the input type its name gives it.
 /** @typedef {import("../settingsFields.js").SettingsField} SettingsField */

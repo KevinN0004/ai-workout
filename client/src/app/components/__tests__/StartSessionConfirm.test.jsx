@@ -8,7 +8,7 @@ import { describe, expect, test, vi } from "vitest";
 import StartSessionConfirm from "../StartSessionConfirm";
 
 // The open session holds only what the prompt reads: when it started, and its sets.
-const openSession = /** @type {import("../../workoutSession.js").WorkoutSession} */ (
+const openSession = /** @type {import("../../../lib/workoutSession.js").WorkoutSession} */ (
   /** @type {unknown} */ ({
     startedAt: Date.UTC(2026, 10, 9, 17, 5, 0),
     exercises: [{ sets: [1, 2] }]

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import SettingsEditForm from "../SettingsEditForm";
-import { markUnanswered } from "../../../../app/connection";
+import { markUnanswered } from "../../../../lib/connection";
 
 // VALUES holds only the fields FIELDS shows. error and saving start where
 // SettingsView starts them.

@@ -5,10 +5,10 @@
  */
 import { useEffect, useState } from "react";
 import "./SwapStep.css";
-import { fetchSwapOptions, swapExercise } from "../app/planSwaps";
+import { fetchSwapOptions, swapExercise } from "../lib/planSwaps";
 
-/** @typedef {import("../app/network.js").Wire<import("../../../server/src/routes/dashboard/registerPlanSwapRoutes.js").PlanSwapOptionsResponse>} SwapOptions */
-/** @typedef {import("../app/network.js").Wire<import("../../../server/src/routes/dashboard/registerPlanSwapRoutes.js").PlanSwappedResponse>["plan"]} SwappedPlan */
+/** @typedef {import("../lib/network.js").Wire<import("../../../server/src/routes/dashboard/registerPlanSwapRoutes.js").PlanSwapOptionsResponse>} SwapOptions */
+/** @typedef {import("../lib/network.js").Wire<import("../../../server/src/routes/dashboard/registerPlanSwapRoutes.js").PlanSwappedResponse>["plan"]} SwappedPlan */
 
 /** @param {string} text */
 const capitalised = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
@@ -18,7 +18,7 @@ const needsText = (needs) => (needs.length ? `Needs ${needs.join(", ")}` : "No e
 /**
  * The plan `onSwapped` receives is the server's answer, the plan as swapped.
  * @typedef {object} SwapStepProps
- * @property {import("../app/network.js").ApiFetch} apiFetch
+ * @property {import("../lib/network.js").ApiFetch} apiFetch
  * @property {string} planId
  * @property {string} exercise
  * @property {(plan: SwappedPlan, name: string) => void} onSwapped

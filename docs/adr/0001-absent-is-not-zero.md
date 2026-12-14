@@ -92,7 +92,7 @@ floored the silhouette's whole adiposity channel: `fatScore` clamped to `0` for
 an ordinary BMI-25.8 profile.
 
 The guard now runs before the coercion: `useBodyModel.js` reads through the client's
-`toNumberOrNull` (`app/units.js`), the same shape as `repositories/rowValues.js`'s.
+`toNumberOrNull` (`lib/units.js`), the same shape as `repositories/rowValues.js`'s.
 Two things follow from that, and both are worth knowing:
 
 - **An unentered body fat now reaches the BMI estimate**, and `""`, `null` and

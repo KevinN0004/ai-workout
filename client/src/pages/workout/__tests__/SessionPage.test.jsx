@@ -7,10 +7,10 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import SessionPage from "../SessionPage";
-import { readActiveSession } from "../../../app/activeSession";
-import { addExercise, blankSession, logSet, sessionFromPlanDay } from "../../../app/workoutSession";
-import { markUnanswered } from "../../../app/connection";
-import { MAX_CARDS, MAX_SETS, newCard } from "../../../app/exerciseSets";
+import { readActiveSession } from "../../../lib/activeSession";
+import { addExercise, blankSession, logSet, sessionFromPlanDay } from "../../../lib/workoutSession";
+import { markUnanswered } from "../../../lib/connection";
+import { MAX_CARDS, MAX_SETS, newCard } from "../../../lib/exerciseSets";
 
 const user = { email: "ada@example.com" };
 const NOW = Date.UTC(2026, 10, 9, 17, 0, 0);

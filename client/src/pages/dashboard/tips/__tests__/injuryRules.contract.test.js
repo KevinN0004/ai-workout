@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { injuryOptions } from "../../../../app/constants";
+import { injuryOptions } from "../../../../lib/constants";
 import { buildInjuryText, detectInjuryFlags } from "../recommendationUtils";
 import {
   buildInjuryText as serverBuildInjuryText,

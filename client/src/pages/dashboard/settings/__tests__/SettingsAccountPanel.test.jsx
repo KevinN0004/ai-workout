@@ -2,11 +2,11 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import SettingsAccountPanel from "../SettingsAccountPanel";
-import { markUnanswered } from "../../../../app/connection";
+import { markUnanswered } from "../../../../lib/connection";
 
 // Two independent, unrelated flows in one panel: changing a password and
 // deleting the account. Both handlers resolve to { ok } / { ok, error } and
-// never throw -- see client/src/app/events.js -- so every branch here is
+// never throw -- see client/src/lib/events.js -- so every branch here is
 // driven by the resolved value rather than by a thrown error.
 //
 // A resolver set inside a promise executor is cast where the test calls it.

@@ -65,7 +65,7 @@ every file is checked, so the ban is gone.
 ## Types shared across the workspaces (phase 2)
 
 Decided 2026-11-14, `docs/specs/2026-11-14-api-body-types-design.md`. Each request body the
-client sends is built by a function in `client/src/app/requestBodies.js` (and the profile by
+client sends is built by a function in `client/src/lib/requestBodies.js` (and the profile by
 `personalToProfile`), whose `@returns` names a typedef beside the server's zod schema, so a
 misspelled or mistyped field fails `npm run typecheck`.
 
@@ -87,9 +87,9 @@ a `DeclaredBody` typedef, and every such typedef is named by a checked client fi
 ## The client's data layer (phase 3)
 
 Decided 2026-11-16, `docs/specs/2026-11-16-client-data-layer-types-design.md`. Every source
-file in `client/src/app/` (its `hooks/` and `components/` included), `client/src/hooks/`,
-`client/src/components/`, `App.jsx` and `main.jsx` is checked: 37 files over five PRs, each
-proved annotation only by a build byte-identical to `main`'s.
+file in `client/src/lib/` and `client/src/app/` (its `hooks/` and `components/` included),
+`client/src/hooks/`, `client/src/components/`, `App.jsx` and `main.jsx` is checked: 37 files
+over five PRs, each proved annotation only by a build byte-identical to `main`'s.
 
 - **The guard.** "every source file in the client's data layer is checked", in
   `repo-invariants.test.mjs`, fails on a source file there without the pragma, so a new one
@@ -97,7 +97,7 @@ proved annotation only by a build byte-identical to `main`'s.
   moved folder cannot leave it checking nothing.
 - **The server's answers stay `any`** until the server's read side is checked: each
   `res.json()` and the signed-in user. Where one is passed around whole it has a name,
-  `Dashboard` in `app/dashboard.js`, so typing it later changes one typedef.
+  `Dashboard` in `lib/dashboard.js`, so typing it later changes one typedef.
 - **Props.** A component with up to three props types them inline in its `@param`; one with
   more gets a `<Name>Props` typedef.
 - **State or a ref that starts empty** is typed at its initial value,

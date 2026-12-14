@@ -7,7 +7,7 @@
 // follow PreviewStage.css in the built stylesheet and reorder the cascade.
 import "./HomePage.css";
 import useBodyModel from "./hooks/useBodyModel";
-import { APP_BRAND_NAME } from "../../app/constants";
+import { APP_BRAND_NAME } from "../../lib/constants";
 import useHomeStageFlow from "./hooks/useHomeStageFlow";
 import PreviewStage from "./preview/PreviewStage";
 import { TRAINING_DAY_OPTIONS } from "./preview/constants";
@@ -17,7 +17,7 @@ import HomeVisualizerStage from "./components/HomeVisualizerStage";
 import HomeWorkoutStage from "./components/HomeWorkoutStage";
 import HomeWorkoutMeasure from "./components/HomeWorkoutMeasure";
 
-/** @typedef {import("../../app/events.js").AppEventDeps} AppEventDeps */
+/** @typedef {import("../../lib/events.js").AppEventDeps} AppEventDeps */
 /**
  * @template T
  * @typedef {import("react").Dispatch<import("react").SetStateAction<T>>} SetState
@@ -29,8 +29,8 @@ import HomeWorkoutMeasure from "./components/HomeWorkoutMeasure";
  * planner's opener, error, sample plan and modal.
  * @typedef {object} HomePageProps
  * @property {import("react").CSSProperties} gradient
- * @property {import("../../app/cache.js").CacheUser} user
- * @property {ReturnType<typeof import("../../app/events.js").createAppEventHandlers>["onLogout"]} onLogout
+ * @property {import("../../lib/cache.js").CacheUser} user
+ * @property {ReturnType<typeof import("../../lib/events.js").createAppEventHandlers>["onLogout"]} onLogout
  * @property {(path: string) => void} go
  * @property {AppEventDeps["form"]} form
  * @property {string} personalMode
@@ -40,16 +40,16 @@ import HomeWorkoutMeasure from "./components/HomeWorkoutMeasure";
  * @property {() => void} onResetPersonalFlow
  * @property {string} heightUnit
  * @property {SetState<string>} setHeightUnit
- * @property {typeof import("../../app/units.js").toCmFromFeetInches} toCmFromFeetInches
- * @property {typeof import("../../app/units.js").toFeetInchesFromCm} toFeetInchesFromCm
+ * @property {typeof import("../../lib/units.js").toCmFromFeetInches} toCmFromFeetInches
+ * @property {typeof import("../../lib/units.js").toFeetInchesFromCm} toFeetInchesFromCm
  * @property {SetState<AppEventDeps["personal"]>} setPersonal
  * @property {string} weightUnit
  * @property {SetState<string>} setWeightUnit
- * @property {typeof import("../../app/units.js").toKg} toKg
- * @property {typeof import("../../app/units.js").toLb} toLb
+ * @property {typeof import("../../lib/units.js").toKg} toKg
+ * @property {typeof import("../../lib/units.js").toLb} toLb
  * @property {() => void} openPlannerFromProfile
  * @property {string} error
- * @property {typeof import("../../app/constants.js").samplePlan} samplePlan
+ * @property {typeof import("../../lib/constants.js").samplePlan} samplePlan
  * @property {import("react").ReactNode} plannerModal
  */
 

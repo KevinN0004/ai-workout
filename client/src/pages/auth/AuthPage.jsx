@@ -2,11 +2,11 @@
  * The /auth page: one form for logging in and for signing up, the sign-up mode
  * revealing the profile fields above the email and password. Rendered by App.
  */
-import { APP_BRAND_EXPANSION, APP_BRAND_NAME } from "../../app/constants";
+import { APP_BRAND_EXPANSION, APP_BRAND_NAME } from "../../lib/constants";
 import "./AuthPage.css";
 
-/** @typedef {import("../../app/events.js").AppEventDeps} AppEventDeps */
-/** @typedef {ReturnType<typeof import("../../app/events.js").createAppEventHandlers>} AppEventHandlers */
+/** @typedef {import("../../lib/events.js").AppEventDeps} AppEventDeps */
+/** @typedef {ReturnType<typeof import("../../lib/events.js").createAppEventHandlers>} AppEventHandlers */
 
 /**
  * What App passes AuthPage: its auth and sign-up state, their setters and
@@ -26,9 +26,9 @@ import "./AuthPage.css";
  * @property {AppEventDeps["signupWeightUnit"]} signupWeightUnit
  * @property {AppEventDeps["setSignupWeightUnit"]} setSignupWeightUnit
  * @property {AppEventDeps["toCmFromFeetInches"]} toCmFromFeetInches
- * @property {typeof import("../../app/units.js").toFeetInchesFromCm} toFeetInchesFromCm
+ * @property {typeof import("../../lib/units.js").toFeetInchesFromCm} toFeetInchesFromCm
  * @property {AppEventDeps["toKg"]} toKg
- * @property {typeof import("../../app/units.js").toLb} toLb
+ * @property {typeof import("../../lib/units.js").toLb} toLb
  * @property {boolean} showPassword
  * @property {AppEventDeps["setShowPassword"]} setShowPassword
  * @property {AppEventDeps["authAutoSignIn"]} authAutoSignIn
@@ -45,7 +45,7 @@ import "./AuthPage.css";
  * inches from the centimetres field and the cm button does the reverse, and
  * either does nothing when its unit is already in use, since there is nothing
  * to convert from; the lb and kg buttons convert the weight from the unit in
- * use. All four use App's converters from app/units.js. `gradient` is App's
+ * use. All four use App's converters from lib/units.js. `gradient` is App's
  * page background, and the close button goes home through `go`.
  * @param {AuthPageProps} props
  */

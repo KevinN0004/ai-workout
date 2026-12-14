@@ -9,7 +9,7 @@ import {
   experienceOptions,
   goalOptions,
   injuryOptions
-} from "../../../client/src/app/constants.js";
+} from "../../../client/src/lib/constants.js";
 import {
   STEPS,
   buildProgression,

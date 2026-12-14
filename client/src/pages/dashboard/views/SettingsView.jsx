@@ -4,12 +4,12 @@
  * DashboardPage, which loads it lazily.
  */
 import { useMemo, useState } from "react";
-import { getPreferredMeasurementSystem, KG_PER_LB, unitsForSystem } from "../../../app/units";
-import { profileToPersonal } from "../../../app/profileMapping";
+import { getPreferredMeasurementSystem, KG_PER_LB, unitsForSystem } from "../../../lib/units";
+import { profileToPersonal } from "../../../lib/profileMapping";
 import SettingsEditForm from "../settings/SettingsEditForm";
 import SettingsAccountPanel from "../settings/SettingsAccountPanel";
 import SettingsStravaPanel from "../settings/SettingsStravaPanel";
-import { readStravaResult } from "../../../app/strava";
+import { readStravaResult } from "../../../lib/strava";
 import { EDITABLE_TABS, fieldsForTab } from "../settings/settingsFields";
 import "./SettingsView.css";
 

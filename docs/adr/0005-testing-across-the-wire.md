@@ -14,9 +14,9 @@ origin, the only one where the headers the server sets are visible.
 **A client test can import server modules directly, and the contract tests do.** The
 running app cannot reach across the wire, but Vitest can resolve a relative
 `server/src/...` path from a client test, so a contract between the two sides can be
-asserted without a browser or a database. `app/__tests__/constants.test.js` pins the
+asserted without a browser or a database. `lib/__tests__/constants.test.js` pins the
 option lists against the server's `allowed*Values`, and
-`app/__tests__/profileContract.test.js` walks a form draft through
+`lib/__tests__/profileContract.test.js` walks a form draft through
 `personalToProfile` → `profileBodySchema` → `buildProfile` → `profileToPersonal`
 and back. Both were verified to catch divergence the owning side's own suite
 misses: narrowing the server's height range to 100-170 makes a 178cm profile

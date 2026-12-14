@@ -5,13 +5,13 @@
  */
 import { useEffect, useRef } from "react";
 import useConnection from "../../hooks/useConnection";
-import { syncChangedWorkouts, syncStrava } from "../strava";
+import { syncChangedWorkouts, syncStrava } from "../../lib/strava";
 
 /**
  * @typedef {object} StravaSyncOptions
  * @property {string} accountKey
  * @property {boolean} isDashboardRoute
- * @property {import("../network.js").ApiFetch} apiFetch
+ * @property {import("../../lib/network.js").ApiFetch} apiFetch
  * @property {() => void} reloadDashboard
  */
 

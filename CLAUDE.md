@@ -45,7 +45,13 @@
   same rule, in an `assets/` folder inside the area that owns them
   (`client/src/app/assets/planner-thumbs/`,
   `client/src/pages/home/components/physique/assets/`); there is no top-level
-  `client/src/assets/`.
+  `client/src/assets/`. `client/src/app/` is the **app shell**: the modules nothing
+  outside the shell names (the app's own modals and error boundary, its routing, error
+  tracking, and the hooks only `App.jsx` uses). A plain module that a page or a shared
+  module names, by an import or a JSDoc `import()` type, is in `client/src/lib/`. Outside
+  `app/`, only `App.jsx`, `main.jsx` and tests import from `app/` (JavaScript only:
+  `styles/app.css` imports the planner's CSS);
+  `scripts/__tests__/repo-invariants.test.mjs` checks that.
   Folder names are lowercase, kebab-case where needed (`workout-result/`)
 - `server/src` — Express 5 API, services, routes. Only the app bootstrap
   (`index.js`, `corsPolicy.js`, `shutdown.js`, `staticClient.js`) stays at this level
@@ -141,7 +147,7 @@ measurement.
 **Guard absent input before `Number()`, never after.** `toFiniteNumber` and
 `weatherCodeToText` in `externalDataService.js`, and `toNumberOrNull` in
 `repositories/rowValues.js`, all do this; copy that shape rather than writing a fresh
-coercion. On the client, `toNumberOrNull` in `app/units.js` is that shape: import it.
+coercion. On the client, `toNumberOrNull` in `lib/units.js` is that shape: import it.
 
 **Guarding the converter does not protect a caller that bypasses it.** When you fix one of
 these, grep for every caller of the helper and check what each passes in.
@@ -213,8 +219,8 @@ npm run lint:fix         # eslint . --fix
 
 **A client test can import server modules directly, and the contract tests do.** Vitest
 resolves a relative `server/src/...` path from a client test, so a contract between the two
-sides is asserted without a browser or a database: `app/__tests__/constants.test.js`,
-`app/__tests__/profileContract.test.js`, `app/__tests__/planPayload.contract.test.js` and
+sides is asserted without a browser or a database: `lib/__tests__/constants.test.js`,
+`lib/__tests__/profileContract.test.js`, `lib/__tests__/planPayload.contract.test.js` and
 `__tests__/serverBounds.contract.test.jsx`. Keep such imports to test files.
 
 **Otherwise the E2E suite is the only thing that runs both halves together**, and it is

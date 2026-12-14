@@ -11,12 +11,12 @@ import {
   toKmOrMi,
   toNumberOrNull,
   weightUnit
-} from "../../../app/units";
+} from "../../../lib/units";
 import OfflineHint from "../../../components/OfflineHint";
 import useConnection from "../../../hooks/useConnection";
-import { formatExerciseLine } from "../../../app/exerciseSets";
-import { NO_PLAN_LINK } from "../../../app/plans";
-import { blankSession } from "../../../app/workoutSession";
+import { formatExerciseLine } from "../../../lib/exerciseSets";
+import { NO_PLAN_LINK } from "../../../lib/plans";
+import { blankSession } from "../../../lib/workoutSession";
 import ProgressPanel, { PrTag } from "../components/ProgressPanel";
 import useOlderLogPages from "../hooks/useOlderLogPages";
 import { prSessions } from "../progress";
@@ -282,7 +282,7 @@ export default function WorkoutsView({
                     {item.exerciseSets?.length ? (
                       item.exerciseSets.map(
                         (
-                          /** @type {{ name: string, sets: import("../../../app/exerciseSets.js").LoggedSet[] }} */ exercise,
+                          /** @type {{ name: string, sets: import("../../../lib/exerciseSets.js").LoggedSet[] }} */ exercise,
                           /** @type {number} */ exerciseIndex
                         ) => (
                           <p
@@ -426,7 +426,7 @@ export default function WorkoutsView({
           <div className="log-list">
             {visibleMealLogs.map(
               (
-                /** @type {import("../../../app/dashboard.js").Dashboard["mealLogs"][number] & { isQueued?: boolean }} */ item,
+                /** @type {import("../../../lib/dashboard.js").Dashboard["mealLogs"][number] & { isQueued?: boolean }} */ item,
                 /** @type {number} */ index
               ) => (
                 <div

@@ -3,7 +3,7 @@
  * offline and for App's offline notice.
  */
 import { useSyncExternalStore } from "react";
-import { getConnection, subscribeConnection } from "../app/connection";
+import { getConnection, subscribeConnection } from "../lib/connection";
 
 /** "online" or "offline", re-rendering whenever the store changes. */
 export default function useConnection() {

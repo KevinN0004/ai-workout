@@ -4,11 +4,11 @@
  * fetches each older page from that collection's paged GET route.
  */
 import { useState } from "react";
-import { fetchWithTimeout } from "../../../app/network";
+import { fetchWithTimeout } from "../../../lib/network";
 
 /**
  * @template T
- * @typedef {import("../../../app/network.js").Wire<T>} Wire
+ * @typedef {import("../../../lib/network.js").Wire<T>} Wire
  */
 /** @typedef {import("../../../../../server/src/routes/dashboard/registerDashboardReadRoutes.js").MealLogsResponse} MealLogsResponse */
 /** @typedef {import("../../../../../server/src/routes/dashboard/registerDashboardReadRoutes.js").ProgressMetricsResponse} ProgressMetricsResponse */

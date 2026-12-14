@@ -1,14 +1,14 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import useStravaSync from "../useStravaSync";
-import { markAnswered, markUnanswered } from "../../connection";
+import { markAnswered, markUnanswered } from "../../../lib/connection";
 
 // The quiet Strava catch-up on entering the dashboard (roadmap C2,
 // docs/specs/2026-11-12-strava-import-design.md, "The client"): once per entry,
 // a reload only when something changed, and never a word when it fails.
 
 // Each answer holds only ok and json, which is all the hook reads.
-/** @typedef {import("../../network.js").ApiFetch} ApiFetch */
+/** @typedef {import("../../../lib/network.js").ApiFetch} ApiFetch */
 /**
  * @param {unknown} body
  * @param {boolean} [ok]

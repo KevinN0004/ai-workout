@@ -6,7 +6,7 @@ import DashboardWorkoutModal from "../pages/dashboard/components/DashboardWorkou
 import MealLogPanel from "../pages/dashboard/meal/MealLogPanel";
 import HomePersonalStage from "../pages/home/components/HomePersonalStage";
 import PreviewPersonalChapter from "../pages/home/preview/components/PreviewPersonalChapter";
-import { toBodyWeightLb, toCmFromFeetInches, toFeetInchesFromCm, toKg, toLb } from "../app/units";
+import { toBodyWeightLb, toCmFromFeetInches, toFeetInchesFromCm, toKg, toLb } from "../lib/units";
 import { fieldsForTab } from "../pages/dashboard/settings/settingsFields";
 import {
   __testables as apiSchema,
@@ -17,7 +17,7 @@ import {
   progressMetricBodySchema,
   workoutSessionBodySchema
 } from "../../../server/src/services/http/apiSchemaService.js";
-import { MAX_LOAD_KG, newCard, toLoadKg } from "../app/exerciseSets";
+import { MAX_LOAD_KG, newCard, toLoadKg } from "../lib/exerciseSets";
 
 // Every numeric input whose value is posted to a route with a numeric schema,
 // held to that schema's range. The client's bounds are attributes on rendered
@@ -109,7 +109,7 @@ const renderWorkoutModal = ({ kind = "reps", locale = "en-GB" } = {}) => {
     <DashboardWorkoutModal
       open
       workoutForm={
-        /** @type {import("../app/exerciseSets.js").WorkoutForm} */ ({
+        /** @type {import("../lib/exerciseSets.js").WorkoutForm} */ ({
           exerciseSets: [newCard({ name: "Squat", kind })]
         })
       }

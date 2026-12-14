@@ -11,15 +11,15 @@ import {
   removeSet,
   updateCard,
   updateSet
-} from "../../../app/exerciseSets";
-import { weightUnit } from "../../../app/units";
+} from "../../../lib/exerciseSets";
+import { weightUnit } from "../../../lib/units";
 
 /**
  * Renders `card`. Every change goes through `onChange(updater)`, which takes
  * the card list and returns the next one, so each control names its own card
  * and row by key. `errors` holds the save's messages by key, `system` picks
  * the load's unit, kg or lb, and its cap, and `position` numbers a card that has no name yet.
- * @param {{ card: import("../../../app/exerciseSets.js").ExerciseCard, position: number, system: "metric" | "imperial", errors: Record<string, string>, onChange: (update: (cards: import("../../../app/exerciseSets.js").ExerciseCard[]) => import("../../../app/exerciseSets.js").ExerciseCard[]) => void }} props
+ * @param {{ card: import("../../../lib/exerciseSets.js").ExerciseCard, position: number, system: "metric" | "imperial", errors: Record<string, string>, onChange: (update: (cards: import("../../../lib/exerciseSets.js").ExerciseCard[]) => import("../../../lib/exerciseSets.js").ExerciseCard[]) => void }} props
  */
 export default function ExerciseCard({ card, position, system, errors, onChange }) {
   const unitLabel = weightUnit(system);
@@ -101,7 +101,7 @@ export default function ExerciseCard({ card, position, system, errors, onChange 
             const number = index + 1;
             const rowError = errors[`${card.key}:${row.key}`];
             const errorId = `${row.key}-error`;
-            /** @param {Partial<import("../../../app/exerciseSets.js").SetRow>} patch */
+            /** @param {Partial<import("../../../lib/exerciseSets.js").SetRow>} patch */
             const update = (patch) =>
               onChange((cards) => updateSet(cards, card.key, row.key, patch));
             return (

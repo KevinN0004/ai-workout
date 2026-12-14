@@ -5,8 +5,8 @@
  */
 import { useMemo, useState } from "react";
 import ModalPortal from "../../../components/ModalPortal";
-import { getPreferredMeasurementSystem } from "../../../app/units";
-import { MAX_CARDS, addCard, toExerciseSets } from "../../../app/exerciseSets";
+import { getPreferredMeasurementSystem } from "../../../lib/units";
+import { MAX_CARDS, addCard, toExerciseSets } from "../../../lib/exerciseSets";
 import ExerciseCard from "./ExerciseCard";
 
 /**
@@ -30,7 +30,7 @@ export default function DashboardWorkoutModal({
   if (!open) return null;
 
   const cards = Array.isArray(workoutForm.exerciseSets) ? workoutForm.exerciseSets : [];
-  /** @param {(cards: import("../../../app/exerciseSets.js").ExerciseCard[]) => import("../../../app/exerciseSets.js").ExerciseCard[]} updater */
+  /** @param {(cards: import("../../../lib/exerciseSets.js").ExerciseCard[]) => import("../../../lib/exerciseSets.js").ExerciseCard[]} updater */
   const setCards = (updater) =>
     setWorkoutForm((prev) => ({
       ...prev,

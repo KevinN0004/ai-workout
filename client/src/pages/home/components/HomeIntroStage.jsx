@@ -2,7 +2,7 @@
  * The home page's opening stage: the brand tagline and the Get Started button.
  * Rendered by HomePage while its stage is "intro".
  */
-import { APP_BRAND_TAGLINE } from "../../../app/constants";
+import { APP_BRAND_TAGLINE } from "../../../lib/constants";
 
 /** @typedef {ReturnType<typeof import("../hooks/useHomeStageFlow.js").default>} HomeStageFlow */
 

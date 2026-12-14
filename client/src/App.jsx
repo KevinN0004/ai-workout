@@ -19,28 +19,28 @@ import {
   equipmentOptionsByEnv,
   samplePlan,
   weekDays
-} from "./app/constants";
-import { buildScopedCacheKey, readJsonCache, removeJsonCache, writeJsonCache } from "./app/cache";
+} from "./lib/constants";
+import { buildScopedCacheKey, readJsonCache, removeJsonCache, writeJsonCache } from "./lib/cache";
 import AppNotice from "./app/components/AppNotice";
 import SignOutConfirm from "./app/components/SignOutConfirm";
 import StartSessionConfirm from "./app/components/StartSessionConfirm";
-import { readActiveSession } from "./app/activeSession";
-import { mergeOptimisticDashboard } from "./app/dashboard";
-import { describeAge } from "./app/describeAge";
+import { readActiveSession } from "./lib/activeSession";
+import { mergeOptimisticDashboard } from "./lib/dashboard";
+import { describeAge } from "./lib/describeAge";
 import useApiClient from "./app/hooks/useApiClient";
 import useConnection from "./hooks/useConnection";
-import useDashboardData from "./app/hooks/useDashboardData";
-import useOptimisticLogs from "./app/hooks/useOptimisticLogs";
+import useDashboardData from "./hooks/useDashboardData";
+import useOptimisticLogs from "./hooks/useOptimisticLogs";
 import useOutboxReplay from "./app/hooks/useOutboxReplay";
 import useStravaSync from "./app/hooks/useStravaSync";
 import useWorkerUpdate from "./app/hooks/useWorkerUpdate";
-import { fetchWithTimeout } from "./app/network";
-import { readPlan, extractLatestPlanByWeekday } from "./app/plans";
-import { blankGoalsForm, blankProgressForm, createDefaultPlannerForm } from "./app/requestBodies";
-import { newWorkoutForm } from "./app/exerciseSets";
+import { fetchWithTimeout } from "./lib/network";
+import { readPlan, extractLatestPlanByWeekday } from "./lib/plans";
+import { blankGoalsForm, blankProgressForm, createDefaultPlannerForm } from "./lib/requestBodies";
+import { newWorkoutForm } from "./lib/exerciseSets";
 import { resolveDashViewFromPath } from "./app/routing";
-import { createAppEventHandlers } from "./app/events";
-import { startedAtText } from "./app/workoutSession";
+import { createAppEventHandlers } from "./lib/events";
+import { startedAtText } from "./lib/workoutSession";
 import {
   getLocalDateKey,
   getPreferredMeasurementSystem,
@@ -49,13 +49,13 @@ import {
   toFeetInchesFromCm,
   toKg,
   toLb
-} from "./app/units";
+} from "./lib/units";
 import "./styles/app.css";
 
-/** @typedef {import("./app/workoutSession.js").WorkoutSession} WorkoutSession */
+/** @typedef {import("./lib/workoutSession.js").WorkoutSession} WorkoutSession */
 /**
  * @template T
- * @typedef {import("./app/network.js").Wire<T>} Wire
+ * @typedef {import("./lib/network.js").Wire<T>} Wire
  */
 /** @typedef {import("../../server/src/routes/authRoutes.js").AuthMeResponse} AuthMeResponse */
 
@@ -71,7 +71,7 @@ const SessionPage = lazy(() => import("./pages/workout/SessionPage"));
 const SESSION_RETRY_DELAYS_MS = [2000, 5000, 15000, 30000];
 
 // The offline notice's second sentence: what happens to a workout, meal or
-// calorie entry logged while the server cannot be reached (app/outbox.js).
+// calorie entry logged while the server cannot be reached (lib/outbox.js).
 const KEPT_ENTRIES = "Entries you log are saved on this device and sent when you reconnect.";
 
 /**
@@ -373,7 +373,7 @@ export default function App() {
     setPlannerOpen(true);
   };
 
-  // ---- Event handlers, built in app/events.js -------------------------------
+  // ---- Event handlers, built in lib/events.js -------------------------------
   const {
     onSubmit,
     openSignupWithPrefilledProfile,

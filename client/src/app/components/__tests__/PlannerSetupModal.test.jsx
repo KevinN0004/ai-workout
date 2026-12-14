@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import PlannerSetupModal from "../PlannerSetupModal";
-import { markUnanswered } from "../../connection";
-import { equipmentOptionsByEnv, quickFocuses } from "../../constants";
+import { markUnanswered } from "../../../lib/connection";
+import { equipmentOptionsByEnv, quickFocuses } from "../../../lib/constants";
 
 // The four-step planner a visitor actually fills in. The equipment logic
 // behind it is covered in App.planner.test.jsx, through the very handlers this

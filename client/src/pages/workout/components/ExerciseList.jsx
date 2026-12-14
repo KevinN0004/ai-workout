@@ -4,13 +4,13 @@
  * the session has no exercises.
  */
 import { useState } from "react";
-import { MAX_CARDS } from "../../../app/exerciseSets";
+import { MAX_CARDS } from "../../../lib/exerciseSets";
 import OfflineHint from "../../../components/OfflineHint";
 import useConnection from "../../../hooks/useConnection";
 
 /**
  * @typedef {object} ExerciseListProps
- * @property {import("../../../app/workoutSession.js").WorkoutSession} session
+ * @property {import("../../../lib/workoutSession.js").WorkoutSession} session
  * @property {(index: number) => void} onGoTo
  * @property {(index: number) => void} onSkip
  * @property {(exercise: { name: string, kind: "reps" | "seconds" }) => void} onAdd

@@ -6,7 +6,7 @@
 import ModalPortal from "../../components/ModalPortal";
 import OfflineHint from "../../components/OfflineHint";
 import useConnection from "../../hooks/useConnection";
-import { equipmentOptionsByEnv, injuryOptions, quickFocuses } from "../constants";
+import { equipmentOptionsByEnv, injuryOptions, quickFocuses } from "../../lib/constants";
 import thumbHomeBodyweight from "../assets/planner-thumbs/home-bodyweight.svg";
 import thumbHomeDumbbells from "../assets/planner-thumbs/home-dumbbells.svg";
 import thumbHomeKettlebell from "../assets/planner-thumbs/home-kettlebell.svg";
@@ -36,7 +36,7 @@ const LAST_STEP = 4;
 // The health check's questions, in the app's own words (the PAR-Q+ licence
 // permits no edits), after ACSM's 2015 screening and the pregnancy guidelines
 // (docs/specs/2026-11-03-rule-based-plans-design.md, "The health screen").
-/** @type {Array<[keyof NonNullable<import("../requestBodies.js").PlannerForm["health"]>, string]>} */
+/** @type {Array<[keyof NonNullable<import("../../lib/requestBodies.js").PlannerForm["health"]>, string]>} */
 const HEALTH_QUESTIONS = [
   [
     "condition",
@@ -98,7 +98,7 @@ const resolveEquipmentThumb = (label) => {
  * @property {number} plannerStep
  * @property {import("react").Dispatch<import("react").SetStateAction<number>>} setPlannerStep
  * @property {() => void} closePlanner
- * @property {import("../requestBodies.js").PlannerForm} form
+ * @property {import("../../lib/requestBodies.js").PlannerForm} form
  * @property {(environment: string) => void} onEnvironmentChange
  * @property {(item: string) => void} toggleEquipment
  * @property {import("react").ChangeEventHandler<HTMLSelectElement>} onChange

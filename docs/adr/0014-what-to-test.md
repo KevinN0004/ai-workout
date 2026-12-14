@@ -23,8 +23,8 @@ When a test stubs a named function of this repo's own, check whether anything
 else exercises it.
 
 **Prefer logic to markup — but a `*View.jsx` is not automatically markup.**
-`units.js`, `app/plans.js`, `tips/recommendationUtils.js`, `useOptimisticLogs.js`,
-`useApiClient.js` and `app/events.js` are all well covered — pure functions,
+`units.js`, `lib/plans.js`, `tips/recommendationUtils.js`, `useOptimisticLogs.js`,
+`useApiClient.js` and `lib/events.js` are all well covered — pure functions,
 state machines, the request layer and every user action. That part holds.
 What did **not** hold is the corollary `CLAUDE.md` used to draw, that a view
 component is therefore more lines for less risk. Five of them were tested in

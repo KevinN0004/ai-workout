@@ -2,7 +2,7 @@
  * The meal log: a form for one meal's date, type, name, calories, macros and
  * notes, with the latest entries beneath it. Rendered by MealView.
  */
-import { getLocalDateKey } from "../../../app/units";
+import { getLocalDateKey } from "../../../lib/units";
 
 /**
  * A controlled form over MealView's meal-log form, saved by `onSubmitMealLog`

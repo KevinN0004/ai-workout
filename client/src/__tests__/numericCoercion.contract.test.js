@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { toFiniteNumber } from "../pages/home/components/physique/math";
-import { fromBodyWeightLb, toBodyWeightLb, toKmOrMi, toNumberOrNull } from "../app/units";
-import { fromLoadKg, toLoadKg } from "../app/exerciseSets";
-import { topOfRange } from "../app/workoutSession";
+import { fromBodyWeightLb, toBodyWeightLb, toKmOrMi, toNumberOrNull } from "../lib/units";
+import { fromLoadKg, toLoadKg } from "../lib/exerciseSets";
+import { topOfRange } from "../lib/workoutSession";
 import { e1rmOf } from "../pages/dashboard/progress";
 
 // The client half of the invariant asserted in
@@ -37,29 +37,29 @@ const helpers = [
     absent: 42
   },
   {
-    name: "toNumberOrNull (app/units)",
+    name: "toNumberOrNull (lib/units)",
     call: (/** @type {unknown} */ value) => toNumberOrNull(value),
     absent: null
   },
   // A set's load as the Log workout form saves it. Metric, so a real
   // measurement reads back as typed; the pound conversion is pinned in
-  // app/__tests__/exerciseSets.test.js. A 0 load is bodyweight work.
+  // lib/__tests__/exerciseSets.test.js. A 0 load is bodyweight work.
   {
-    name: "toLoadKg (app/exerciseSets)",
+    name: "toLoadKg (lib/exerciseSets)",
     call: (/** @type {unknown} */ value) => toLoadKg(value, "metric"),
     absent: null
   },
   // A stored body weight as the region shows it. Imperial, so a measurement
-  // reads back as stored; the kg conversion is pinned in app/__tests__/units.test.js.
+  // reads back as stored; the kg conversion is pinned in lib/__tests__/units.test.js.
   {
-    name: "fromBodyWeightLb (app/units)",
+    name: "fromBodyWeightLb (lib/units)",
     call: (/** @type {unknown} */ value) => fromBodyWeightLb(value, "imperial"),
     absent: null
   },
   // A target as an in-gym set opens with it: the top of a card's range text.
   // A target of 0 reps is a measurement like any other.
   {
-    name: "topOfRange (app/workoutSession)",
+    name: "topOfRange (lib/workoutSession)",
     call: (/** @type {unknown} */ value) => topOfRange(value),
     absent: null
   }
@@ -95,7 +95,7 @@ describe.each(helpers)("$name", ({ call, absent }) => {
 
 // Deliberately not in the table, checked rather than assumed:
 //
-// - `toKg` / `toLb` in app/units.js open with `if (!value) return ""`, which is
+// - `toKg` / `toLb` in lib/units.js open with `if (!value) return ""`, which is
 //   the falsiness test this class warns against, then return "" for a blank
 //   string. They are safe as used: every caller passes a form string or an
 //   explicit String(...), and "0" is truthy, so the guard only ever sees
@@ -103,11 +103,11 @@ describe.each(helpers)("$name", ({ call, absent }) => {
 //   numeric coercion, returning "" for absent and the original value for
 //   non-numeric, so they do not share the contract above.
 //
-// - `fromLoadKg` in app/exerciseSets.js is the same kind of converter, a stored
+// - `fromLoadKg` in lib/exerciseSets.js is the same kind of converter, a stored
 //   load in kg to the text the form and Logs show. It guards with
 //   toNumberOrNull first, so "" is for absent alone and a 0 kg load shows as
 //   "0". Pinned here because it shares the risk, not the shape:
-describe("fromLoadKg (app/exerciseSets)", () => {
+describe("fromLoadKg (lib/exerciseSets)", () => {
   test.each(ABSENT)("shows %s as no load", (_label, value) => {
     // A blank string is one spelling of absent, which a stored load can arrive as.
     expect(fromLoadKg(/** @type {number | null | undefined} */ (value), "metric")).toBe("");
@@ -152,11 +152,11 @@ describe("e1rmOf (pages/dashboard/progress)", () => {
   });
 });
 
-// - `toKmOrMi` in app/units.js shows an imported workout's distance (roadmap
+// - `toKmOrMi` in lib/units.js shows an imported workout's distance (roadmap
 //   C2). Strava sends 0 for an activity with no distance, a treadmill session or
 //   a weights workout, so a measured 0 is no distance here, as absent is, and
 //   the table's zero row does not fit. Pinned so that neither ever reads "0.0 km":
-describe("toKmOrMi (app/units)", () => {
+describe("toKmOrMi (lib/units)", () => {
   test.each(ABSENT)("shows no distance for %s", (_label, value) => {
     expect(toKmOrMi(value, "metric")).toBeNull();
   });
@@ -180,11 +180,11 @@ describe("toKmOrMi (app/units)", () => {
   });
 });
 
-// - `toBodyWeightLb` in app/units.js is a string converter, a weight typed in the
+// - `toBodyWeightLb` in lib/units.js is a string converter, a weight typed in the
 //   region's unit to the pounds a body sends, so it does not share the table's
 //   shape. Pinned for the same risk: absent, blank or non-numeric input is sent
 //   as "", never as a weight of 0, and a typed 0 stays a 0 the server refuses.
-describe("toBodyWeightLb (app/units)", () => {
+describe("toBodyWeightLb (lib/units)", () => {
   test.each(ABSENT)("sends %s as blank", (_label, value) => {
     expect(toBodyWeightLb(value, "metric")).toBe("");
     expect(toBodyWeightLb(value, "imperial")).toBe("");

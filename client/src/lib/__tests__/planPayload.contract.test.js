@@ -34,7 +34,7 @@ const fixtures = Object.entries(
 /** @param {...string} lines */
 const plan = (...lines) => lines.join("\n");
 
-// The cases client/src/app/__tests__/plans.test.js and the server's
+// The cases client/src/lib/__tests__/plans.test.js and the server's
 // planPayloadService tests pin, as text.
 const edgeCases = [
   ["empty text", ""],

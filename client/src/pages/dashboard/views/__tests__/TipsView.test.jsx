@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import TipsView from "../TipsView";
-import { createDefaultPlannerForm } from "../../../../app/requestBodies";
+import { createDefaultPlannerForm } from "../../../../lib/requestBodies";
 
 // The largest untested view in the client, and not just markup: it owns two
 // fetches, a debounced search, and the error and empty states a visitor

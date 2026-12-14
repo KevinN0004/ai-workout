@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import DashboardPage from "../DashboardPage";
-import { newWorkoutForm } from "../../../app/exerciseSets";
+import { newWorkoutForm } from "../../../lib/exerciseSets";
 
 // Each prop the harness hands the page holds only what these flows reach, and
 // each element a flow looks up is on screen, so it fails at once if one is not.
@@ -28,7 +28,7 @@ const baseDashboard = {
   }
 };
 
-/** @param {{ dashboard?: unknown, apiFetch?: import("../../../app/network.js").ApiFetch }} props */
+/** @param {{ dashboard?: unknown, apiFetch?: import("../../../lib/network.js").ApiFetch }} props */
 function DashboardHarness({ dashboard = baseDashboard, apiFetch }) {
   const [dashView, setDashView] = useState("summary");
   const [dashNavOpen, setDashNavOpen] = useState(false);
@@ -136,7 +136,7 @@ function DashboardHarness({ dashboard = baseDashboard, apiFetch }) {
       dashboardToast={toast}
       clearDashboardToast={() => setToast(null)}
       // Only the plans flow reaches apiFetch, and it passes one.
-      apiFetch={/** @type {import("../../../app/network.js").ApiFetch} */ (apiFetch)}
+      apiFetch={/** @type {import("../../../lib/network.js").ApiFetch} */ (apiFetch)}
       // The props no flow here reaches, at the values the app starts them with.
       dashboardPagination={null}
       weatherErrorKind=""
@@ -278,7 +278,7 @@ describe("Dashboard integration flows", () => {
       deloadWeek: { active: true, count: 5, reason: "Your 6th week in a row", decision: null },
       lifts: []
     };
-    /** @type {import("vitest").Mock<import("../../../app/network.js").ApiFetch>} */
+    /** @type {import("vitest").Mock<import("../../../lib/network.js").ApiFetch>} */
     const apiFetch = vi.fn(
       async () =>
         // The answer holds only ok and json, which is all the hook reads.

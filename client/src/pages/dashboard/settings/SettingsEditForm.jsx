@@ -5,7 +5,7 @@
 import { useState } from "react";
 import OfflineHint from "../../../components/OfflineHint";
 import useConnection from "../../../hooks/useConnection";
-import { unitsForSystem } from "../../../app/units";
+import { unitsForSystem } from "../../../lib/units";
 
 /**
  * Edits a draft copied once from `values`, the whole stored profile rather than

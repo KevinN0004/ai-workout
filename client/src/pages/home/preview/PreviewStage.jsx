@@ -42,7 +42,7 @@ import "./PreviewStage.css";
  * progress. Its hooks derive the content and play each chapter; the chapter
  * components render it. `personal` and `form` are App's profile and planner
  * form and `heightUnit` and `weightUnit` App's units; the converters are
- * app/units.js's, and the body figures useBodyModel's, both passed down by
+ * lib/units.js's, and the body figures useBodyModel's, both passed down by
  * HomePage. HomePage mounts it afresh each time the stage opens, so the
  * walkthrough always starts at Personal Info.
  * @param {PreviewStageProps} props

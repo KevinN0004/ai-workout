@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { equipmentOptionsByEnv } from "../app/constants";
+import { equipmentOptionsByEnv } from "../lib/constants";
 
 // App's equipment picker is the one piece of real logic in the file, and it is
 // not a simple toggle. A commercial gym has a "Full gym access" option that

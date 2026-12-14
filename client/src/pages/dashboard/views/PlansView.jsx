@@ -6,9 +6,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { buildPlanDayPrefill, buildWeeklyMealPlan } from "../planUtils";
 import { weekDateKeys } from "../planWeek";
-import { isRestDay, savedPlanDays } from "../../../app/plans";
-import { getLocalDateKey, getPreferredMeasurementSystem } from "../../../app/units";
-import { sessionFromPlanDay } from "../../../app/workoutSession";
+import { isRestDay, savedPlanDays } from "../../../lib/plans";
+import { getLocalDateKey, getPreferredMeasurementSystem } from "../../../lib/units";
+import { sessionFromPlanDay } from "../../../lib/workoutSession";
 import ModalPortal from "../../../components/ModalPortal";
 import OfflineHint from "../../../components/OfflineHint";
 import SwapStep from "../../../components/SwapStep";
@@ -172,7 +172,7 @@ export default function PlansView({
 
   // A saved day exists only for the newest plan, so latestPlan is there
   // wherever a day is logged, started or swapped.
-  /** @param {import("../../../app/plans.js").PlanDay} day */
+  /** @param {import("../../../lib/plans.js").PlanDay} day */
   const logPlanDay = (day) => {
     setWorkoutForm({
       date: getLocalDateKey(),
@@ -188,7 +188,7 @@ export default function PlansView({
   };
   // The in-gym session for the day (roadmap B6), from the same cards the Log
   // workout form opens with, so both start at the week's sets and loads.
-  /** @param {import("../../../app/plans.js").PlanDay} day */
+  /** @param {import("../../../lib/plans.js").PlanDay} day */
   const startPlanDay = (day) => {
     setSelectedDetail(null);
     onStartSession(

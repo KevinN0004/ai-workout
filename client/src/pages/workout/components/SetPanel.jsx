@@ -3,9 +3,9 @@
  * and the load, the optional RPE, and Done (roadmap B6).
  */
 import { useState } from "react";
-import { MAX_SETS, fromLoadKg } from "../../../app/exerciseSets";
-import { LOAD_STEP, draftFor, stepAmount, stepLoad } from "../../../app/workoutSession";
-import { weightUnit } from "../../../app/units";
+import { MAX_SETS, fromLoadKg } from "../../../lib/exerciseSets";
+import { LOAD_STEP, draftFor, stepAmount, stepLoad } from "../../../lib/workoutSession";
+import { weightUnit } from "../../../lib/units";
 
 const RPE_CHOICES = [5, 6, 7, 8, 9, 10];
 
@@ -14,7 +14,7 @@ const RPE_CHOICES = [5, 6, 7, 8, 9, 10];
  * set as shown. Another exercise, or a set logged or undone, starts it from the
  * new draft. Loads show in `system`'s unit and stay in kg. Done is off, and
  * says why, once the exercise holds MAX_SETS, the most the server takes.
- * @param {{ exercise: import("../../../app/workoutSession.js").SessionExercise, system: "metric" | "imperial", onDone: (set: import("../../../app/workoutSession.js").SessionSet) => void }} props
+ * @param {{ exercise: import("../../../lib/workoutSession.js").SessionExercise, system: "metric" | "imperial", onDone: (set: import("../../../lib/workoutSession.js").SessionSet) => void }} props
  */
 export default function SetPanel({ exercise, system, onDone }) {
   const [set, setSet] = useState(() => draftFor(exercise));

@@ -31,11 +31,13 @@ client/
 |-- src/
 |   |-- main.jsx                # Entry point
 |   |-- App.jsx                 # Top-level routing and app state
-|   |-- app/                    # Shared constants, hooks, routing, cache, API helpers;
-|   |                           #   the planner setup modal, the error boundary, and
-|   |                           #   the planner's CSS and images
+|   |-- app/                    # The app shell: routing, error tracking, the hooks
+|   |                           #   only App.jsx names, the planner setup modal, the
+|   |                           #   error boundary, and the planner's CSS and images
 |   |-- components/             # Shared UI components
 |   |-- hooks/                  # Shared hooks
+|   |-- lib/                    # Shared plain modules: constants, cache, network,
+|   |                           #   events, units, plans
 |   |-- pages/                  # One folder per route, with its own parts
 |   |-- styles/                 # Global CSS: base.css, in the lowest cascade layer,
 |   |                           #   so every page's rules beat it
@@ -89,14 +91,14 @@ Routing is handled in `src/App.jsx` with browser history state rather than a rou
 
 Every dashboard view except the summary is `React.lazy`-loaded and ships as its own
 chunk. Adding a view means adding it to `DASH_VIEW_TO_ROUTE` in `DashboardPage.jsx` and
-to `DASHBOARD_ROUTE_VIEW_MAP` in `app/constants.js` — the first maps view to URL, the
+to `DASHBOARD_ROUTE_VIEW_MAP` in `lib/constants.js` — the first maps view to URL, the
 second maps URL back to view.
 
 ## API Access
 
 Use `src/app/hooks/useApiClient.js` for unsafe requests. It ensures the CSRF cookie exists and sends `X-CSRF-Token` with `POST`, `PUT`, `PATCH`, and `DELETE` requests.
 
-`apiFetch` has a deadline of its own: 15 s, or the caller's `timeoutMs` (40 s for plan generation, 5 s for logout), and a request past it rejects with "Request timed out. Please try again." Both it and the dashboard's reads go through `src/app/network.js`'s `fetchWithTimeout`.
+`apiFetch` has a deadline of its own: 15 s, or the caller's `timeoutMs` (40 s for plan generation, 5 s for logout), and a request past it rejects with "Request timed out. Please try again." Both it and the dashboard's reads go through `src/lib/network.js`'s `fetchWithTimeout`.
 
 ## Bundle Notes
 
@@ -104,7 +106,7 @@ The main chunk sits close under Vite's 500 kB warning: `npm run build` prints it
 as `dist/assets/index-*.js`, and today the build emits no warning. It was ~407 kB until
 React 19, which alone added the difference. Two things keep it under:
 
-- **`jspdf` is imported dynamically**, inside the export handler in `app/events.js`.
+- **`jspdf` is imported dynamically**, inside the export handler in `lib/events.js`.
   It is ~399 kB on its own and most sessions never export a PDF. Turning that back into
   a static import would push the main chunk far past the threshold and undo the split
   silently, since the build would still succeed.
@@ -117,7 +119,7 @@ something was pulled back onto the eager path; if nothing was, the margin ran ou
 
 Tests use Vitest, jsdom, and Testing Library. The setup file is `src/test/setup.js`.
 
-**Mocking a module the app constructs with `new`.** `app/__tests__/events.test.js` mocks `jspdf`,
+**Mocking a module the app constructs with `new`.** `lib/__tests__/events.test.js` mocks `jspdf`,
 which `events.js` loads on demand and calls as `new jsPDF(...)`. `vi.fn()` returns an
 arrow function, and arrows are not constructable — so a factory of the shape
 `vi.mock("jspdf", () => ({ jsPDF: vi.fn(...) }))` throws _"is not a constructor"_ before
@@ -166,7 +168,7 @@ they work and expensive when they do not:
 A state-changing request whose CSRF token cannot be obtained **throws instead of being
 sent**, so the failure surfaces as a message rather than an unexplained 403.
 
-`onLogout` in `app/events.js` clears local state inside a `try`/`catch`, and the order
+`onLogout` in `lib/events.js` clears local state inside a `try`/`catch`, and the order
 matters. The button is wired straight to the handler with nothing catching it, so when
 the request was awaited bare, a rejection skipped every clear and left the previous
 account's dashboard on screen. Both a dead network and `apiFetch` refusing to send
@@ -190,7 +192,7 @@ empty field `0` — so the three do not agree.
 
 ## Saving a Log Entry
 
-`app/hooks/useOptimisticLogs.js` shows a new log entry on the dashboard straight away
+`hooks/useOptimisticLogs.js` shows a new log entry on the dashboard straight away
 and **holds the request back for `OPTIMISTIC_UNDO_WINDOW_MS` (4.5s)** before sending it.
 The window is a delay, not a compensation: an undo inside it means the write never
 happens, rather than being reversed afterwards. Shortening that timer to zero would make
@@ -210,10 +212,10 @@ that is what stops a write queued before a sign-out firing against the next acco
 
 ## Generated Plan Parsing
 
-`app/plans.js` reads a generated plan through `readPlan`: from the structure the server
+`lib/plans.js` reads a generated plan through `readPlan`: from the structure the server
 saved with it (`payload`), or, for a plan saved without one, from its text. The text parse
 follows the server's rules (`planPayloadService.js`), and
-`app/__tests__/planPayload.contract.test.js` holds the two to identical output on real
+`lib/__tests__/planPayload.contract.test.js` holds the two to identical output on real
 captured answers. Three things to know:
 
 - **Weekday headings are matched with `startsWith`**, so markdown emphasis defeats them.

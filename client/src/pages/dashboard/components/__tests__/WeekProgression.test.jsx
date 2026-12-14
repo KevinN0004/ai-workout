@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import WeekProgression from "../WeekProgression";
-import { markUnanswered } from "../../../../app/connection";
+import { markUnanswered } from "../../../../lib/connection";
 
 // The week's loads for one plan day (roadmap B4): each lift's change, its
 // reason and its controls, and the deload week's banner.

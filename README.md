@@ -20,12 +20,14 @@ AI Workout is a full-stack fitness planning app. The client guides a user throug
 |   `-- src/
 |       |-- main.jsx          # entry point
 |       |-- App.jsx           # top-level routing and state
-|       |-- app/              # app-wide logic: API client, cache, events, routing,
-|       |                     #   units; the planner setup modal, the error boundary,
-|       |                     #   and the planner's CSS and images
+|       |-- app/              # the app shell: routing, error tracking, the hooks
+|       |                     #   only App.jsx names, the planner setup modal, the
+|       |                     #   error boundary, and the planner's CSS and images
 |       |-- components/       # shared components: modal portal, offline hint, swap step
 |       |-- hooks/            # shared hooks: scroll lock, close on Escape, focus trap,
-|       |                     #   connection state
+|       |                     #   connection state, dashboard data, optimistic logs
+|       |-- lib/              # shared plain modules: network, cache, events,
+|       |                     #   constants, units, plans
 |       |-- pages/            # one folder per route: auth, dashboard, home, workout (the
 |       |                     #   in-gym session), workout-result; home also holds the
 |       |                     #   preview walkthrough and physique silhouette, which only

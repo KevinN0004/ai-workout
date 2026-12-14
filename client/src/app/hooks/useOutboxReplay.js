@@ -4,9 +4,9 @@
  */
 import { useCallback, useEffect, useRef } from "react";
 import useConnection from "../../hooks/useConnection";
-import { classifySendFailure } from "../classifySendFailure";
-import { readOutbox, removeFromOutbox } from "../outbox";
-import { postLog, sendLog } from "../sendLog";
+import { classifySendFailure } from "../../lib/classifySendFailure";
+import { readOutbox, removeFromOutbox } from "../../lib/outbox";
+import { postLog, sendLog } from "../../lib/sendLog";
 
 // How often to try again while an entry waits, in milliseconds.
 const REPLAY_INTERVAL_MS = 30000;
@@ -15,11 +15,11 @@ const OUTBOX_LOCK = "ai-workout-outbox";
 
 /**
  * @typedef {object} OutboxReplayOptions
- * @property {import("../cache.js").CacheUser} user
- * @property {import("../network.js").ApiFetch} apiFetch
- * @property {import("../sendLog.js").EnsureCsrfToken} ensureCsrfToken
+ * @property {import("../../lib/cache.js").CacheUser} user
+ * @property {import("../../lib/network.js").ApiFetch} apiFetch
+ * @property {import("../../lib/sendLog.js").EnsureCsrfToken} ensureCsrfToken
  * @property {() => () => boolean} captureAccount
- * @property {(dashboard: import("../dashboard.js").Dashboard) => void} setDashboard
+ * @property {(dashboard: import("../../lib/dashboard.js").Dashboard) => void} setDashboard
  * @property {(message: string) => void} setDashError
  * @property {(message: string) => void} showDashboardToast
  * @property {(operationId: string) => void} removeQueuedEntry

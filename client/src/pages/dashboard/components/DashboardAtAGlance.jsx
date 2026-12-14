@@ -3,14 +3,14 @@
  * shortcuts. DashboardPage renders it above the active view, on every view.
  */
 
-/** @typedef {ReturnType<typeof import("../../../app/hooks/useDashboardData.js").default>} DashboardData */
+/** @typedef {ReturnType<typeof import("../../../hooks/useDashboardData.js").default>} DashboardData */
 
 /**
  * What DashboardPage passes the at-a-glance cards: the next workout, the
  * calorie figures, the weather and air-quality readings with their states and
  * refreshers, the time formatter, and three shortcuts.
  * @typedef {object} DashboardAtAGlanceProps
- * @property {(import("../../../app/dashboard.js").Dashboard["workouts"][number] & { context: string, parsedDate?: Date }) | null} nextWorkout
+ * @property {(import("../../../lib/dashboard.js").Dashboard["workouts"][number] & { context: string, parsedDate?: Date }) | null} nextWorkout
  * @property {number} caloriesGap
  * @property {number} avgCalories
  * @property {number} calorieGoal
