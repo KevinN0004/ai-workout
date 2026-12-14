@@ -4,8 +4,8 @@
  * which loads it lazily.
  */
 import { useEffect, useMemo, useState } from "react";
-import { buildPlanDayPrefill, buildWeeklyMealPlan } from "../planUtils";
-import { weekDateKeys } from "../planWeek";
+import { buildPlanDayPrefill, buildWeeklyMealPlan } from "../lib/planUtils";
+import { weekDateKeys } from "../lib/planWeek";
 import { isRestDay, savedPlanDays } from "../../../lib/plans";
 import { getLocalDateKey, getPreferredMeasurementSystem } from "../../../lib/units";
 import { sessionFromPlanDay } from "../../../lib/workoutSession";
@@ -15,7 +15,7 @@ import SwapStep from "../../../components/SwapStep";
 import useConnection from "../../../hooks/useConnection";
 import PlanDaySwaps from "../components/PlanDaySwaps";
 import WeekProgression from "../components/WeekProgression";
-import { hasWord } from "../wordMatch";
+import { hasWord } from "../lib/wordMatch";
 import "./PlansView.css";
 
 // The words each day tip is picked by, matched whole (hasWord), with the

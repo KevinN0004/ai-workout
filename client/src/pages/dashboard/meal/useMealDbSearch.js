@@ -20,7 +20,7 @@ import { dedupeMeals, normalizeMealDbMeal } from "./utils";
  * ways to search: `submitMealDbSearch` for the form, and `runMealDbSearch` for
  * a query chosen in code. Each load aborts its request when superseded or
  * unmounted.
- * @param {import("../planUtils.js").Track} mealTrack
+ * @param {import("../lib/planUtils.js").Track} mealTrack
  */
 export default function useMealDbSearch(mealTrack) {
   // ---- State ----------------------------------------------------------------

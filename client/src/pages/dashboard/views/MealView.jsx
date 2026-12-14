@@ -4,7 +4,7 @@
  * lazily.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { detectTrack } from "../planUtils";
+import { detectTrack } from "../lib/planUtils";
 import { COURSE_ALL_KEY } from "../meal/data";
 import { getCalorieBand, handleImageError } from "../meal/utils";
 import useMealDbSearch from "../meal/useMealDbSearch";

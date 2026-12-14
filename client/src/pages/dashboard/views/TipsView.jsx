@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { savedExerciseBody } from "../../../lib/requestBodies";
 import { readJson } from "../../../lib/network";
-import { detectTrack } from "../planUtils";
+import { detectTrack } from "../lib/planUtils";
 import ExerciseTile from "../tips/ExerciseTile";
 import ExerciseDetailsModal from "../tips/ExerciseDetailsModal";
 import {

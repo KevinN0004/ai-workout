@@ -27,7 +27,7 @@ import SwapStep from "../../components/SwapStep";
 import SetPanel from "./components/SetPanel";
 import useSessionState from "./hooks/useSessionState";
 import useWakeLock from "./hooks/useWakeLock";
-import { beep, buzz, unlockAudio } from "./restAlert";
+import { beep, buzz, unlockAudio } from "./lib/restAlert";
 
 /** @typedef {import("../../lib/workoutSession.js").WorkoutSession} WorkoutSession */
 /** @typedef {import("../../lib/workoutSession.js").SessionExercise} SessionExercise */

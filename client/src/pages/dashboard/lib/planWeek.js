@@ -3,11 +3,11 @@
  * which of its training days are done, missed, today's or still to come.
  * Called by useDashboardMetrics for the summary's weekly card.
  */
-import { weekDays } from "../../lib/constants";
-import { isRestDay, readPlan } from "../../lib/plans";
-import { toLocalDateKey } from "../../lib/units";
+import { weekDays } from "../../../lib/constants";
+import { isRestDay, readPlan } from "../../../lib/plans";
+import { toLocalDateKey } from "../../../lib/units";
 
-/** @typedef {import("../../lib/dashboard.js").Dashboard} Dashboard */
+/** @typedef {import("../../../lib/dashboard.js").Dashboard} Dashboard */
 
 // The local date a plan was saved on, or "" when its timestamp does not parse.
 /** @param {string} createdAt */

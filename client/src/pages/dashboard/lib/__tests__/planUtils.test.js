@@ -6,14 +6,14 @@ import {
   detectTrack,
   getDailyCalories
 } from "../planUtils";
-import { equipmentOptionsByEnv, experienceOptions, goalOptions } from "../../../lib/constants";
-import { parsePlanSections } from "../../../lib/plans";
-import { generatePlan } from "../../../../../server/src/services/planning/generatePlan.js";
+import { equipmentOptionsByEnv, experienceOptions, goalOptions } from "../../../../lib/constants";
+import { parsePlanSections } from "../../../../lib/plans";
+import { generatePlan } from "../../../../../../server/src/services/planning/generatePlan.js";
 import {
   buildPlanPayload,
   withPrescriptions
-} from "../../../../../server/src/services/dashboard/planPayloadService.js";
-import { EXERCISES } from "../../../../../server/src/services/planning/exerciseLibrary.js";
+} from "../../../../../../server/src/services/dashboard/planPayloadService.js";
+import { EXERCISES } from "../../../../../../server/src/services/planning/exerciseLibrary.js";
 
 // The eight real Gemini answers the server's plan tests are built on, loaded by
 // Vite as text: under jsdom, node:fs cannot find them from import.meta.url.
@@ -21,14 +21,17 @@ import { EXERCISES } from "../../../../../server/src/services/planning/exerciseL
 // Each day here holds only the title and lines (and prescriptions) a pre-fill
 // reads, each fixture day looked up is one of the eight, and each card a
 // pre-fill opens from a prescription has targets.
-/** @typedef {import("../../../lib/plans.js").PlanDay} PlanDay */
+/** @typedef {import("../../../../lib/plans.js").PlanDay} PlanDay */
 /** @typedef {ReturnType<typeof buildPlanDayPrefill>["exerciseSets"][number]} Card */
 const realDays = Object.entries(
-  import.meta.glob("../../../../../server/src/services/dashboard/__tests__/fixtures/plans/*.txt", {
-    query: "?raw",
-    import: "default",
-    eager: true
-  })
+  import.meta.glob(
+    "../../../../../../server/src/services/dashboard/__tests__/fixtures/plans/*.txt",
+    {
+      query: "?raw",
+      import: "default",
+      eager: true
+    }
+  )
 ).flatMap(([path, text]) =>
   parsePlanSections(text).days.map(
     (day) => /** @type {[string, PlanDay]} */ ([`${path.split("/").pop()} ${day.title}`, day])

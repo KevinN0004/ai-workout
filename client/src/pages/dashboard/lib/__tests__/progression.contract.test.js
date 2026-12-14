@@ -3,7 +3,7 @@ import { deloadSets, liftKeyOf } from "../planUtils";
 import {
   deloadSets as serverDeloadSets,
   liftKeyOf as serverLiftKeyOf
-} from "../../../../../server/src/services/planning/progression.js";
+} from "../../../../../../server/src/services/planning/progression.js";
 
 // The client opens a deload week's cards and finds a prescription's lift in
 // the week's progression (roadmap B4) with its own copies of two server rules,

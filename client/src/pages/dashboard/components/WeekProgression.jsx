@@ -6,7 +6,7 @@
 import OfflineHint from "../../../components/OfflineHint";
 import useConnection from "../../../hooks/useConnection";
 import { weightUnit } from "../../../lib/units";
-import { liftKeyOf } from "../planUtils";
+import { liftKeyOf } from "../lib/planUtils";
 
 // What each change reads as, from the load in the unit shown.
 /** @type {Record<string, (load: { from: unknown, target?: unknown }, unit: string) => string>} */

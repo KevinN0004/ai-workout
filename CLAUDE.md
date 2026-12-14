@@ -35,7 +35,7 @@
   (`<Name>Page.jsx` and its `.css`) plus its own parts, usually `views/`, `components/`,
   `hooks/` and `styles/`. The larger pages also hold feature folders
   (`dashboard/meal/`, `dashboard/settings/`, `dashboard/tips/`) and page-level helpers
-  (`dashboard/planUtils.js`). A folder here is a **route**: something only one page
+  (`dashboard/lib/planUtils.js`). A folder here is a **route**: something only one page
   renders lives inside that page, which is why the preview walkthrough (a stage of
   `HomePage`, not a route) is `home/preview/` and the physique silhouette (drawn only
   by `HomeVisualizerStage`) is `home/components/PhysiqueSilhouette2D.jsx`, with its
@@ -48,10 +48,10 @@
   `client/src/assets/`. `client/src/app/` is the **app shell**: the modules nothing
   outside the shell names (the app's own modals and error boundary, its routing, error
   tracking, and the hooks only `App.jsx` uses). A plain module that a page or a shared
-  module names, by an import or a JSDoc `import()` type, is in `client/src/lib/`. Outside
-  `app/`, only `App.jsx`, `main.jsx` and tests import from `app/` (JavaScript only:
-  `styles/app.css` imports the planner's CSS);
-  `scripts/__tests__/repo-invariants.test.mjs` checks that.
+  module names, by an import or a JSDoc `import()` type, is in `client/src/lib/`, and a
+  page's own helpers are in that page's `lib/`. Outside `app/`, only `App.jsx`,
+  `main.jsx` and tests import from `app/` (JavaScript only: `styles/app.css` imports the
+  planner's CSS); `scripts/__tests__/repo-invariants.test.mjs` checks that.
   Folder names are lowercase, kebab-case where needed (`workout-result/`)
 - `server/src` — Express 5 API, services, routes. Only the app bootstrap
   (`index.js`, `corsPolicy.js`, `shutdown.js`, `staticClient.js`) stays at this level

@@ -3,7 +3,7 @@ import { toFiniteNumber } from "../pages/home/components/physique/math";
 import { fromBodyWeightLb, toBodyWeightLb, toKmOrMi, toNumberOrNull } from "../lib/units";
 import { fromLoadKg, toLoadKg } from "../lib/exerciseSets";
 import { topOfRange } from "../lib/workoutSession";
-import { e1rmOf } from "../pages/dashboard/progress";
+import { e1rmOf } from "../pages/dashboard/lib/progress";
 
 // The client half of the invariant asserted in
 // server/src/__tests__/numericCoercion.contract.test.js:
@@ -119,11 +119,11 @@ describe("fromLoadKg (lib/exerciseSets)", () => {
   });
 });
 
-// - `e1rmOf` in pages/dashboard/progress.js reads a set's load and reps. Only a
+// - `e1rmOf` in pages/dashboard/lib/progress.js reads a set's load and reps. Only a
 //   load above 0 has a one-rep max, so a measured 0 kg gives none, as no load
 //   does, and the table's zero row does not fit. Pinned for the other half: an
 //   absent or non-numeric load or rep count never becomes an estimate.
-describe("e1rmOf (pages/dashboard/progress)", () => {
+describe("e1rmOf (pages/dashboard/lib/progress)", () => {
   test.each(ABSENT)("gives no estimate for a load given as %s", (_label, value) => {
     expect(e1rmOf({ reps: 5, loadKg: value })).toBeNull();
   });
