@@ -8,7 +8,7 @@
   `75c99e2`. Task 3 is this close-out.
 - **Order:** the tasks ran in order. Task 1 was done, with its spec and quality reviews, before
   Task 2 started. Neither task needed a follow-up commit: both reviews passed each task's
-  commits as made.
+  commits as made, as the controller reported.
 - **Branching:** Tasks 1 and 2 branched from `75c99e2` and touch disjoint files. This close-out
   branched from Task 0's branch, because the plan and spec exist only there until #542 merges.
 - **Merging:** not yet. Each PR merges in task order, on the owner's word.
@@ -23,7 +23,8 @@ Departures and results (lines as on each PR's branch, unless they say `main`):
   - **Paths:** the capture tool is `$S/le7/tools/capture.mjs`, with the copy from before Step 3
     at `$S/m1/capture.before.mjs`. `$S/m1/` was new. Task 2's files are in `$S/m2/`.
 - **Task 1 (#543):** commits `d565725` (the four declarations) and `569ae01` (the class).
-  - **Step 1:** every check held but one. **Blocked, then decided by the owner.**
+  - **Step 1:** every check held but one, as the implementer reported. **Blocked, then decided
+    by the owner.**
     - Besides the `ExerciseTile`s, each `.exercise-grid` (`TipsView.jsx:474`, `:530`) can hold
       an empty-state `p.muted`: "No exercises available for current filters." (`:493`) and "No
       exercises match these filters." (`:547`). The `.tips-view .exercise-grid > *` rule sized
@@ -73,8 +74,8 @@ Departures and results (lines as on each PR's branch, unless they say `main`):
   - **Step 8, departure:** the expectation file grew from one entry to five.
     - The first try, `$S/m1/expect-initial.json`, had two entries: the modal's and the
       paragraph's `height` and `block-size` in the two empty states. It left 24 unexpected rows
-      (`$S/m1/compare.txt`): the paragraph's two origins, and the paragraph in three
-      `dash-tips-loading` captures.
+      (`$S/m1/compare.txt`): the paragraph's two origins in the six empty-state captures (12
+      rows), and all four of its rows in three `dash-tips-loading` captures (12).
     - The modal entry's target needed no correction: a dump spells the grid
       `…/div[2] div.exercise-modal-content`.
     - The paragraph entries target the paragraph by its path, not every `p.muted`. Its
@@ -122,7 +123,8 @@ Departures and results (lines as on each PR's branch, unless they say `main`):
       paragraph row comes from that one deletion. No rule was restored.
 
   - **Step 10** (`$S/m1/css-diff.txt`): six of the nine built files are byte-identical, and the
-    other three lose only the deleted pieces. No comment appears in the build.
+    other three lose only the deleted pieces. No comment appears in the build. Abridged: the
+    quote leaves out the byte-identical lines and the file count.
 
     ```text
     MealView: MealView-7E3Oc8HW.css (5283 B) -> MealView-6hMs1SxJ.css (5247 B)
@@ -149,19 +151,20 @@ Departures and results (lines as on each PR's branch, unless they say `main`):
     - **Departure:** it reused `$S/m1/shots-branch`, captured from the working tree before
       `d565725` was committed. The reuse is sound: a rebuild after the bisect
       (`$S/m1/dist-redo`) is byte-identical to `$S/m1/dist-branch`, and the gate builds of both
-      commits emit the same three CSS file names, content hashes included.
+      commits emit all nine CSS files with the same names and content hashes as
+      `dist-branch`'s.
     - **Departure:** the plan expected `0 differ` from the DOM diff, which printed
       `98 files; 71 carried " equal-card-grid"; 2 differ` (`$S/m1/dom-class.txt`).
-      `desktop-dash-logs` and `tablet-dash-logs` differ only in React `useId` values (`_r_8_` to
-      `_r_b_` against `_r_4_` to `_r_7_`).
+      `desktop-dash-logs` and `tablet-dash-logs` differ only in React `useId` values: desktop
+      has `_r_8_` to `_r_b_`, and tablet `_r_0_` to `_r_3_`, against `_r_4_` to `_r_7_` in both.
     - The control (`$S/m1/dom-control.txt`, `main` against `d565725`) also shows 2 differ,
       `desktop-dash-logs` and `phone-dash-logs`, of the same kind. The two runs flag different
       viewports, because the ids vary from run to run.
     - With `useId` values normalised as well, both diffs report `0 differ` over 98 files
       (`$S/e3/dom-diff-useid.mjs`, `$S/e3/dom-class-useid.txt`, `$S/e3/dom-control-useid.txt`).
-  - **The spec review passed.**
-  - **The quality review passed,** and recorded two gaps in `d565725`'s message, which the house
-    never amends and #543's body records:
+  - **The spec review passed,** as the controller reported.
+  - **The quality review passed,** as the controller reported, and recorded two gaps in
+    `d565725`'s message, which the house never amends and #543's body records:
     - it names the paragraph's height and two origins, but not `block-size`, which is 9 of the
       39 rows;
     - its opening says each `> *` rule repeated the height the child's own class sets, which its
@@ -180,8 +183,9 @@ Departures and results (lines as on each PR's branch, unless they say `main`):
     the tree is clean.
   - **Step 6:** every gate exits 0, as the controller reported (`$S/m2/task2-*.txt`), with the
     same counts. The main chunk is 481.33 kB.
-  - **The spec review passed.**
-  - **The quality review passed,** and mutated the code three ways (#544's body):
+  - **The spec review passed,** as the controller reported.
+  - **The quality review passed,** as the controller reported, and mutated the code three ways
+    (#544's body):
     - deleting the guard fails the test;
     - deleting the guard and the act tick still fails it, 5 of 5, so the tick is a backstop, as
       its comment says;
@@ -195,7 +199,13 @@ Found while it ran, and left for the owner (lines as on each PR's branch, unless
 - **Two comments in `TipsView.test.jsx` still use history words:** `:539-540`, "every existing
   test supplies a full profile so only the first link was ever taken", and `:727`, "Pinned
   before the body moved to requestBodies.js (roadmap D1 phase 2)".
-  - Safe to leave: both are still true, and neither affects what a test checks.
+  - `:539-540` is no longer accurate for the goal chain. `renderView`'s default props
+    (`:52-75`) give empty `plans` and `goals`, so the goal falls through to `form.goal`, the
+    third link (`TipsView.jsx:219-226`), not the first.
+  - `:727`'s present fact holds: `savedExerciseBody` in `client/src/app/requestBodies.js`
+    (`:259-268`) builds the body, and `TipsView.jsx:327` calls it. When the test was pinned was
+    not re-checked.
+  - Safe to leave: they are comments, and neither affects what a test checks.
 - **Two commit messages from this effort have gaps,** and stay so, because the house never
   amends: `d565725` omits `block-size` and opens more broadly than its next paragraph allows,
   and `d4040be` has a subject only.
