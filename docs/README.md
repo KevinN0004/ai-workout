@@ -52,6 +52,14 @@
 - [2026-11-30 — Review follow-ups: MealView's Escape handler, progression's lean read, a sync removing a leftover strength import, Dependabot #418](plans/2026-11-30-review-follow-ups.md)
 - [2026-12-01 — Repository clean-up: docs drift, a dead CSS block, copies of one rule, the agent tooling, local clutter](plans/2026-12-01-repo-cleanup.md)
 - [2026-12-04 — The clean-up's loose ends: docs and tooling, copies of one rule, the load cap, one JSON read, SummaryView's dead colours](plans/2026-12-04-loose-ends.md)
+- [2026-12-07 — The loose ends' follow-ups](plans/2026-12-07-follow-ups.md)
+- [2026-12-08 — Theme ties and test gaps](plans/2026-12-08-theme-ties-and-test-gaps.md)
+- [2026-12-09 — Card copies and test pins](plans/2026-12-09-card-copies-and-test-pins.md)
+- [2026-12-09 — Height copies and Tips tests](plans/2026-12-09-height-copies-and-tips-tests.md)
+- [2026-12-09 — Stale-load tests and CSS no-ops](plans/2026-12-09-stale-load-tests-and-css-no-ops.md)
+- [2026-12-12 — Empty-state rules, stretch lines and the Tips describe](plans/2026-12-12-empty-state-rules-and-stretch-lines.md)
+- [2026-12-13 — The modal's stretch line, the repeated heights and the abort test](plans/2026-12-13-modal-stretch-and-height-repeats.md)
+- [2026-12-14 — Organising the client's files](plans/2026-12-14-client-file-organisation.md)
 
 ## Specs
 
@@ -83,3 +91,11 @@
 - [2026-11-19 — Type-checking the pages and the tests, then checkJs on, D1 phase 5 and M4](specs/2026-11-19-pages-tests-and-checkjs-design.md)
 - [2026-12-01 — Repository clean-up](specs/2026-12-01-repo-cleanup-design.md)
 - [2026-12-04 — The clean-up's loose ends](specs/2026-12-04-loose-ends-design.md)
+- [2026-12-07 — The loose ends' follow-ups](specs/2026-12-07-follow-ups-design.md)
+- [2026-12-08 — Theme ties and test gaps](specs/2026-12-08-theme-ties-and-test-gaps-design.md)
+- [2026-12-09 — Card copies and test pins](specs/2026-12-09-card-copies-and-test-pins-design.md)
+- [2026-12-09 — Height copies and Tips tests](specs/2026-12-09-height-copies-and-tips-tests-design.md)
+- [2026-12-09 — Stale-load tests and CSS no-ops](specs/2026-12-09-stale-load-tests-and-css-no-ops-design.md)
+- [2026-12-12 — Empty-state rules, stretch lines and the Tips describe](specs/2026-12-12-empty-state-rules-and-stretch-lines-design.md)
+- [2026-12-13 — The modal's stretch line, the repeated heights and the abort test](specs/2026-12-13-modal-stretch-and-height-repeats-design.md)
+- [2026-12-14 — Organising the client's files](specs/2026-12-14-client-file-organisation-design.md)
