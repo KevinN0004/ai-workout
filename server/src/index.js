@@ -214,6 +214,22 @@ const sentryIngestOrigin = (() => {
   }
 })();
 
+// helmet does not set a Permissions-Policy. The app uses two of these
+// features, the location for the dashboard's weather and the screen wake lock
+// for in-gym mode, both for its own origin only; the rest are off.
+const PERMISSIONS_POLICY = [
+  "camera=()",
+  "microphone=()",
+  "geolocation=(self)",
+  "screen-wake-lock=(self)",
+  "payment=()",
+  "usb=()",
+  "serial=()",
+  "bluetooth=()",
+  "hid=()",
+  "display-capture=()"
+].join(", ");
+
 app.use(
   helmet({
     // This process serves the SPA as well as the API, so the document needs to
@@ -259,6 +275,11 @@ app.use(
       process.env.NODE_ENV === "production" ? { maxAge: 31536000, includeSubDomains: true } : false
   })
 );
+// Sets the permissions policy on every response, the SPA's pages included.
+app.use((req, res, next) => {
+  res.setHeader("Permissions-Policy", PERMISSIONS_POLICY);
+  next();
+});
 app.use(cors(corsOptionsDelegate));
 app.use(express.json({ limit: "1mb" }));
 
