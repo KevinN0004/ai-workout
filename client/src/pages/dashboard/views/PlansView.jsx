@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { buildPlanDayPrefill, buildWeeklyMealPlan } from "../lib/planUtils";
 import { weekDateKeys } from "../lib/planWeek";
+import { safeHref } from "../lib/safeHref";
 import { isRestDay, savedPlanDays } from "../../../lib/plans";
 import { getLocalDateKey, getPreferredMeasurementSystem } from "../../../lib/units";
 import { sessionFromPlanDay } from "../../../lib/workoutSession";
@@ -395,8 +396,13 @@ export default function PlansView({
                   {item.reason ? <p className="muted">Why saved: {item.reason}</p> : null}
                 </div>
                 <div className="card-section-foot saved-exercise-actions">
-                  {item.videoUrl ? (
-                    <a href={item.videoUrl} target="_blank" rel="noreferrer" className="ghost">
+                  {safeHref(item.videoUrl) ? (
+                    <a
+                      href={safeHref(item.videoUrl)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="ghost"
+                    >
                       Video
                     </a>
                   ) : null}

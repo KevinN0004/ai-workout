@@ -7,6 +7,7 @@ import ModalPortal from "../../../components/ModalPortal";
 import OfflineHint from "../../../components/OfflineHint";
 import useConnection from "../../../hooks/useConnection";
 import { getExerciseImage, resolveMediaUrl } from "./recommendationUtils";
+import { safeHref } from "../lib/safeHref";
 
 /**
  * Renders nothing without `selectedExercise`. A smart pick arrives with its
@@ -29,6 +30,10 @@ export default function ExerciseDetailsModal({
   // `selectedExercise.name` before ModalPortal runs, so this guard is also what
   // keeps a null exercise from throwing.
   if (!selectedExercise) return null;
+  // Each video made absolute, then kept only when it is http or https.
+  const videoLinks = (selectedExercise.videos || [])
+    .map((item) => ({ ...item, href: safeHref(resolveMediaUrl(item.url)) }))
+    .filter((item) => item.href);
 
   return (
     <ModalPortal open onClose={onClose}>
@@ -115,12 +120,12 @@ export default function ExerciseDetailsModal({
                 </section>
               ) : null}
 
-              {(selectedExercise.videos || []).length ? (
+              {videoLinks.length ? (
                 <div className="video-links">
-                  {(selectedExercise.videos || []).slice(0, 2).map((item) => (
+                  {videoLinks.slice(0, 2).map((item) => (
                     <a
                       key={`${selectedExercise.id}-video-${item.id || item.url}`}
-                      href={resolveMediaUrl(item.url)}
+                      href={item.href}
                       target="_blank"
                       rel="noreferrer"
                       className="video-link"

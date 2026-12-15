@@ -187,6 +187,43 @@ describe("ExerciseDetailsModal", () => {
       expect(screen.getAllByRole("link", { name: "Watch reference video" })).toHaveLength(2);
     });
 
+    // wger's URLs are not checked on the server, since a root-relative one is
+    // made absolute here; so each is checked once it has been made absolute.
+    test("skips a video that is not http or https and still shows two", () => {
+      renderModal({
+        selectedExercise: /** @type {ModalProps["selectedExercise"]} */ (
+          /** @type {unknown} */ ({
+            ...exercise,
+            videos: [
+              { id: "v1", url: "javascript:alert(1)" },
+              { id: "v2", url: "https://example.test/b.mp4" },
+              { id: "v3", url: "/media/c.mp4" }
+            ]
+          })
+        )
+      });
+
+      const links = screen.getAllByRole("link", { name: "Watch reference video" });
+      expect(links.map((link) => link.getAttribute("href"))).toEqual([
+        "https://example.test/b.mp4",
+        "https://wger.de/media/c.mp4"
+      ]);
+    });
+
+    test("says there are none when no video is safe", () => {
+      renderModal({
+        selectedExercise: /** @type {ModalProps["selectedExercise"]} */ (
+          /** @type {unknown} */ ({
+            ...exercise,
+            videos: [{ id: "v1", url: "javascript:alert(1)" }]
+          })
+        )
+      });
+
+      expect(screen.queryByRole("link", { name: "Watch reference video" })).toBeNull();
+      expect(screen.getByText("No video links available for this exercise.")).toBeInTheDocument();
+    });
+
     test.each([
       ["absent", undefined],
       ["an empty list", []]
