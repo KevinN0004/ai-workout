@@ -589,6 +589,46 @@ describe("MealView", () => {
       expect(within(dialog).getByText("No recipe links available.")).toBeInTheDocument();
     });
 
+    // A response cached before the server kept only http and https links can
+    // still carry another scheme, so the modal checks again.
+    test("leaves out a recipe link that is not http or https", async () => {
+      stubFetch({
+        fallback: () => ({
+          meals: [
+            mealPayload("m1", {
+              recipes: [
+                { label: "Bad link", url: "javascript:alert(1)" },
+                { label: "Full recipe", url: "https://example.com/r" }
+              ]
+            })
+          ]
+        })
+      });
+      renderView();
+      const dialog = await openMeal();
+
+      expect(within(dialog).queryByText("Bad link")).toBeNull();
+      expect(within(dialog).getByText("Full recipe")).toHaveAttribute(
+        "href",
+        "https://example.com/r"
+      );
+    });
+
+    test("says there are no links when none is safe", async () => {
+      stubFetch({
+        fallback: () => ({
+          meals: [
+            mealPayload("m1", { recipes: [{ label: "Bad link", url: "javascript:alert(1)" }] })
+          ]
+        })
+      });
+      renderView();
+      const dialog = await openMeal();
+
+      expect(within(dialog).queryByText("Bad link")).toBeNull();
+      expect(within(dialog).getByText("No recipe links available.")).toBeInTheDocument();
+    });
+
     test("Escape closes it", async () => {
       richMeal();
       renderView();
