@@ -42,13 +42,24 @@ const watchForCspViolations = (page) => {
 test.describe("the express-served deployable", () => {
   test("renders the app, with no CSP violations", async ({ page }) => {
     const { consoleViolations, blockedRequests } = watchForCspViolations(page);
+    // Chromium reports a feature it does not know as an error with the header.
+    /** @type {string[]} */
+    const policyWarnings = [];
+    page.on("console", (message) => {
+      if (/Permissions-Policy|Unrecognized feature/i.test(message.text())) {
+        policyWarnings.push(message.text());
+      }
+    });
 
-    await page.goto("/", { waitUntil: "networkidle" });
+    const response = await page.goto("/", { waitUntil: "networkidle" });
 
     // Assert on the violations before the render, so a failure names the
     // directive that broke rather than only reporting an empty page.
     expect(consoleViolations).toEqual([]);
     expect(blockedRequests).toEqual([]);
+    // Only this project sees the headers express sets.
+    expect(response?.headers()["permissions-policy"]).toContain("geolocation=(self)");
+    expect(policyWarnings).toEqual([]);
 
     // The bundle executed. An empty #root is exactly what the CSP defect
     // produced, and it is indistinguishable from a served shell by curl.
