@@ -140,6 +140,13 @@ describe("the permissions policy", () => {
       expect(allowlist(await getPolicy(), feature)).toBe("()");
     }
   );
+
+  // Chromium on Linux does not know `bluetooth` and logs an error for the whole
+  // header (CI's E2E run, 2026-12-15). Left out, it keeps the browser default:
+  // the app's own pages only, and the CSP lets no one frame the app.
+  test("names no feature Chromium on Linux rejects", async () => {
+    expect(allowlist(await getPolicy(), "bluetooth")).toBeNull();
+  });
 });
 
 describe("the policy's Sentry allowances", () => {

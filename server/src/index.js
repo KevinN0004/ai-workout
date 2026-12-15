@@ -216,7 +216,10 @@ const sentryIngestOrigin = (() => {
 
 // helmet does not set a Permissions-Policy. The app uses two of these
 // features, the location for the dashboard's weather and the screen wake lock
-// for in-gym mode, both for its own origin only; the rest are off.
+// for in-gym mode, both for its own origin only; the rest are off. Every name
+// here must be one Chromium knows on every platform: an unknown one makes it
+// log an error, which e2e/deployable.spec.js fails on. `bluetooth` is left out
+// for that reason, since Chromium on Linux does not know it.
 const PERMISSIONS_POLICY = [
   "camera=()",
   "microphone=()",
@@ -225,7 +228,6 @@ const PERMISSIONS_POLICY = [
   "payment=()",
   "usb=()",
   "serial=()",
-  "bluetooth=()",
   "hid=()",
   "display-capture=()"
 ].join(", ");
