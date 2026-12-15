@@ -119,6 +119,9 @@ test.describe("the express-served deployable", () => {
     const missingApi = await page.request.get("/api/definitely-not-a-route");
     expect(missingApi.status()).toBe(404);
     expect(await missingApi.text()).not.toContain('id="root"');
+    // JSON, as every /api answer is, so the client can read the error.
+    expect(missingApi.headers()["content-type"]).toContain("application/json");
+    expect(await missingApi.json()).toEqual({ error: "Not found." });
   });
 
   test("caches hashed assets immutably and the shell not at all", async ({ page }) => {
@@ -188,6 +191,8 @@ test.describe("the installable shell", () => {
 
     expect(missing.status()).toBe(404);
     expect(await missing.text()).not.toContain('id="root"');
+    // The server's own JSON 404 reached the page, not a copy the worker made.
+    expect(missing.headers()["content-type"]).toContain("application/json");
   });
 
   test("opens with no network, from the worker's cache", async ({ page, context }) => {
