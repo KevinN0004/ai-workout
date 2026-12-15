@@ -60,6 +60,7 @@
 - [2026-12-12 — Empty-state rules, stretch lines and the Tips describe](plans/2026-12-12-empty-state-rules-and-stretch-lines.md)
 - [2026-12-13 — The modal's stretch line, the repeated heights and the abort test](plans/2026-12-13-modal-stretch-and-height-repeats.md)
 - [2026-12-14 — Organising the client's files](plans/2026-12-14-client-file-organisation.md)
+- [2026-12-15 — Pen-test hardening](plans/2026-12-15-pen-test-hardening.md)
 
 ## Specs
 
@@ -99,3 +100,4 @@
 - [2026-12-12 — Empty-state rules, stretch lines and the Tips describe](specs/2026-12-12-empty-state-rules-and-stretch-lines-design.md)
 - [2026-12-13 — The modal's stretch line, the repeated heights and the abort test](specs/2026-12-13-modal-stretch-and-height-repeats-design.md)
 - [2026-12-14 — Organising the client's files](specs/2026-12-14-client-file-organisation-design.md)
+- [2026-12-15 — Pen-test hardening](specs/2026-12-15-pen-test-hardening-design.md)
