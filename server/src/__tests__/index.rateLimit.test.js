@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import fs from "fs";
 import http from "http";
 import os from "os";
@@ -9,8 +10,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vite
 /** @typedef {import("../services/http/errorResponseService.js").ErrorBody} ErrorBody */
 /** @typedef {Pick<import("../services/platform/metricsService.js").Metrics, "rateLimited">} MetricsRead */
 
-// The six /api limiters are the app's only defence against credential stuffing
-// and against callers burning the Gemini quota, and a seventh bounds the SPA
+// The seven /api limiters are the app's only defence against credential stuffing
+// and against callers burning the Gemini quota, and an eighth bounds the SPA
 // shell's file read. index.test.js loops until it sees *a* 429 on
 // /api/generate but never asserts which limiter answered, so this file does:
 // each limiter has a case that expects its own 429 body, and one case checks
@@ -29,6 +30,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vite
 const LIMIT_KEYS = [
   "API_RATE_LIMIT_MAX",
   "AUTH_RATE_LIMIT_MAX",
+  "LOGIN_EMAIL_RATE_LIMIT_MAX",
   "CREDENTIAL_RATE_LIMIT_MAX",
   "GENERATE_RATE_LIMIT_MAX",
   "ANON_GENERATE_RATE_LIMIT_MAX",
@@ -152,6 +154,47 @@ const postGenerate = (baseUrl, { localAddress = "127.0.0.1", csrf = true } = {})
     req.on("error", reject);
     req.end(body);
   });
+
+// A login past the CSRF check, sent from `localAddress`. The per-email limiter
+// is mounted after that check, so a request without the pair never reaches it.
+/**
+ * @param {string} baseUrl
+ * @param {{ email: string, password?: string, localAddress?: string }} attempt
+ * @returns {Promise<{ status: number | undefined, body: ErrorBody }>}
+ */
+const postLogin = (baseUrl, { email, password = "WrongPass123!", localAddress = "127.0.0.1" }) =>
+  new Promise((resolve, reject) => {
+    const body = JSON.stringify({ email, password });
+    const req = http.request(
+      {
+        host: "127.0.0.1",
+        port: new URL(baseUrl).port,
+        path: "/api/auth/login",
+        method: "POST",
+        localAddress,
+        headers: {
+          "Content-Type": "application/json",
+          "Content-Length": Buffer.byteLength(body),
+          Cookie: `csrfToken=${CSRF}`,
+          "x-csrf-token": CSRF
+        }
+      },
+      (res) => {
+        let data = "";
+        res.setEncoding("utf8");
+        res.on("data", (chunk) => {
+          data += chunk;
+        });
+        res.on("end", () => resolve({ status: res.statusCode, body: JSON.parse(data) }));
+      }
+    );
+    req.on("error", reject);
+    req.end(body);
+  });
+
+// Each case uses its own address, so no count is carried over from another case
+// or another run, even with a Redis store.
+const freshEmail = () => `login-limit-${crypto.randomUUID()}@example.com`;
 
 /**
  * @param {string} baseUrl
@@ -391,5 +434,105 @@ describe("rate limiters", () => {
 
     expect(allowed.status).not.toBe(429);
     expect(after.rateLimited).toBe(before.rateLimited);
+  });
+});
+
+// The per-IP auth limit cannot stop guesses at one account spread across many
+// addresses, so failed logins are also counted per email.
+describe("the per-email login limit", () => {
+  const SIGN_IN_LIMITED = { error: "Too many sign-in attempts. Please try again later." };
+
+  test("refuses a second failed login for one email, whatever IP it comes from", async () => {
+    const baseUrl = await startApp("LOGIN_EMAIL_RATE_LIMIT_MAX");
+    const email = freshEmail();
+
+    const before = /** @type {MetricsRead} */ (
+      await (await fetch(`${baseUrl}/api/metrics`)).json()
+    );
+    const first = await postLogin(baseUrl, { email });
+    // A second local address: the per-IP limit would treat it as a new caller.
+    const second = await postLogin(baseUrl, { email, localAddress: "127.0.0.2" });
+    const after = /** @type {MetricsRead} */ (await (await fetch(`${baseUrl}/api/metrics`)).json());
+
+    expect(first.status).toBe(401);
+    expect(second.status).toBe(429);
+    expect(second.body).toEqual(SIGN_IN_LIMITED);
+    expect(after.rateLimited).toBe(before.rateLimited + 1);
+  });
+
+  test("counts the same email in any case as one", async () => {
+    const baseUrl = await startApp("LOGIN_EMAIL_RATE_LIMIT_MAX");
+    const email = freshEmail();
+
+    await postLogin(baseUrl, { email });
+    const limited = await postLogin(baseUrl, { email: email.toUpperCase() });
+
+    expect(limited.status).toBe(429);
+  });
+
+  test("leaves a different email alone", async () => {
+    const baseUrl = await startApp("LOGIN_EMAIL_RATE_LIMIT_MAX");
+
+    await postLogin(baseUrl, { email: freshEmail() });
+    const other = await postLogin(baseUrl, { email: freshEmail() });
+
+    expect(other.status).toBe(401);
+  });
+
+  test("does not count a successful login", async () => {
+    const baseUrl = await startApp("LOGIN_EMAIL_RATE_LIMIT_MAX");
+    const email = freshEmail();
+    const password = "StrongPass123!";
+    const csrfHeaders = {
+      "Content-Type": "application/json",
+      Cookie: `csrfToken=${CSRF}`,
+      "x-csrf-token": CSRF
+    };
+    const signup = await fetch(`${baseUrl}/api/auth/signup`, {
+      method: "POST",
+      headers: csrfHeaders,
+      body: JSON.stringify({
+        email,
+        password,
+        profile: {
+          firstName: "Limit",
+          lastName: "Test",
+          age: 30,
+          heightCm: 172,
+          weightKg: 70,
+          sex: "Male",
+          activity: "Moderate"
+        }
+      })
+    });
+    expect(signup.status).toBe(200);
+
+    try {
+      const firstSuccess = await postLogin(baseUrl, { email, password });
+      const secondSuccess = await postLogin(baseUrl, { email, password });
+      // Two successes with the limit at 1: had they counted, this would be 429.
+      const failure = await postLogin(baseUrl, { email });
+
+      expect(firstSuccess.status).toBe(200);
+      expect(secondSuccess.status).toBe(200);
+      expect(failure.status).toBe(401);
+    } finally {
+      const sid = (signup.headers.get("set-cookie") || "").match(/sid=[^;]+/)?.[0] || "";
+      await fetch(`${baseUrl}/api/auth/me`, {
+        method: "DELETE",
+        headers: { ...csrfHeaders, Cookie: `${sid}; csrfToken=${CSRF}` },
+        body: JSON.stringify({ password })
+      });
+    }
+  });
+
+  test("skips a body with no email, which the route answers 400", async () => {
+    const baseUrl = await startApp("LOGIN_EMAIL_RATE_LIMIT_MAX");
+
+    const first = await postLogin(baseUrl, { email: "" });
+    const second = await postLogin(baseUrl, { email: "" });
+
+    expect(first.status).toBe(400);
+    expect(second.status).toBe(400);
   });
 });
