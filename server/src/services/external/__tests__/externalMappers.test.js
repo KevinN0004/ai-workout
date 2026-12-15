@@ -358,6 +358,15 @@ describe("mapMealDbMeal", () => {
     test("offers none when there are none", () => {
       expect(mapMealDbMeal(meal()).recipes).toEqual([]);
     });
+
+    // The links are rendered as <a href>, so a javascript: one is dropped.
+    test("drops a link that is not http or https", () => {
+      const result = mapMealDbMeal(
+        meal({ strSource: "javascript:alert(1)", strYoutube: "https://youtube.com/watch?v=1" })
+      );
+
+      expect(result.recipes).toEqual([{ label: "YouTube", url: "https://youtube.com/watch?v=1" }]);
+    });
   });
 
   // MealDB numbers its ingredients across twenty flat columns rather than
