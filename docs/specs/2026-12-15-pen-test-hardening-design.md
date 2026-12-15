@@ -1,8 +1,11 @@
 # Pen-test hardening: a per-email login limit, http(s)-only links and a Permissions-Policy, design
 
-Status: **approved** 2026-12-15 with the owner. The plan is
-`docs/plans/2026-12-15-pen-test-hardening.md`. Every file, line and figure below was read on
-`2a6d521`, where CI and Deploy were green.
+Status: **applied** 2026-12-15, in #554 (`9b86b70`), #555 (`ea640bf`) and #556 (`cd83689`), all
+merged; `main` is `cd83689`. Approved 2026-12-15 with the owner. The plan is
+`docs/plans/2026-12-15-pen-test-hardening.md`, which lists every departure. Every file, line and
+figure below was read on `2a6d521`, where CI and Deploy were green. Where the work found
+otherwise, the text below is corrected: the header's feature list (section 3), and both items
+under "Not checked when this was written" are now answered.
 
 ## Where this comes from
 
@@ -148,6 +151,11 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(self), screen-wake-lo
   origin, `(self)`, and are refused to any frame. The rest are switched off.
 - helmet 8 does not set this header, so it is a few lines of the app's own code. The value is a
   named constant in `index.js`, with a comment naming the two features it keeps.
+- **Corrected:** `bluetooth=()` was dropped from the list in #556 (`941d8ac`). Chromium on Linux
+  does not know the feature and logged "Error with Permissions-Policy header: Unrecognized
+  feature: 'bluetooth'." in CI's E2E run, though Chromium on Windows accepted it. Left out, it
+  keeps the browser's default, the app's own pages only. The header as shipped names nine
+  features.
 
 **Tests:** cases in `server/src/__tests__/index.securityHeaders.test.js` that the header is
 sent, that `geolocation` and `screen-wake-lock` are `(self)`, and that `camera` and
@@ -192,6 +200,9 @@ only.
 ## Not checked when this was written
 
 - Whether Chrome logs any feature in the policy as unrecognised. Task 3 checks it in the
-  `deployable` run.
+  `deployable` run. **Answered:** yes, one. Chromium on Windows accepted all ten; Chromium on
+  Linux, in CI, rejected `bluetooth`, which was then dropped (section 3).
 - Whether `envValidationService.test.js` or another test lists every rate-limit variable and so
-  needs the two new names. Task 1 runs the suite and finds out.
+  needs the two new names. Task 1 runs the suite and finds out. **Answered:** no test lists them
+  all; the suite passed unchanged. That file has rows for each newer limiter's variables, so
+  #554 added four for the new ones.

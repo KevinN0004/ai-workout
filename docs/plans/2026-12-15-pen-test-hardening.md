@@ -2,6 +2,55 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+**Status: done, 2026-12-15.**
+
+- **Tasks:** 0 is #553 (`1fb2d6b`), 1 #554 (`9b86b70`), 2 #555 (`ea640bf`) and 3 #556
+  (`cd83689`); `main` is `cd83689`. Task 4 is this close-out. Merge commits are from
+  `gh pr view N --json mergeCommit`.
+- **Order and branching:** the tasks ran in order, inline, as the owner chose. Each branched from
+  `origin/main` after the one before it had merged, so none was stacked. Task 0 branched from local
+  `main` at `2a6d521`, which was `origin/main`.
+- **Merging:** each on the owner's word, with `gh pr merge N --merge`, once CI was green. `main`'s
+  CI and Deploy were green after each of the four merges (`gh run list`, checked for this
+  close-out; Deploy on `cd83689` finished green after #556).
+- **Commits:** Task 0 `d47c89a`; Task 1 `3be799e`; Task 2 `c5a87e4` (server) and `fce360d`
+  (client); Task 3 `722195a` and `941d8ac` (the departure below).
+
+Departures and results:
+
+- **Conventions, the coverage command.** `npm run test:coverage -- --coverage.reporter=json-summary`
+  does not reach the workspaces: the root script runs `npm run test:coverage -w client && ...`,
+  so the flag is dropped and no `coverage-summary.json` is written. Each side was run directly,
+  `npm run test:coverage -w <side> -- --coverage.reporter=json-summary --coverage.reporter=text`,
+  the server with `client/dist` present. No floor changed. Server function slack stayed under
+  one throughout (0.60, 0.62, 0.64), so a single uncovered server function fails CI.
+- **Task 0.** `npm run test:scripts` first failed: the living-docs link check resolves links
+  against tracked files, and the new spec and plan were not yet staged. Staged, it passed (263).
+- **Task 1.**
+  - Step 3 said the successful-login case would fail first. It cannot: with no per-email
+    limiter there is nothing to count a success. It was proved instead by mutation: with
+    `skipSuccessfulRequests: false` it failed (429 on the second correct login), and passed once
+    restored. The two cases that did fail first failed as planned, 401 where 429 was expected.
+  - Step 7's answer: no test lists every rate-limit variable. `envValidationService.test.js` has
+    rows for each newer limiter, so four were added for the new pair (a file the task did not
+    name); they fail with the `NUMERIC_VARS` entries removed.
+  - Gates: all exit 0; `npm test` 263 / 3753 / 3155.
+- **Task 2.** As planned. The `safeHref` table gained a blank-string row, and the MealView "none
+  is safe" case also asserts the bad label is absent. Gates: all exit 0; `npm test`
+  263 / 3773 / 3172; E2E 52 passed.
+- **Task 3.**
+  - Locally, on Chromium for Windows, the deployable spec passed with all ten features, and a
+    mutation (an added `not-a-real-feature=()`) failed it on "Unrecognized feature", so the
+    console check works.
+  - The first full local E2E run failed 7 tests on the rate limiters (429s at sign-up and on
+    `/api`), straight after two runs of the deployable spec. A rerun 16 minutes later passed, 52.
+  - **CI's E2E failed on #556's first push:** Chromium on Linux logged "Unrecognized feature:
+    'bluetooth'." Following Step 6, `bluetooth=()` was removed in `941d8ac`, with a server test,
+    seen failing first, that pins it absent, and a comment on the constant that every name must
+    be one Chromium knows on every platform. CI then passed in full and #556 was merged. The
+    header ships with nine features.
+  - Gates after the fix: all exit 0; `npm test` 263 / 3773 / 3180; the deployable spec 9 passed.
+
 **Goal:** Fix findings #1, #4 and #5 of the 2026-12-14 penetration test: a per-email login
 limit, http and https only links, and a Permissions-Policy header.
 
@@ -992,3 +1041,24 @@ with the Step 6 answer in the body. Report and wait.
 - [ ] **Step 4: Check, commit, push, PR, report.** `npm run format:check` and
       `npm run test:scripts`; commit `docs: the pen-test hardening close-out`; open the PR;
       report and wait.
+
+---
+
+## Left for the owner
+
+From the spec's findings table, none of them started:
+
+- **#2, signup enumeration (medium-low).** Signup answers 409 for an existing email. Closing it
+  means answering a new and an existing email alike, which needs email verification.
+- **#3, `__Host-` cookie names (low).** A prerequisite for D4: rename `sid` and `csrfToken` in
+  production before a custom domain ships. The spec's section 4 lists what changes; every user
+  is signed out once.
+- **#6, GCM tag length (info).** `tokenCipher.js` calls `createDecipheriv` without
+  `authTagLength`.
+- **#7, session keys (info).** Raw session tokens are the Redis keys; a hash would keep a Redis
+  read from yielding live tokens.
+- **#8, unknown `/api` paths (info).** They answer with Express's default HTML 404, not JSON.
+- **#9, password policy (info).** A length of 8 and nothing else.
+- **Not tested by the pen test:** the production site (proxy hops, HSTS, TLS), prompt injection
+  into the Gemini notes, and whether local storage (the outbox, the active session) is cleared at
+  sign-out.
