@@ -945,6 +945,13 @@ registerClientStatic(app, {
   }
 });
 
+// An /api path no route matched, whatever the method: the client reads every
+// /api answer as JSON, and Express's default 404 is an HTML page. After the
+// shell's fallback, which passes /api paths on rather than serve the page.
+app.use("/api", (_req, res) => {
+  res.status(404).json({ error: "Not found." });
+});
+
 // The one path to error tracking, for the error middleware and for routes that
 // answer their own 5xx through sendErrorResponse. It reads errorTracker when
 // called, because startServer replaces it after this module has run.
