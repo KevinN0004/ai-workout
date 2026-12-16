@@ -136,6 +136,37 @@ describe("PlansView", () => {
     });
   });
 
+  // A row saved before the server kept only http and https links can still
+  // hold another scheme, so the view checks again before it renders the link.
+  describe("the saved exercise's video link", () => {
+    /** @param {string} videoUrl */
+    const withVideo = (videoUrl) =>
+      /** @type {RenderProps & Pick<PlansViewProps, "dashboard">} */ (
+        /** @type {unknown} */ ({
+          dashboard: {
+            plans: [],
+            goals: {},
+            savedExercises: [{ ...savedExercise("1"), videoUrl }]
+          }
+        })
+      );
+
+    test("links to an https video", () => {
+      renderView(withVideo("https://wger.de/v.mp4"));
+
+      expect(screen.getByRole("link", { name: "Video" })).toHaveAttribute(
+        "href",
+        "https://wger.de/v.mp4"
+      );
+    });
+
+    test("shows no link for a javascript: URL", () => {
+      renderView(withVideo("javascript:alert(1)"));
+
+      expect(screen.queryByRole("link", { name: "Video" })).toBeNull();
+    });
+  });
+
   describe("saved exercise paging", () => {
     test("shows everything when it fits on one page", () => {
       renderView(withSaved(3));

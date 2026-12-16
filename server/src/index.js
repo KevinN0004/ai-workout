@@ -10,6 +10,7 @@ import helmet from "helmet";
 import dotenv from "dotenv";
 import { GoogleGenAI } from "@google/genai";
 import rateLimit from "express-rate-limit";
+import { createHash } from "crypto";
 import pino from "pino";
 import { closePostgres, connectPostgres, getPostgresStatus } from "./db/postgres.js";
 import { connectPrisma, disconnectPrisma, prisma } from "./db/prisma.js";
@@ -213,6 +214,24 @@ const sentryIngestOrigin = (() => {
   }
 })();
 
+// helmet does not set a Permissions-Policy. The app uses two of these
+// features, the location for the dashboard's weather and the screen wake lock
+// for in-gym mode, both for its own origin only; the rest are off. Every name
+// here must be one Chromium knows on every platform: an unknown one makes it
+// log an error, which e2e/deployable.spec.js fails on. `bluetooth` is left out
+// for that reason, since Chromium on Linux does not know it.
+const PERMISSIONS_POLICY = [
+  "camera=()",
+  "microphone=()",
+  "geolocation=(self)",
+  "screen-wake-lock=(self)",
+  "payment=()",
+  "usb=()",
+  "serial=()",
+  "hid=()",
+  "display-capture=()"
+].join(", ");
+
 app.use(
   helmet({
     // This process serves the SPA as well as the API, so the document needs to
@@ -258,6 +277,11 @@ app.use(
       process.env.NODE_ENV === "production" ? { maxAge: 31536000, includeSubDomains: true } : false
   })
 );
+// Sets the permissions policy on every response, the SPA's pages included.
+app.use((req, res, next) => {
+  res.setHeader("Permissions-Policy", PERMISSIONS_POLICY);
+  next();
+});
 app.use(cors(corsOptionsDelegate));
 app.use(express.json({ limit: "1mb" }));
 
@@ -268,7 +292,8 @@ app.use(express.json({ limit: "1mb" }));
 const gemini = process.env.GEMINI_API_KEY
   ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
   : null;
-const redisSessionKeyPrefix = "session:sid:";
+// Session keys hold the token's SHA-256, never the token (sessionService.js).
+const redisSessionKeyPrefix = "session:sha256:";
 const csrfCookieName = "csrfToken";
 const csrfHeaderName = "x-csrf-token";
 const csrfUnsafeMethods = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -281,6 +306,13 @@ const apiRateLimitWindowMs = toPositiveInt(process.env.API_RATE_LIMIT_WINDOW_MS,
 const apiRateLimitMax = toPositiveInt(process.env.API_RATE_LIMIT_MAX, 300);
 const authRateLimitWindowMs = toPositiveInt(process.env.AUTH_RATE_LIMIT_WINDOW_MS, 10 * 60 * 1000);
 const authRateLimitMax = toPositiveInt(process.env.AUTH_RATE_LIMIT_MAX, 25);
+// Failed logins for one email, from any IP. The per-IP limit above cannot stop
+// guesses at one account spread across many addresses; this can.
+const loginEmailRateLimitWindowMs = toPositiveInt(
+  process.env.LOGIN_EMAIL_RATE_LIMIT_WINDOW_MS,
+  15 * 60 * 1000
+);
+const loginEmailRateLimitMax = toPositiveInt(process.env.LOGIN_EMAIL_RATE_LIMIT_MAX, 10);
 // Guards the two routes that re-verify a signed-in caller's own password.
 // Those requests arrive with a valid session already in hand, so the shared
 // login/signup budget above does not apply to them, and the global /api
@@ -589,6 +621,43 @@ const authLimiter = rateLimit({
   }
 });
 
+// Keyed on a hash of the email, normalised as the login route normalises it,
+// so case variants share a count and the store never holds the address.
+// Successful logins give their count back, so only failures are limited. Every
+// email is limited alike and answered as authLimiter answers, so the limit
+// does not tell a caller whether an account exists.
+/** @param {import("express").Request} req */
+const loginEmailKey = (req) => {
+  const email = cleanText(req.body?.email, 254).toLowerCase();
+  return email ? createHash("sha256").update(email).digest("hex") : "";
+};
+
+const loginEmailLimiter = rateLimit({
+  windowMs: loginEmailRateLimitWindowMs,
+  limit: loginEmailRateLimitMax,
+  store: rateLimitStore("login_email"),
+  standardHeaders: false,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  // No usable email: the route answers 400, and there is nothing to key on.
+  skip: (req) => !loginEmailKey(req),
+  keyGenerator: loginEmailKey,
+  handler: (req, res) => {
+    metrics.rateLimited += 1;
+    // The email is left out of the log, and so is its hash.
+    req.log?.warn(
+      {
+        event: "rate_limited",
+        scope: "login_email",
+        method: req.method,
+        path: requestLogPath(req)
+      },
+      "Login rate limited for one email."
+    );
+    res.status(429).json({ error: "Too many sign-in attempts. Please try again later." });
+  }
+});
+
 // Bound by method rather than by path: GET /api/auth/me is the session check
 // the client calls on every page load and must never share this budget, so
 // this is applied to the POST and DELETE routes individually below instead of
@@ -737,6 +806,9 @@ app.use("/api", requireCsrfToken);
 // After the CSRF check and on POST alone, so only a request the route will run
 // can spend the shared budget, and nobody can exhaust it with free ones.
 app.post("/api/generate", generateDailyLimiter);
+// After the CSRF check, so only a login the route will run is counted, and a
+// forged cross-site post cannot spend a victim's allowance.
+app.post("/api/auth/login", loginEmailLimiter);
 
 // ---- API routes -------------------------------------------------------------
 registerApiRoutes(app, {
@@ -872,6 +944,13 @@ registerClientStatic(app, {
     limit: spaRateLimitMax,
     store: rateLimitStore("spa_fallback")
   }
+});
+
+// An /api path no route matched, whatever the method: the client reads every
+// /api answer as JSON, and Express's default 404 is an HTML page. After the
+// shell's fallback, which passes /api paths on rather than serve the page.
+app.use("/api", (_req, res) => {
+  res.status(404).json({ error: "Not found." });
 });
 
 // The one path to error tracking, for the error middleware and for routes that

@@ -115,7 +115,7 @@ const realCookieWriters = () => {
       csrfCookieName: "csrfToken",
       csrfHeaderName: "x-csrf-token",
       csrfUnsafeMethods: new Set(["POST"]),
-      redisSessionKeyPrefix: "session:sid:"
+      redisSessionKeyPrefix: "session:sha256:"
     });
   return { setSessionCookie, setCsrfCookie, clearSessionCookie, clearCsrfCookie };
 };
@@ -352,6 +352,43 @@ describe("POST /api/auth/signup", () => {
 
     expect(response.status).toBe(400);
     expect(rows).toHaveLength(0);
+  });
+
+  // passwordPolicy.test.js covers each rule; these pin that sign-up applies
+  // them, answers with the rule's own sentence, and creates nothing.
+  test.each([
+    ["is under 12 characters", "violet-kett", "Use at least 12 characters."],
+    [
+      "is on the common list",
+      "q1w2e3r4t5y6",
+      "That password is too common. Choose one that's harder to guess."
+    ],
+    [
+      "repeats a few characters",
+      "111111111111",
+      "That password is too common. Choose one that's harder to guess."
+    ],
+    [
+      "holds the email name",
+      "PERSON-violet-kettle",
+      "Don't include your email name in your password."
+    ]
+  ])("refuses a password that %s", async (_label, password, error) => {
+    const response = await request(buildApp())
+      .post("/api/auth/signup")
+      .send(signupBody({ password }));
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ error });
+    expect(rows).toHaveLength(0);
+  });
+
+  test("accepts a password of exactly 12 characters", async () => {
+    const response = await request(buildApp())
+      .post("/api/auth/signup")
+      .send(signupBody({ password: "violet-kettl" }));
+
+    expect(response.status).toBe(200);
   });
 
   // Recording what the schema does rather than what it might be expected to.
@@ -944,15 +981,31 @@ describe("POST /api/auth/password", () => {
     expect(sessions.length).toBe(before);
   });
 
-  test("rejects a new password shorter than eight characters", async () => {
+  // The account's email is what the email-name rule reads, here the one on
+  // req.user, since the body carries none.
+  test.each([
+    ["is under 12 characters", "violet-kett", "Use at least 12 characters."],
+    [
+      "is on the common list",
+      "Q1W2E3R4T5Y6",
+      "That password is too common. Choose one that's harder to guess."
+    ],
+    ["holds the email name", "violet-person-1", "Don't include your email name in your password."]
+  ])("refuses a new password that %s and keeps the old one", async (_label, newPassword, error) => {
     const app = passwordApp();
     const cookie = await signUpAndGetCookie(app);
 
-    await request(app)
+    const response = await request(app)
       .post("/api/auth/password")
       .set("Cookie", cookie)
-      .send({ currentPassword: signupBody().password, newPassword: "short" })
-      .expect(400);
+      .send({ currentPassword: signupBody().password, newPassword });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ error });
+    await request(app)
+      .post("/api/auth/login")
+      .send({ email: signupBody().email, password: signupBody().password })
+      .expect(200);
   });
 
   test("the replacement session is a different token from the one it replaces", async () => {

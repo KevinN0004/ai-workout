@@ -42,13 +42,24 @@ const watchForCspViolations = (page) => {
 test.describe("the express-served deployable", () => {
   test("renders the app, with no CSP violations", async ({ page }) => {
     const { consoleViolations, blockedRequests } = watchForCspViolations(page);
+    // Chromium reports a feature it does not know as an error with the header.
+    /** @type {string[]} */
+    const policyWarnings = [];
+    page.on("console", (message) => {
+      if (/Permissions-Policy|Unrecognized feature/i.test(message.text())) {
+        policyWarnings.push(message.text());
+      }
+    });
 
-    await page.goto("/", { waitUntil: "networkidle" });
+    const response = await page.goto("/", { waitUntil: "networkidle" });
 
     // Assert on the violations before the render, so a failure names the
     // directive that broke rather than only reporting an empty page.
     expect(consoleViolations).toEqual([]);
     expect(blockedRequests).toEqual([]);
+    // Only this project sees the headers express sets.
+    expect(response?.headers()["permissions-policy"]).toContain("geolocation=(self)");
+    expect(policyWarnings).toEqual([]);
 
     // The bundle executed. An empty #root is exactly what the CSP defect
     // produced, and it is indistinguishable from a served shell by curl.
@@ -108,6 +119,9 @@ test.describe("the express-served deployable", () => {
     const missingApi = await page.request.get("/api/definitely-not-a-route");
     expect(missingApi.status()).toBe(404);
     expect(await missingApi.text()).not.toContain('id="root"');
+    // JSON, as every /api answer is, so the client can read the error.
+    expect(missingApi.headers()["content-type"]).toContain("application/json");
+    expect(await missingApi.json()).toEqual({ error: "Not found." });
   });
 
   test("caches hashed assets immutably and the shell not at all", async ({ page }) => {
@@ -177,6 +191,8 @@ test.describe("the installable shell", () => {
 
     expect(missing.status()).toBe(404);
     expect(await missing.text()).not.toContain('id="root"');
+    // The server's own JSON 404 reached the page, not a copy the worker made.
+    expect(missing.headers()["content-type"]).toContain("application/json");
   });
 
   test("opens with no network, from the worker's cache", async ({ page, context }) => {

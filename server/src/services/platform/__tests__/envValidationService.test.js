@@ -132,6 +132,19 @@ describe("validateEnv", () => {
     expect(errors[0]).toContain(`${name} ${message}`);
   });
 
+  // The per-email login limit is read the same way, and a typo that fell back
+  // to its default would leave the operator believing their own figure applied.
+  test.each([
+    ["LOGIN_EMAIL_RATE_LIMIT_WINDOW_MS", "fifteen minutes", "must be a number"],
+    ["LOGIN_EMAIL_RATE_LIMIT_WINDOW_MS", "500", "must be >= 1000"],
+    ["LOGIN_EMAIL_RATE_LIMIT_MAX", "ten", "must be a number"],
+    ["LOGIN_EMAIL_RATE_LIMIT_MAX", "0", "must be >= 1"]
+  ])("rejects %s=%s", (name, value, message) => {
+    const errors = validateEnv({ ...validEnv, [name]: value });
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain(`${name} ${message}`);
+  });
+
   // The SPA shell's limiter is read the same way, so a typo there would quietly
   // fall back to its default too.
   test.each([

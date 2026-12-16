@@ -46,6 +46,16 @@ describe("createTokenCipher", () => {
     expect(() => cipher.open(tamper(sealed, index))).toThrow(TokenCipherError);
   });
 
+  // GCM checks only as many tag bytes as it is given unless the length is
+  // pinned, so a forger who could cut the tag to 4 bytes would need to guess 32
+  // bits rather than 128. Each length is a prefix of the real tag, which an
+  // unpinned decipher accepts.
+  test.each([4, 8, 12, 15])("a tag cut to its first %i bytes fails to open", (length) => {
+    const parts = cipher.seal("a token").split(".");
+    parts[3] = Buffer.from(parts[3], "base64").subarray(0, length).toString("base64");
+    expect(() => cipher.open(parts.join("."))).toThrow(TokenCipherError);
+  });
+
   test("a value sealed under another key fails to open", () => {
     const other = createTokenCipher(/** @type {Buffer} */ (parseTokenKey(OTHER_KEY)));
     expect(() => cipher.open(other.seal("abc"))).toThrow(TokenCipherError);

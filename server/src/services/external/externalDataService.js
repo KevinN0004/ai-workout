@@ -3,6 +3,7 @@
  * one cached, retrying request, plus the helpers that turn their payloads into
  * this API's readings and advice. Built once in index.js.
  */
+import { cleanHttpUrl } from "../dashboard/dashboardDataBuildersService.js";
 
 /**
  * One request through readThroughExternalCache, as this service makes it.
@@ -1262,8 +1263,9 @@ export const createExternalDataService = ({
 
   /** @param {MealDbMeal | null} [meal] */
   const mapMealDbMeal = (meal = {}) => {
-    const source = cleanText(meal?.strSource, 320);
-    const youtube = cleanText(meal?.strYoutube, 320);
+    // Rendered as links, so only http and https are kept.
+    const source = cleanHttpUrl(meal?.strSource, 320);
+    const youtube = cleanHttpUrl(meal?.strYoutube, 320);
     const instructions = normalizePlainText(meal?.strInstructions || "", 2200);
     const category = cleanText(meal?.strCategory, 80);
     const area = cleanText(meal?.strArea, 80);

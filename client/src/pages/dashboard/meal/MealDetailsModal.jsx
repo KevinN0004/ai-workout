@@ -3,6 +3,7 @@
  * links. Rendered by MealView, and open while a meal card is selected.
  */
 import ModalPortal from "../../../components/ModalPortal";
+import { safeHref } from "../lib/safeHref";
 
 /**
  * Renders nothing without `activeMeal`. MealView passes the meal's ingredients
@@ -18,6 +19,9 @@ export default function MealDetailsModal({
   handleImageError
 }) {
   if (!activeMeal) return null;
+  // Only http and https links are rendered; a recipe saved or cached with any
+  // other scheme is left out.
+  const recipes = activeMealRecipes.filter((recipe) => safeHref(recipe.url));
 
   return (
     <ModalPortal open={Boolean(activeMeal)} onClose={onClose}>
@@ -77,14 +81,14 @@ export default function MealDetailsModal({
 
                 <h3>Recipe links</h3>
                 <ul className="meal-list meal-links">
-                  {activeMealRecipes.map((recipe) => (
+                  {recipes.map((recipe) => (
                     <li key={recipe.url}>
                       <a href={recipe.url} target="_blank" rel="noreferrer">
                         {recipe.label}
                       </a>
                     </li>
                   ))}
-                  {!activeMealRecipes.length && <li>No recipe links available.</li>}
+                  {!recipes.length && <li>No recipe links available.</li>}
                 </ul>
               </section>
             </div>

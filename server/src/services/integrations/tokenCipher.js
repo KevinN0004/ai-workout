@@ -8,6 +8,9 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 const VERSION = "v1";
 const KEY_BYTES = 32;
 const NONCE_BYTES = 12;
+// Pinned on both sides. Unpinned, the decipher checks only as many tag bytes as
+// a value carries, so a tag cut to 4 bytes would be accepted.
+const TAG_BYTES = 16;
 
 /** A sealed value that cannot be opened: malformed, tampered with, or another key's. */
 export class TokenCipherError extends Error {}
@@ -33,7 +36,7 @@ export const createTokenCipher = (key) => {
   /** @param {string} text */
   const seal = (text) => {
     const nonce = randomBytes(NONCE_BYTES);
-    const cipher = createCipheriv("aes-256-gcm", key, nonce);
+    const cipher = createCipheriv("aes-256-gcm", key, nonce, { authTagLength: TAG_BYTES });
     const body = Buffer.concat([cipher.update(text, "utf8"), cipher.final()]);
     const parts = [nonce, body, cipher.getAuthTag()].map((part) => part.toString("base64"));
     return [VERSION, ...parts].join(".");
@@ -47,7 +50,9 @@ export const createTokenCipher = (key) => {
     }
     try {
       const [nonce, body, tag] = parts.slice(1).map((part) => Buffer.from(part, "base64"));
-      const decipher = createDecipheriv("aes-256-gcm", key, nonce);
+      const decipher = createDecipheriv("aes-256-gcm", key, nonce, {
+        authTagLength: TAG_BYTES
+      });
       decipher.setAuthTag(tag);
       return Buffer.concat([decipher.update(body), decipher.final()]).toString("utf8");
     } catch {

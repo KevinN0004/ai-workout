@@ -32,6 +32,24 @@ export const cleanText = (value, maxLen = 120) =>
   typeof value === "string" ? value.trim().slice(0, maxLen) : "";
 
 /**
+ * `cleanText` of `value`, kept only when it parses as an http or https URL;
+ * anything else, a javascript: or data: URL or a relative path among them, is
+ * "". For a link the app renders as an `<a href>`.
+ * @param {unknown} value
+ * @param {number} [maxLen]
+ */
+export const cleanHttpUrl = (value, maxLen = 320) => {
+  const text = cleanText(value, maxLen);
+  if (!text) return "";
+  try {
+    const { protocol } = new URL(text);
+    return protocol === "http:" || protocol === "https:" ? text : "";
+  } catch {
+    return "";
+  }
+};
+
+/**
  * Puts text on one line, for a value interpolated into a single prompt line:
  * every run of whitespace, newlines included, becomes one space, and the ends
  * are trimmed, so the value cannot start a line of its own. Anything that is
@@ -358,7 +376,7 @@ export const buildSavedExerciseEntry = (input = {}) => ({
   muscles: toCleanNameArray(input.muscles, 10, 120),
   equipment: toCleanNameArray(input.equipment, 10, 120),
   imageUrl: cleanText(input.imageUrl, 320),
-  videoUrl: cleanText(input.videoUrl, 320),
+  videoUrl: cleanHttpUrl(input.videoUrl, 320),
   reason: cleanText(input.reason, 260),
   source: "wger",
   savedAt: new Date().toISOString()

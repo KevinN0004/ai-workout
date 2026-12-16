@@ -136,6 +136,13 @@ export const defaultAuthForm = {
   password: ""
 };
 
+/**
+ * The fewest characters a new password may have, as the sign-up and settings
+ * forms ask for it. The server's passwordPolicy.js sets the rule, and
+ * serverBounds.contract.test.jsx holds the two to the same number.
+ */
+export const PASSWORD_MIN_LENGTH = 12;
+
 export const defaultSignupProfileForm = {
   firstName: "",
   lastName: "",

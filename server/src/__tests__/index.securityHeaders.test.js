@@ -102,6 +102,53 @@ describe("the content security policy", () => {
   });
 });
 
+// helmet sets no Permissions-Policy, so the app sends its own: the two
+// features it uses stay on for its own origin, and the rest are off.
+describe("the permissions policy", () => {
+  const getPolicy = async () => {
+    const response = await request(app).get("/api/health");
+    return String(response.headers["permissions-policy"] || "");
+  };
+
+  /**
+   * One feature's allowlist as the header writes it, or null when absent.
+   * @param {string} policy
+   * @param {string} feature
+   */
+  const allowlist = (policy, feature) =>
+    policy
+      .split(",")
+      .map((part) => part.trim())
+      .find((part) => part.startsWith(`${feature}=`))
+      ?.slice(feature.length + 1) ?? null;
+
+  test("is sent", async () => {
+    expect(await getPolicy()).not.toBe("");
+  });
+
+  test("keeps the two features the app uses for its own origin", async () => {
+    const policy = await getPolicy();
+
+    // The dashboard's weather reads the location; in-gym mode keeps the screen on.
+    expect(allowlist(policy, "geolocation")).toBe("(self)");
+    expect(allowlist(policy, "screen-wake-lock")).toBe("(self)");
+  });
+
+  test.each(["camera", "microphone", "payment", "usb", "display-capture"])(
+    "switches %s off",
+    async (feature) => {
+      expect(allowlist(await getPolicy(), feature)).toBe("()");
+    }
+  );
+
+  // Chromium on Linux does not know `bluetooth` and logs an error for the whole
+  // header (CI's E2E run, 2026-12-15). Left out, it keeps the browser default:
+  // the app's own pages only, and the CSP lets no one frame the app.
+  test("names no feature Chromium on Linux rejects", async () => {
+    expect(allowlist(await getPolicy(), "bluetooth")).toBeNull();
+  });
+});
+
 describe("the policy's Sentry allowances", () => {
   // The client's DSN is read once at import, so each case gets a freshly
   // imported app. The key is always assigned, never deleted: index.js calls
