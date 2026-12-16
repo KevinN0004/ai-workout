@@ -1,3 +1,4 @@
+import crypto, { createHash } from "crypto";
 import pino from "pino";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createSessionService, SessionStoreUnavailableError } from "../sessionService.js";
@@ -81,7 +82,7 @@ const buildService = (overrides = {}) =>
     csrfCookieName: "csrfToken",
     csrfHeaderName: "x-csrf-token",
     csrfUnsafeMethods: new Set(["POST"]),
-    redisSessionKeyPrefix: "session:sid:",
+    redisSessionKeyPrefix: "session:sha256:",
     redisConnectTimeoutMs: 200,
     ...overrides
   });
@@ -96,6 +97,10 @@ const connected = async (serviceOverrides = {}, env = { REDIS_URL: "redis://loca
   const status = await service.initSessionStore(env);
   return { service, status };
 };
+
+// The Redis key a session token is stored under: its SHA-256, never the token.
+/** @param {string} token */
+const sessionKey = (token) => `session:sha256:${createHash("sha256").update(token).digest("hex")}`;
 
 /** @param {string} token */
 const req = (token) =>
@@ -301,11 +306,20 @@ describe("sessions in Redis", () => {
 
     const token = await service.createSession("u-1");
 
-    expect(fakeRedis.set).toHaveBeenCalledWith(
-      `session:sid:${token}`,
-      expect.stringContaining("u-1"),
-      { EX: 60 }
-    );
+    expect(fakeRedis.set).toHaveBeenCalledWith(sessionKey(token), expect.stringContaining("u-1"), {
+      EX: 60
+    });
+  });
+
+  // Someone who can read Redis must not be able to lift a key and send it
+  // back as a sid cookie.
+  test("keeps the token itself out of every key", async () => {
+    const { service } = await connected();
+
+    const token = await service.createSession("u-1");
+
+    expect([...fakeRedis.store.keys()]).toEqual([sessionKey(token)]);
+    expect([...fakeRedis.store.keys()].join()).not.toContain(token);
   });
 
   test("reads a session back", async () => {
@@ -314,8 +328,19 @@ describe("sessions in Redis", () => {
 
     const user = await service.getSessionUser(req(token));
 
-    expect(fakeRedis.get).toHaveBeenCalledWith(`session:sid:${token}`);
+    expect(fakeRedis.get).toHaveBeenCalledWith(sessionKey(token));
     expect(user).toMatchObject({ id: "u-1" });
+  });
+
+  // The stored key cannot be sent back as a cookie: it is hashed again, and
+  // that hash names nothing.
+  test("resolves a stored key sent as a cookie to nobody", async () => {
+    const { service } = await connected();
+    const token = await service.createSession("u-1");
+    const storedHash = sessionKey(token).slice("session:sha256:".length);
+
+    expect(await service.getSessionUser(req(storedHash))).toBeNull();
+    expect(findUserById).not.toHaveBeenCalled();
   });
 
   test("resolves an unknown token to nobody", async () => {
@@ -331,7 +356,7 @@ describe("sessions in Redis", () => {
 
     await service.deleteSession(token);
 
-    expect(fakeRedis.del).toHaveBeenCalledWith(`session:sid:${token}`);
+    expect(fakeRedis.del).toHaveBeenCalledWith(sessionKey(token));
     expect(await service.getSessionUser(req(token))).toBeNull();
   });
 
@@ -339,17 +364,17 @@ describe("sessions in Redis", () => {
   // reparsing the same junk on every request.
   test("removes a stored value that is not a usable session", async () => {
     const { service } = await connected();
-    fakeRedis.store.set("session:sid:junk", JSON.stringify({ createdAt: Date.now() }));
+    fakeRedis.store.set(sessionKey("junk"), JSON.stringify({ createdAt: Date.now() }));
 
     const user = await service.getSessionUser(req("junk"));
 
     expect(user).toBeNull();
-    expect(fakeRedis.del).toHaveBeenCalledWith("session:sid:junk");
+    expect(fakeRedis.del).toHaveBeenCalledWith(sessionKey("junk"));
   });
 
   test("treats an unparseable stored value the same way", async () => {
     const { service } = await connected();
-    fakeRedis.store.set("session:sid:junk", "{not json");
+    fakeRedis.store.set(sessionKey("junk"), "{not json");
 
     expect(await service.getSessionUser(req("junk"))).toBeNull();
   });
@@ -372,8 +397,17 @@ describe("when Redis fails after connecting", () => {
   test("a failed write leaves no session in memory", async () => {
     const { service } = await connected();
     fakeRedis.set = failing();
+    // The key holds only the token's hash, so the token is fixed here instead.
+    const bytes = Buffer.alloc(24, 7);
+    const randomBytes = vi
+      .spyOn(crypto, "randomBytes")
+      .mockImplementationOnce(/** @type {typeof crypto.randomBytes} */ (() => bytes));
     await expect(service.createSession("u-1")).rejects.toThrow();
-    const token = fakeRedis.set.mock.calls[0][0].slice("session:sid:".length);
+    randomBytes.mockRestore();
+    const token = bytes.toString("hex");
+    expect(fakeRedis.set).toHaveBeenCalledWith(sessionKey(token), expect.any(String), {
+      EX: 60
+    });
 
     await service.closeSessionStore();
 
@@ -427,7 +461,7 @@ describe("when Redis fails after connecting", () => {
 
   test("a failed delete of junk after a successful read still refuses", async () => {
     const { service } = await connected();
-    fakeRedis.store.set("session:sid:junk", "{not json");
+    fakeRedis.store.set(sessionKey("junk"), "{not json");
     fakeRedis.del = failing();
 
     await expect(service.getSessionUser(req("junk"))).rejects.toBeInstanceOf(

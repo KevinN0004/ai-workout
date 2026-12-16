@@ -46,7 +46,7 @@ const buildService = (overrides = {}) =>
     csrfCookieName: "csrfToken",
     csrfHeaderName: "x-csrf-token",
     csrfUnsafeMethods: new Set(["POST", "PUT", "PATCH", "DELETE"]),
-    redisSessionKeyPrefix: "session:sid:",
+    redisSessionKeyPrefix: "session:sha256:",
     ...overrides
   });
 

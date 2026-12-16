@@ -243,8 +243,11 @@ export const createSessionService = ({
     lastError: redisLastError
   });
 
+  // A session is stored under its token's SHA-256, so a key read out of Redis
+  // cannot be sent back as a sid cookie.
   /** @param {string} token */
-  const sessionRedisKey = (token) => `${redisSessionKeyPrefix}${token}`;
+  const sessionRedisKey = (token) =>
+    `${redisSessionKeyPrefix}${crypto.createHash("sha256").update(token).digest("hex")}`;
 
   const pruneExpiredInMemorySessions = () => {
     const now = Date.now();
