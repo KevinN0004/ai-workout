@@ -55,6 +55,18 @@ describe("SettingsAccountPanel", () => {
     expect(screen.getByLabelText("Password")).toHaveAttribute("autocomplete", "current-password");
   });
 
+  // Only the new password is held to the server's rules; the current one is
+  // checked as it was set, which may have been under the older 8-character rule.
+  test("asks for a new password of at least 12 characters, and says so", () => {
+    renderPanel();
+
+    expect(screen.getByLabelText("New password")).toHaveAttribute("minlength", "12");
+    expect(screen.getByLabelText("New password")).toHaveAccessibleDescription(
+      "At least 12 characters."
+    );
+    expect(screen.getByLabelText("Current password")).not.toHaveAttribute("minlength");
+  });
+
   describe("changing the password", () => {
     test("submits exactly the typed values to onChangePassword", async () => {
       const user = userEvent.setup();

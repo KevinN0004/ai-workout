@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import OfflineHint from "../../../components/OfflineHint";
 import useConnection from "../../../hooks/useConnection";
+import { PASSWORD_MIN_LENGTH } from "../../../lib/constants";
 import "./SettingsAccountPanel.css";
 
 /**
@@ -105,8 +106,13 @@ export default function SettingsAccountPanel({ onChangePassword, onDeleteAccount
             autoComplete="new-password"
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}
+            minLength={PASSWORD_MIN_LENGTH}
+            aria-describedby="new-password-hint"
           />
         </label>
+        <p id="new-password-hint" className="muted">
+          At least {PASSWORD_MIN_LENGTH} characters.
+        </p>
         {passwordError && (
           <p className="error" role="alert">
             {passwordError}

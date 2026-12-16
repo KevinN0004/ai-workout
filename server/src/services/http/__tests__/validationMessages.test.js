@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { z } from "zod";
 import {
   generatePlanBodySchema,
   loginBodySchema,
@@ -80,10 +81,13 @@ describe("request body messages", () => {
       signup({ rememberMe: "maybe" }),
       "rememberMe: Expected boolean, received string"
     ],
+    // Recorded against signupBodySchema's old password field, z.string().min(8),
+    // before passwordPolicy.js took over that check. No route schema has a
+    // string floor above 1 now, and this row proves the bound is filled in.
     [
       "a string under its floor",
-      signupBodySchema,
-      signup({ password: "short" }),
+      z.object({ password: z.string().min(8) }),
+      { password: "short" },
       "password: String must contain at least 8 character(s)"
     ],
     [

@@ -336,6 +336,28 @@ describe("AuthPage", () => {
     });
   });
 
+  // A new password is held to the server's rules; one being checked is not, so
+  // an account made when 8 characters was the minimum still signs in.
+  describe("the password field", () => {
+    const passwordInput = () =>
+      /** @type {HTMLInputElement} */ (document.querySelector('input[name="password"]'));
+
+    test("in sign-up mode asks for at least 12 characters, and says so", () => {
+      render(<AuthPage {...baseProps} authMode="signup" />);
+
+      expect(passwordInput()).toHaveAttribute("minlength", "12");
+      expect(passwordInput()).toHaveAccessibleDescription("At least 12 characters.");
+    });
+
+    test("in login mode sets no minimum and gives no hint", () => {
+      render(<AuthPage {...baseProps} authMode="login" />);
+
+      expect(passwordInput()).not.toHaveAttribute("minlength");
+      expect(passwordInput()).not.toHaveAttribute("aria-describedby");
+      expect(screen.queryByText("At least 12 characters.")).toBeNull();
+    });
+  });
+
   describe("the sign-up notes field", () => {
     // React's types want a number for rows; the DOM gets the string either way.
     test("is three rows tall", () => {
