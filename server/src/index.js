@@ -292,7 +292,8 @@ app.use(express.json({ limit: "1mb" }));
 const gemini = process.env.GEMINI_API_KEY
   ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
   : null;
-const redisSessionKeyPrefix = "session:sid:";
+// Session keys hold the token's SHA-256, never the token (sessionService.js).
+const redisSessionKeyPrefix = "session:sha256:";
 const csrfCookieName = "csrfToken";
 const csrfHeaderName = "x-csrf-token";
 const csrfUnsafeMethods = new Set(["POST", "PUT", "PATCH", "DELETE"]);

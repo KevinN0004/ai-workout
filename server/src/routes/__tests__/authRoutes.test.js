@@ -115,7 +115,7 @@ const realCookieWriters = () => {
       csrfCookieName: "csrfToken",
       csrfHeaderName: "x-csrf-token",
       csrfUnsafeMethods: new Set(["POST"]),
-      redisSessionKeyPrefix: "session:sid:"
+      redisSessionKeyPrefix: "session:sha256:"
     });
   return { setSessionCookie, setCsrfCookie, clearSessionCookie, clearCsrfCookie };
 };
