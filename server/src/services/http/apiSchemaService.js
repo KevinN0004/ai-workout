@@ -147,7 +147,9 @@ const profileInputSchema = z
 export const signupBodySchema = z
   .object({
     email: requiredStringField(254),
-    password: z.string().min(8).max(256),
+    // A new password's length and content are passwordPolicy.js's to judge,
+    // so the route answers with its plain sentence rather than a schema issue.
+    password: z.string(),
     profile: profileInputSchema,
     rememberMe: optionalBooleanField
   })
@@ -163,13 +165,13 @@ export const loginBodySchema = z
   .passthrough();
 /** @typedef {DeclaredBody<typeof loginBodySchema>} LoginBody */
 
-// The asymmetry is deliberate and matches the schemas above: signupBodySchema
-// requires 8 for a password being set, loginBodySchema requires 1 for one
-// being checked. A current password is being checked.
+// The asymmetry is deliberate and matches the schemas above: a password being
+// set is judged by passwordPolicy.js, as at sign-up, and loginBodySchema
+// requires 1 for one being checked. A current password is being checked.
 export const passwordChangeBodySchema = z
   .object({
     currentPassword: z.string().min(1).max(256),
-    newPassword: z.string().min(8).max(256)
+    newPassword: z.string()
   })
   .passthrough();
 /** @typedef {DeclaredBody<typeof passwordChangeBodySchema>} PasswordChangeBody */

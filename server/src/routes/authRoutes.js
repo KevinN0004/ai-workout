@@ -5,6 +5,7 @@
  */
 import crypto from "crypto";
 import { sendErrorResponse } from "../services/http/errorResponseService.js";
+import { newPasswordProblem } from "../services/auth/passwordPolicy.js";
 import { sessionErrorStatus } from "../services/auth/sessionService.js";
 
 /** @typedef {import("../services/auth/authUserService.js").AuthUser} AuthUser */
@@ -167,11 +168,16 @@ export const registerAuthRoutes = (app, deps) => {
       const body = validateBody(req, res, signupBodySchema);
       if (!body) return;
 
-      // Validate: one account per email, compared lower-cased, and a complete
-      // profile (name, age, height, weight and sex).
+      // Validate: a password passwordPolicy.js accepts, one account per email,
+      // compared lower-cased, and a complete profile (name, age, height, weight
+      // and sex).
       const { email, password, profile } = body;
       const rememberMe = body.rememberMe ?? true;
       const normalizedEmail = cleanText(email, 254).toLowerCase();
+      const passwordProblem = newPasswordProblem(password, normalizedEmail);
+      if (passwordProblem) {
+        return res.status(400).json({ error: passwordProblem });
+      }
       const exists = await findUserByEmail(normalizedEmail);
       if (exists) {
         return res.status(409).json({ error: "Account already exists." });
@@ -302,6 +308,13 @@ export const registerAuthRoutes = (app, deps) => {
       const { currentPassword, newPassword } = body;
       // requireAuth has already put the mapped user on req.user, hash and all,
       // so there is no second lookup to do here.
+      const passwordProblem = newPasswordProblem(
+        newPassword,
+        /** @type {AuthUser} */ (req.user).email
+      );
+      if (passwordProblem) {
+        return res.status(400).json({ error: passwordProblem });
+      }
       const correct = await verifyPassword(currentPassword, /** @type {AuthUser} */ (req.user));
       if (!correct) {
         metrics.authFailures += 1;

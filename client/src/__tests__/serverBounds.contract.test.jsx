@@ -8,6 +8,11 @@ import HomePersonalStage from "../pages/home/components/HomePersonalStage";
 import PreviewPersonalChapter from "../pages/home/preview/components/PreviewPersonalChapter";
 import { toBodyWeightLb, toCmFromFeetInches, toFeetInchesFromCm, toKg, toLb } from "../lib/units";
 import { fieldsForTab } from "../pages/dashboard/settings/settingsFields";
+import SettingsAccountPanel from "../pages/dashboard/settings/SettingsAccountPanel";
+import {
+  PASSWORD_MIN_LENGTH,
+  newPasswordProblem
+} from "../../../server/src/services/auth/passwordPolicy.js";
 import {
   __testables as apiSchema,
   caloriesBodySchema,
@@ -463,5 +468,32 @@ describe("client input bounds match the server's", () => {
     expect(accepts(field, max)).toBe(true);
     expect(accepts(field, min - 1)).toBe(false);
     expect(accepts(field, max + 1)).toBe(false);
+  });
+});
+
+// A new password's minimum, as each form that sets one asks for it, held to the
+// one passwordPolicy.js enforces. The server's rule is probed with a password
+// that meets every other rule, cut to the form's minimum and one short of it.
+describe("the new password minimum", () => {
+  /** @param {number} length */
+  const passwordOfLength = (length) => "violet-kettle-harbour-lantern".slice(0, length);
+
+  /** @param {HTMLInputElement} input */
+  const assertMatchesServer = (input) => {
+    const min = Number(input.getAttribute("minlength"));
+
+    expect(min).toBe(PASSWORD_MIN_LENGTH);
+    expect(newPasswordProblem(passwordOfLength(min), "someone@example.test")).toBe("");
+    expect(newPasswordProblem(passwordOfLength(min - 1), "someone@example.test")).not.toBe("");
+  };
+
+  test("Sign-up", () => {
+    renderSignup();
+    assertMatchesServer(byName("password")());
+  });
+
+  test("Settings: New password", () => {
+    render(<SettingsAccountPanel onChangePassword={noop} onDeleteAccount={noop} />);
+    assertMatchesServer(byLabel("New password")());
   });
 });

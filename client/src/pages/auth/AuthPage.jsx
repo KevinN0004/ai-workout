@@ -2,7 +2,7 @@
  * The /auth page: one form for logging in and for signing up, the sign-up mode
  * revealing the profile fields above the email and password. Rendered by App.
  */
-import { APP_BRAND_EXPANSION, APP_BRAND_NAME } from "../../lib/constants";
+import { APP_BRAND_EXPANSION, APP_BRAND_NAME, PASSWORD_MIN_LENGTH } from "../../lib/constants";
 import "./AuthPage.css";
 
 /** @typedef {import("../../lib/events.js").AppEventDeps} AppEventDeps */
@@ -378,6 +378,10 @@ export default function AuthPage({
                   onChange={onAuthChange}
                   placeholder="********"
                   required
+                  // Only a new password has a minimum: one made under an older,
+                  // shorter rule still signs in.
+                  minLength={isSignupMode ? PASSWORD_MIN_LENGTH : undefined}
+                  aria-describedby={isSignupMode ? "signup-password-hint" : undefined}
                 />
                 <button
                   type="button"
@@ -435,6 +439,11 @@ export default function AuthPage({
                 </button>
               </div>
             </label>
+            {isSignupMode && (
+              <p id="signup-password-hint" className="muted full">
+                At least {PASSWORD_MIN_LENGTH} characters.
+              </p>
+            )}
             {/* ---- Remember me (login only), submit, and the error ---- */}
             {!isSignupMode && (
               <label className="auto-signin-toggle">
