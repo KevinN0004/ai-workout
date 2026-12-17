@@ -313,6 +313,13 @@ const loginEmailRateLimitWindowMs = toPositiveInt(
   15 * 60 * 1000
 );
 const loginEmailRateLimitMax = toPositiveInt(process.env.LOGIN_EMAIL_RATE_LIMIT_MAX, 10);
+// Sign-ups one IP is told hit an existing email. Each such 409 reveals that an
+// account exists, so this bounds how many emails one address can check.
+const signupExistingRateLimitWindowMs = toPositiveInt(
+  process.env.SIGNUP_EXISTING_RATE_LIMIT_WINDOW_MS,
+  60 * 60 * 1000
+);
+const signupExistingRateLimitMax = toPositiveInt(process.env.SIGNUP_EXISTING_RATE_LIMIT_MAX, 5);
 // Guards the two routes that re-verify a signed-in caller's own password.
 // Those requests arrive with a valid session already in hand, so the shared
 // login/signup budget above does not apply to them, and the global /api
@@ -658,6 +665,34 @@ const loginEmailLimiter = rateLimit({
   }
 });
 
+// Keyed per IP, and only a sign-up the route answers 409 is counted: every
+// other answer gives its count back, so new accounts and refused passwords
+// spend nothing. Answered as authLimiter answers, and with no RateLimit
+// headers, which would overwrite authLimiter's.
+const signupExistingLimiter = rateLimit({
+  windowMs: signupExistingRateLimitWindowMs,
+  limit: signupExistingRateLimitMax,
+  store: rateLimitStore("signup_existing"),
+  standardHeaders: false,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (_req, res) => res.statusCode !== 409,
+  handler: (req, res) => {
+    metrics.rateLimited += 1;
+    // The email is left out of the log.
+    req.log?.warn(
+      {
+        event: "rate_limited",
+        scope: "signup_existing",
+        method: req.method,
+        path: requestLogPath(req)
+      },
+      "Signup rate limited after existing-email answers."
+    );
+    res.status(429).json({ error: "Too many sign-in attempts. Please try again later." });
+  }
+});
+
 // Bound by method rather than by path: GET /api/auth/me is the session check
 // the client calls on every page load and must never share this budget, so
 // this is applied to the POST and DELETE routes individually below instead of
@@ -809,6 +844,8 @@ app.post("/api/generate", generateDailyLimiter);
 // After the CSRF check, so only a login the route will run is counted, and a
 // forged cross-site post cannot spend a victim's allowance.
 app.post("/api/auth/login", loginEmailLimiter);
+// After the CSRF check for the same reason: a forged post cannot spend it.
+app.post("/api/auth/signup", signupExistingLimiter);
 
 // ---- API routes -------------------------------------------------------------
 registerApiRoutes(app, {

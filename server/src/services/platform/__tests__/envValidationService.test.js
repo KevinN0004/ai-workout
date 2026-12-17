@@ -138,7 +138,11 @@ describe("validateEnv", () => {
     ["LOGIN_EMAIL_RATE_LIMIT_WINDOW_MS", "fifteen minutes", "must be a number"],
     ["LOGIN_EMAIL_RATE_LIMIT_WINDOW_MS", "500", "must be >= 1000"],
     ["LOGIN_EMAIL_RATE_LIMIT_MAX", "ten", "must be a number"],
-    ["LOGIN_EMAIL_RATE_LIMIT_MAX", "0", "must be >= 1"]
+    ["LOGIN_EMAIL_RATE_LIMIT_MAX", "0", "must be >= 1"],
+    ["SIGNUP_EXISTING_RATE_LIMIT_WINDOW_MS", "an hour", "must be a number"],
+    ["SIGNUP_EXISTING_RATE_LIMIT_WINDOW_MS", "500", "must be >= 1000"],
+    ["SIGNUP_EXISTING_RATE_LIMIT_MAX", "five", "must be a number"],
+    ["SIGNUP_EXISTING_RATE_LIMIT_MAX", "0", "must be >= 1"]
   ])("rejects %s=%s", (name, value, message) => {
     const errors = validateEnv({ ...validEnv, [name]: value });
     expect(errors).toHaveLength(1);

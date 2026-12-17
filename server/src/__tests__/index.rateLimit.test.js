@@ -10,7 +10,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vite
 /** @typedef {import("../services/http/errorResponseService.js").ErrorBody} ErrorBody */
 /** @typedef {Pick<import("../services/platform/metricsService.js").Metrics, "rateLimited">} MetricsRead */
 
-// The seven /api limiters are the app's only defence against credential stuffing
+// The eight /api limiters are the app's only defence against credential stuffing
 // and against callers burning the Gemini quota, and an eighth bounds the SPA
 // shell's file read. index.test.js loops until it sees *a* 429 on
 // /api/generate but never asserts which limiter answered, so this file does:
@@ -31,6 +31,7 @@ const LIMIT_KEYS = [
   "API_RATE_LIMIT_MAX",
   "AUTH_RATE_LIMIT_MAX",
   "LOGIN_EMAIL_RATE_LIMIT_MAX",
+  "SIGNUP_EXISTING_RATE_LIMIT_MAX",
   "CREDENTIAL_RATE_LIMIT_MAX",
   "GENERATE_RATE_LIMIT_MAX",
   "ANON_GENERATE_RATE_LIMIT_MAX",
@@ -534,5 +535,183 @@ describe("the per-email login limit", () => {
 
     expect(first.status).toBe(400);
     expect(second.status).toBe(400);
+  });
+});
+
+const SIGNUP_PASSWORD = "StrongPass123!";
+const SIGNUP_PROFILE = {
+  firstName: "Limit",
+  lastName: "Test",
+  age: 30,
+  heightCm: 172,
+  weightKg: 70,
+  sex: "Male",
+  activity: "Moderate"
+};
+
+// A sign-up past the CSRF check, sent from `localAddress`, with the session
+// cookie it set, if any, so the test can delete the account afterwards.
+/**
+ * @param {string} baseUrl
+ * @param {{ email: string, password?: string, profile?: object, localAddress: string }} attempt
+ * @returns {Promise<{ status: number | undefined, body: ErrorBody, sid: string }>}
+ */
+const postSignup = (
+  baseUrl,
+  { email, password = SIGNUP_PASSWORD, profile = SIGNUP_PROFILE, localAddress }
+) =>
+  new Promise((resolve, reject) => {
+    const body = JSON.stringify({ email, password, profile });
+    const req = http.request(
+      {
+        host: "127.0.0.1",
+        port: new URL(baseUrl).port,
+        path: "/api/auth/signup",
+        method: "POST",
+        localAddress,
+        headers: {
+          "Content-Type": "application/json",
+          "Content-Length": Buffer.byteLength(body),
+          Cookie: `csrfToken=${CSRF}`,
+          "x-csrf-token": CSRF
+        }
+      },
+      (res) => {
+        let data = "";
+        res.setEncoding("utf8");
+        res.on("data", (chunk) => {
+          data += chunk;
+        });
+        res.on("end", () => {
+          const sid = (res.headers["set-cookie"] || []).join(";").match(/sid=[^;]+/)?.[0] || "";
+          resolve({ status: res.statusCode, body: JSON.parse(data), sid });
+        });
+      }
+    );
+    req.on("error", reject);
+    req.end(body);
+  });
+
+/**
+ * Deletes the accounts the sign-ups in `sids` created.
+ * @param {string} baseUrl
+ * @param {string[]} sids
+ */
+const deleteAccounts = (baseUrl, sids) =>
+  Promise.all(
+    sids.filter(Boolean).map((sid) =>
+      fetch(`${baseUrl}/api/auth/me`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `${sid}; csrfToken=${CSRF}`,
+          "x-csrf-token": CSRF
+        },
+        body: JSON.stringify({ password: SIGNUP_PASSWORD })
+      })
+    )
+  );
+
+const freshSignupEmail = () => `signup-limit-${crypto.randomUUID()}@example.com`;
+
+// A sign-up for an email that already has an account answers 409, which tells
+// the caller that the account exists. Those answers are counted per IP, so one
+// address cannot check many emails; every other sign-up is left uncounted.
+// Each case uses its own source address.
+describe("the per-IP limit on sign-ups for an existing email", () => {
+  const SIGN_IN_LIMITED = { error: "Too many sign-in attempts. Please try again later." };
+
+  test("refuses any sign-up from an IP once it has been told an email exists", async () => {
+    const baseUrl = await startApp("SIGNUP_EXISTING_RATE_LIMIT_MAX");
+    const localAddress = "127.0.0.3";
+    const email = freshSignupEmail();
+    const sids = [];
+
+    try {
+      const created = await postSignup(baseUrl, { email, localAddress });
+      sids.push(created.sid);
+      const taken = await postSignup(baseUrl, { email, localAddress });
+      const before = /** @type {MetricsRead} */ (
+        await (await fetch(`${baseUrl}/api/metrics`)).json()
+      );
+      const limited = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
+      sids.push(limited.sid);
+      const after = /** @type {MetricsRead} */ (
+        await (await fetch(`${baseUrl}/api/metrics`)).json()
+      );
+
+      expect(created.status).toBe(200);
+      expect(taken.status).toBe(409);
+      expect(limited.status).toBe(429);
+      expect(limited.body).toEqual(SIGN_IN_LIMITED);
+      expect(after.rateLimited).toBe(before.rateLimited + 1);
+    } finally {
+      await deleteAccounts(baseUrl, sids);
+    }
+  });
+
+  test("does not count a sign-up that creates an account", async () => {
+    const baseUrl = await startApp("SIGNUP_EXISTING_RATE_LIMIT_MAX");
+    const localAddress = "127.0.0.4";
+    const sids = [];
+
+    try {
+      const first = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
+      sids.push(first.sid);
+      const second = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
+      sids.push(second.sid);
+
+      expect(first.status).toBe(200);
+      expect(second.status).toBe(200);
+    } finally {
+      await deleteAccounts(baseUrl, sids);
+    }
+  });
+
+  test("does not count a sign-up refused for its password or its profile", async () => {
+    const baseUrl = await startApp("SIGNUP_EXISTING_RATE_LIMIT_MAX");
+    const localAddress = "127.0.0.5";
+
+    const weak = await postSignup(baseUrl, {
+      email: freshSignupEmail(),
+      password: "short",
+      localAddress
+    });
+    const weakAgain = await postSignup(baseUrl, {
+      email: freshSignupEmail(),
+      password: "short",
+      localAddress
+    });
+    const incomplete = await postSignup(baseUrl, {
+      email: freshSignupEmail(),
+      profile: {},
+      localAddress
+    });
+
+    expect(weak.status).toBe(400);
+    expect(weakAgain.status).toBe(400);
+    expect(incomplete.status).toBe(400);
+  });
+
+  test("leaves another IP alone", async () => {
+    const baseUrl = await startApp("SIGNUP_EXISTING_RATE_LIMIT_MAX");
+    const email = freshSignupEmail();
+    const sids = [];
+
+    try {
+      const created = await postSignup(baseUrl, { email, localAddress: "127.0.0.6" });
+      sids.push(created.sid);
+      const taken = await postSignup(baseUrl, { email, localAddress: "127.0.0.6" });
+      const elsewhere = await postSignup(baseUrl, {
+        email: freshSignupEmail(),
+        localAddress: "127.0.0.7"
+      });
+      sids.push(elsewhere.sid);
+
+      expect(taken.status).toBe(409);
+      expect(elsewhere.status).toBe(200);
+    } finally {
+      await deleteAccounts(baseUrl, sids);
+    }
   });
 });
