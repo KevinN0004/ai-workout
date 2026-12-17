@@ -1048,8 +1048,10 @@ with the Step 6 answer in the body. Report and wait.
 
 From the spec's findings table, none of them started:
 
-- **#2, signup enumeration (medium-low).** Signup answers 409 for an existing email. Closing it
-  means answering a new and an existing email alike, which needs email verification.
+- **#2, signup enumeration (medium-low).** Signup answers 409 for an existing email. Since
+  2026-12-16 those answers are limited per IP (`SIGNUP_EXISTING_RATE_LIMIT_*`, 5 an hour), which
+  slows checking from one address but leaves the 409. Closing it means answering a new and an
+  existing email alike, which needs email verification and so a sending domain: part of D4.
 - **#3, `__Host-` cookie names (low).** A prerequisite for D4: rename `sid` and `csrfToken` in
   production before a custom domain ships. The spec's section 4 lists what changes; every user
   is signed out once.

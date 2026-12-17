@@ -29,6 +29,8 @@ const NUMERIC_VARS = [
   { name: "AUTH_RATE_LIMIT_MAX", min: 1 },
   { name: "LOGIN_EMAIL_RATE_LIMIT_WINDOW_MS", min: 1000 },
   { name: "LOGIN_EMAIL_RATE_LIMIT_MAX", min: 1 },
+  { name: "SIGNUP_EXISTING_RATE_LIMIT_WINDOW_MS", min: 1000 },
+  { name: "SIGNUP_EXISTING_RATE_LIMIT_MAX", min: 1 },
   { name: "CREDENTIAL_RATE_LIMIT_WINDOW_MS", min: 1000 },
   { name: "CREDENTIAL_RATE_LIMIT_MAX", min: 1 },
   { name: "GENERATE_RATE_LIMIT_WINDOW_MS", min: 1000 },
