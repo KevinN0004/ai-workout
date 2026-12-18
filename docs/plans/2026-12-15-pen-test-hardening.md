@@ -1067,4 +1067,5 @@ From the spec's findings table, none of them started:
   dashboard, weather and air-quality caches kept, keyed by email, showing a later visitor the
   account's workouts and a location within about 200 m; sign-out now removes them for every
   account, and an answer still out at sign-out no longer writes them back. Password change and
-  account deletion were limited per IP only.
+  account deletion were limited per IP only; wrong passwords on them are now also limited per
+  account (`CREDENTIAL_ACCOUNT_RATE_LIMIT_*`, 10 in 15 minutes, one budget for both).
