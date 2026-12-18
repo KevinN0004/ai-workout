@@ -47,12 +47,21 @@ const SHELL = "<!doctype html><html><body><div id=root>SPA_SHELL_MARKER</div></b
 /** @type {string} */
 let distPath;
 
+// Every process warning raised while this file runs, recorded from before the
+// first import, so the check below sees a warning that Node raises only once.
+/** @type {Error[]} */
+const warnings = [];
+/** @param {Error} warning */
+const recordWarning = (warning) => warnings.push(warning);
+
 beforeAll(() => {
+  process.on("warning", recordWarning);
   distPath = fs.mkdtempSync(path.join(os.tmpdir(), "ai-workout-dist-"));
   fs.writeFileSync(path.join(distPath, "index.html"), SHELL);
 });
 
 afterAll(() => {
+  process.off("warning", recordWarning);
   fs.rmSync(distPath, { recursive: true, force: true });
 });
 
@@ -225,6 +234,18 @@ afterEach(async () => {
 });
 
 describe("rate limiters", () => {
+  // The library's default export is a deprecated wrapper that warns on its
+  // first call and goes away in its next major version; the named export is
+  // the same function without the wrapper.
+  test("are built without the library's deprecated default export", async () => {
+    await startApp("SPA_RATE_LIMIT_MAX");
+    // Node emits a process warning on the tick after it is raised.
+    await new Promise((resolve) => setImmediate(resolve));
+
+    const codes = warnings.map((warning) => /** @type {{ code?: string }} */ (warning).code);
+    expect(codes).not.toContain("WRN_ERL_DEPRECATED_DEFAULT_EXPORT");
+  });
+
   test("the global /api limiter answers with its own message", async () => {
     const baseUrl = await startApp("API_RATE_LIMIT_MAX");
 

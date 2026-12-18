@@ -5,7 +5,7 @@
  */
 import path from "path";
 import { fileURLToPath } from "url";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import { requestLogPath } from "./services/http/requestLogPath.js";
 
 const DEFAULT_CLIENT_DIST = fileURLToPath(new URL("../../client/dist", import.meta.url));

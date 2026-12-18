@@ -9,7 +9,7 @@ import cors from "cors";
 import helmet from "helmet";
 import dotenv from "dotenv";
 import { GoogleGenAI } from "@google/genai";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import { createHash } from "crypto";
 import pino from "pino";
 import { closePostgres, connectPostgres, getPostgresStatus } from "./db/postgres.js";

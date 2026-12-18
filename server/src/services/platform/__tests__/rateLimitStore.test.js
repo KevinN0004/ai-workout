@@ -1,5 +1,5 @@
 import express from "express";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import request from "supertest";
 import pino from "pino";
 import { describe, expect, test, vi } from "vitest";
