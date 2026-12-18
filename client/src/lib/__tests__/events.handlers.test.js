@@ -8,6 +8,7 @@ import { newCard } from "../exerciseSets";
 import {
   AIR_QUALITY_CACHE_PREFIX,
   DASHBOARD_CACHE_PREFIX,
+  OUTBOX_CACHE_PREFIX,
   SESSION_CACHE_KEY,
   WEATHER_CACHE_PREFIX
 } from "../constants";
@@ -1157,19 +1158,44 @@ describe("deleteAccount", () => {
       }
     });
 
-    test("onLogout leaves the cache in place", async () => {
-      seedCache();
-      const { handlers } = buildDeps({
-        ...clearDeps(),
-        apiFetch: vi.fn(async () => jsonResponse({ ok: true }))
+    // Signing out clears them too: on a shared device they showed the next
+    // visitor the account's email, workouts and a location within ~200 m.
+    // Every account's copy goes, so those an earlier sign-out left go too.
+    describe("on sign-out", () => {
+      const other = { email: "other@example.com" };
+      const otherKeys = [
+        DASHBOARD_CACHE_PREFIX,
+        WEATHER_CACHE_PREFIX,
+        AIR_QUALITY_CACHE_PREFIX
+      ].map((prefix) => buildScopedCacheKey(prefix, other));
+      // Kept: another account's unsent entries can still be sent when it signs
+      // in again, and a key outside the three caches is not theirs to clear.
+      const keptKeys = [buildScopedCacheKey(OUTBOX_CACHE_PREFIX, other), "unrelated-key"];
+
+      afterEach(() => {
+        [...otherKeys, ...keptKeys].forEach((key) => window.localStorage.removeItem(key));
       });
 
-      // Pinned so nobody later "harmonises" the two handlers. Logging out is
-      // the same account coming back, and the cache is a deliberate fast
-      // rehydrate for it. Deleting is that account ceasing to exist.
-      await handlers.onLogout();
+      test.each([
+        ["the server ends the session", async () => jsonResponse({ ok: true })],
+        [
+          "the server cannot be reached",
+          async () => {
+            throw new TypeError("Failed to fetch");
+          }
+        ]
+      ])("removes every account's cached copies when %s", async (_label, apiFetch) => {
+        seedCache();
+        [...otherKeys, ...keptKeys].forEach((key) => window.localStorage.setItem(key, "[]"));
+        const { handlers } = buildDeps({ ...clearDeps(), apiFetch: vi.fn(apiFetch) });
 
-      scopedKeys.forEach((key) => expect(window.localStorage.getItem(key)).not.toBeNull());
+        await handlers.onLogout();
+
+        [...scopedKeys, ...otherKeys].forEach((key) =>
+          expect(window.localStorage.getItem(key)).toBeNull()
+        );
+        keptKeys.forEach((key) => expect(window.localStorage.getItem(key)).not.toBeNull());
+      });
     });
 
     // The kept user is different: it is what signs the app in when the server

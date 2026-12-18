@@ -4,6 +4,7 @@ import {
   readCookie,
   readJsonCache,
   removeJsonCache,
+  removeScopedCaches,
   writeJsonCache
 } from "../cache.js";
 
@@ -111,6 +112,46 @@ describe("removeJsonCache", () => {
   });
 });
 
+describe("removeScopedCaches", () => {
+  /** @param {string[]} keys */
+  const seed = (keys) => keys.forEach((key) => window.localStorage.setItem(key, "{}"));
+  const keys = () =>
+    Array.from({ length: window.localStorage.length }, (_, i) => window.localStorage.key(i)).sort();
+
+  // Sign-out uses it: every account's copy goes, not only the signed-in one's.
+  test("removes each prefix's entry for every scope", () => {
+    seed(["dash:a@b.c", "dash:other@b.c", "dash:anonymous", "air:u1"]);
+    removeScopedCaches(["dash", "air"]);
+    expect(keys()).toEqual([]);
+  });
+
+  test("leaves keys under another prefix, or only spelled like one", () => {
+    seed(["dash:a@b.c", "outbox:a@b.c", "dash-v2:a@b.c", "dashx", "dash"]);
+    removeScopedCaches(["dash"]);
+    expect(keys()).toEqual(["dash", "dash-v2:a@b.c", "dashx", "outbox:a@b.c"]);
+  });
+
+  test("keeps removing after one removal fails", () => {
+    seed(["dash:a@b.c", "dash:other@b.c"]);
+    const remove = window.localStorage.removeItem.bind(window.localStorage);
+    let calls = 0;
+    vi.spyOn(window.localStorage, "removeItem").mockImplementation((key) => {
+      calls += 1;
+      if (calls === 1) throw new Error("storage disabled");
+      remove(key);
+    });
+    expect(() => removeScopedCaches(["dash"])).not.toThrow();
+    expect(keys()).toHaveLength(1);
+  });
+
+  test("does nothing when localStorage is unavailable", () => {
+    vi.spyOn(window, "localStorage", "get").mockReturnValue(
+      /** @type {Storage} */ (/** @type {unknown} */ (undefined))
+    );
+    expect(() => removeScopedCaches(["dash"])).not.toThrow();
+  });
+});
+
 // Blocking site data makes the localStorage property itself throw, before any
 // getItem, setItem or removeItem can be tried. The spy is restored by the
 // afterEach at the top of this file, before it clears storage.
@@ -133,6 +174,11 @@ describe("when the browser blocks site data", () => {
   test("removeJsonCache does nothing", () => {
     blockSiteData();
     expect(() => removeJsonCache("k")).not.toThrow();
+  });
+
+  test("removeScopedCaches does nothing", () => {
+    blockSiteData();
+    expect(() => removeScopedCaches(["dash"])).not.toThrow();
   });
 });
 

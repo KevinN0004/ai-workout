@@ -1061,6 +1061,10 @@ From the spec's findings table, none of them started:
   read from yielding live tokens.
 - **#8, unknown `/api` paths (info).** They answer with Express's default HTML 404, not JSON.
 - **#9, password policy (info).** A length of 8 and nothing else.
-- **Not tested by the pen test:** the production site (proxy hops, HSTS, TLS), prompt injection
-  into the Gemini notes, and whether local storage (the outbox, the active session) is cleared at
-  sign-out.
+- **Not tested by the pen test:** the production site (proxy hops, HSTS, TLS). A second round of
+  local checks on 2026-12-17 covered the rest. Prompt injection into the Gemini notes found the
+  client data fenced and the notes rendered as text only. Local storage at sign-out found the
+  dashboard, weather and air-quality caches kept, keyed by email, showing a later visitor the
+  account's workouts and a location within about 200 m; sign-out now removes them for every
+  account, and an answer still out at sign-out no longer writes them back. Password change and
+  account deletion were limited per IP only.

@@ -998,6 +998,42 @@ describe("ambient data", () => {
         expect(result.current[errorKey]).toBe("");
       }
     );
+
+    // The reset runs at sign-out and account deletion. An answer still out
+    // then belongs to the account that left: it must not come back on screen,
+    // nor write that account's location into the cache the reset cleared.
+    test.each(
+      /** @type {const} */ ([
+        ["weather", "loadWeatherRecommendation", "/api/weather", "weatherData", WEATHER_KEY],
+        ["air quality", "loadAirQuality", "/api/air-quality", "airQualityData", AIR_KEY]
+      ])
+    )(
+      "the %s answer that arrives after the reset is discarded",
+      async (_label, method, path, key, cacheKey) => {
+        stubGeolocation();
+        const gate = deferred();
+        vi.stubGlobal(
+          "fetch",
+          vi.fn(async (url) => (String(url).includes(path) ? gate.promise : jsonResponse({})))
+        );
+        const { result } = ambient();
+
+        /** @type {Promise<unknown> | undefined} */
+        let loading;
+        await act(async () => {
+          loading = result.current[method]();
+        });
+        act(() => result.current.clearDashboardDataState());
+
+        gate.resolve(jsonResponse({ marker: "late" }));
+        await act(async () => {
+          await loading;
+        });
+
+        expect(result.current[key]).toBeNull();
+        expect(window.localStorage.getItem(cacheKey)).toBeNull();
+      }
+    );
   });
 
   describe("loading air quality", () => {

@@ -4,7 +4,7 @@
  * settings. App rebuilds them from its current state on every render.
  */
 import { clearActiveSession, readActiveSession, writeActiveSession } from "./activeSession";
-import { buildScopedCacheKey, removeJsonCache } from "./cache";
+import { buildScopedCacheKey, removeJsonCache, removeScopedCaches } from "./cache";
 import {
   AIR_QUALITY_CACHE_PREFIX,
   DASHBOARD_CACHE_PREFIX,
@@ -495,11 +495,15 @@ export const createAppEventHandlers = ({
     clearDashboardDataState();
     clearDashboardToast();
     resetPersonalFlow();
-    // The dashboard cache stays for this account's return, but the kept sign-in
-    // goes: with it, a launch with no answer from the server would sign the
-    // visitor back in. So does an open in-gym session, which is this account's.
+    // The kept sign-in goes: with it, a launch with no answer from the server
+    // would sign the visitor back in. So does an open in-gym session, which is
+    // this account's. The dashboard, weather and air-quality copies go for
+    // every account, earlier sign-outs' included: on a shared device they show
+    // the next visitor an email, workouts and a location. Other accounts'
+    // unsent entries stay, to be sent when those accounts sign in again.
     removeJsonCache(SESSION_CACHE_KEY);
     clearActiveSession(user);
+    removeScopedCaches([DASHBOARD_CACHE_PREFIX, WEATHER_CACHE_PREFIX, AIR_QUALITY_CACHE_PREFIX]);
     go("/");
     // Any answer but OK, the server's 503 included, means the session may still
     // be valid in the store until it expires, so the visitor is told.
