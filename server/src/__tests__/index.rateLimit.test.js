@@ -67,12 +67,15 @@ let running = [];
 // dotenv.config() at module scope and dotenv fills in keys that are absent, so
 // deleting one would hand the app whatever server/.env says rather than the
 // value the test asked for.
+// With `production`, the app is imported as it runs on Render, where index.js
+// trusts one proxy; under Vitest that skips the env check and the startup.
 /**
  * @param {string} limited
+ * @param {{ production?: boolean }} [options]
  */
-const startApp = async (limited) => {
+const startApp = async (limited, { production = false } = {}) => {
   vi.resetModules();
-  const keys = [...LIMIT_KEYS, "CLIENT_DIST_PATH", "GEMINI_API_KEY"];
+  const keys = [...LIMIT_KEYS, "CLIENT_DIST_PATH", "GEMINI_API_KEY", "NODE_ENV"];
   const previous = keys.map((key) => process.env[key]);
   LIMIT_KEYS.forEach((key) => {
     process.env[key] = key === limited ? "1" : OUT_OF_THE_WAY;
@@ -82,6 +85,7 @@ const startApp = async (limited) => {
   // import the app builds no Gemini client, so a generate request that passes
   // every limiter answers 500 instead of calling the real API.
   process.env.GEMINI_API_KEY = "";
+  if (production) process.env.NODE_ENV = "production";
 
   /** @type {import("express").Express} */
   let app;
@@ -232,6 +236,26 @@ describe("rate limiters", () => {
     expect(await second.json()).toEqual({
       error: "Too many requests. Please try again shortly."
     });
+  });
+
+  // Behind Render every request arrives from the proxy's socket with one
+  // X-Forwarded-For entry. Trusting exactly one hop gives each client its own
+  // budget, and an address a caller puts on the left changes nothing: trusting
+  // none would key everyone on the socket, and trusting two would key on the
+  // caller's own entry.
+  test("in production, keys the per-IP limits on the one entry Render's proxy adds", async () => {
+    const baseUrl = await startApp("API_RATE_LIMIT_MAX", { production: true });
+    /** @param {string} forwardedFor */
+    const health = (forwardedFor) =>
+      fetch(`${baseUrl}/api/health`, { headers: { "X-Forwarded-For": forwardedFor } });
+
+    const client = await health("203.0.113.7");
+    const otherClient = await health("198.51.100.2");
+    const forgedLeft = await health("192.0.2.99, 203.0.113.7");
+
+    expect(client.status).toBe(200);
+    expect(otherClient.status).toBe(200);
+    expect(forgedLeft.status).toBe(429);
   });
 
   test("the auth limiter answers sign-in attempts with its own message", async () => {

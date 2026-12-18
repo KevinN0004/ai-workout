@@ -1068,4 +1068,7 @@ From the spec's findings table, none of them started:
   account's workouts and a location within about 200 m; sign-out now removes them for every
   account, and an answer still out at sign-out no longer writes them back. Password change and
   account deletion were limited per IP only; wrong passwords on them are now also limited per
-  account (`CREDENTIAL_ACCOUNT_RATE_LIMIT_*`, 10 in 15 minutes, one budget for both).
+  account (`CREDENTIAL_ACCOUNT_RATE_LIMIT_*`, 10 in 15 minutes, one budget for both). On the
+  live service, requests reach the app with one `X-Forwarded-For` entry (read on 2026-12-18
+  from a temporary count-only log line, #567), so trusting one proxy is right; a test in
+  `index.rateLimit.test.js` now holds `trust proxy` at 1.
