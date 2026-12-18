@@ -197,3 +197,40 @@ describe("the policy's Sentry allowances", () => {
     expect(directive(policy, "worker-src")).toBe("");
   });
 });
+
+// HSTS keeps browsers on HTTPS for a year once they have seen the site over it,
+// and covers every response, the SPA's pages included. It is off outside
+// production, where it would hold the browser to HTTPS on localhost. There is
+// no preload: that needs a domain of the app's own (D4).
+describe("the HSTS header", () => {
+  // NODE_ENV is read once at import, so each case gets a freshly imported app;
+  // the key is always assigned back, never deleted, for the dotenv reason above.
+  /**
+   * @param {string} nodeEnv
+   * @param {string} path
+   */
+  const hstsIn = async (nodeEnv, path) => {
+    vi.resetModules();
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = nodeEnv;
+    try {
+      const { app: freshApp } = await import("../index.js");
+      const response = await request(freshApp).get(path);
+      return response.headers["strict-transport-security"];
+    } finally {
+      if (previous === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previous;
+    }
+  };
+
+  test.each(["/api/health", "/", "/api/no-such-route"])(
+    "is sent in production on %s, for a year and every subdomain",
+    async (path) => {
+      expect(await hstsIn("production", path)).toBe("max-age=31536000; includeSubDomains");
+    }
+  );
+
+  test.each(["development", "test"])("is not sent when NODE_ENV is %s", async (nodeEnv) => {
+    expect(await hstsIn(nodeEnv, "/api/health")).toBeUndefined();
+  });
+});
