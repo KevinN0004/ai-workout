@@ -338,9 +338,9 @@ export default function useDashboardData({
   }, [airCacheKey, user]);
 
   // Every new dashboard is written through to the cache. A cleared one (logout)
-  // is not, which is what keeps the cache for the same account's return, and
-  // neither is one read back from the cache: its updatedAt is the age App's
-  // offline notice reports, and a restored copy is not new.
+  // is not, so the copy sign-out removes is not written back, and neither is
+  // one read back from the cache: its updatedAt is the age App's offline notice
+  // reports, and a restored copy is not new.
   useEffect(() => {
     if (!dashboardCacheKey || !dashboard || restoredDashboardsRef.current.has(dashboard)) return;
     writeJsonCache(dashboardCacheKey, {
@@ -444,6 +444,10 @@ export default function useDashboardData({
   }, [isDashboardRoute, user]);
 
   const clearDashboardDataState = useCallback(() => {
+    // A weather or air-quality answer still out is the leaving account's: a
+    // new stamp makes it drop its reading rather than show or cache it.
+    weatherRequestRef.current += 1;
+    airRequestRef.current += 1;
     setDashboard(null);
     setDashLoading(false);
     setDashError("");

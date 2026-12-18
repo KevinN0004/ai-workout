@@ -71,6 +71,36 @@ export const removeJsonCache = (key) => {
 };
 
 /**
+ * Deletes every account's entry under each of `prefixes`: each key that starts
+ * with a prefix and its `:`, whatever scope follows. A removal that throws is
+ * skipped and the rest go on, as are all of them when storage is not there.
+ * @param {string[]} prefixes
+ */
+export const removeScopedCaches = (prefixes) => {
+  if (typeof window === "undefined") return;
+  try {
+    const storage = window.localStorage;
+    if (!storage) return;
+    const starts = prefixes.map((prefix) => `${prefix}:`);
+    // Collected first: removing while walking the indexes shifts them.
+    const keys = [];
+    for (let i = 0; i < storage.length; i += 1) {
+      const key = storage.key(i);
+      if (key && starts.some((start) => key.startsWith(start))) keys.push(key);
+    }
+    for (const key of keys) {
+      try {
+        storage.removeItem(key);
+      } catch {
+        // One key that cannot go must not keep the others.
+      }
+    }
+  } catch {
+    // Blocked site data: reading the property throws, and there is nothing to clear.
+  }
+};
+
+/**
  * The value of cookie `name`, URI-decoded (raw when it does not decode), or ""
  * when it is not set. Only cookies without HttpOnly are visible here; the CSRF
  * cookie is one, the session cookie is not.
