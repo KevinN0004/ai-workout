@@ -81,3 +81,44 @@ describe("request logging in index.js", () => {
     }
   });
 });
+
+// The proxy hop line counts X-Forwarded-For entries so Render's proxy count can
+// be read from its logs; it must never carry an address.
+describe("the proxy hop line in index.js", () => {
+  /** @param {Record<string, string>} headers */
+  const health = (headers) => fetch(`${baseUrl}/api/health`, { headers });
+  const hopLines = () => lines.filter((line) => line.event === "proxy_hops");
+
+  test("logs each count of forwarded-for entries once, without the addresses", async () => {
+    const chain = {
+      "X-Forwarded-For": "203.0.113.7, 198.51.100.2",
+      "CF-Connecting-IP": "203.0.113.7"
+    };
+    await health(chain);
+    await health(chain);
+    await health({ "X-Forwarded-For": "203.0.113.7" });
+
+    const two = hopLines().filter((line) => line.forwardedForEntries === 2);
+    const one = hopLines().filter((line) => line.forwardedForEntries === 1);
+    expect(two).toEqual([
+      expect.objectContaining({ forwardedForEntries: 2, cfConnectingIp: true, path: "/api/health" })
+    ]);
+    expect(one).toEqual([
+      expect.objectContaining({ forwardedForEntries: 1, cfConnectingIp: false })
+    ]);
+    for (const line of hopLines()) {
+      expect(JSON.stringify(line)).not.toMatch(/203\.0|198\.51/);
+    }
+  });
+
+  test("stops after five counts, so forged headers cannot fill the log", async () => {
+    for (let entries = 3; entries <= 12; entries += 1) {
+      const header = Array.from({ length: entries }, (_, i) => `192.0.2.${i + 1}`).join(", ");
+      await health({ "X-Forwarded-For": header });
+    }
+
+    const counts = hopLines().map((line) => line.forwardedForEntries);
+    expect(counts).toHaveLength(5);
+    expect(new Set(counts).size).toBe(5);
+  });
+});
