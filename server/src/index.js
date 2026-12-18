@@ -195,6 +195,34 @@ app.use(
   })
 );
 
+// Temporary: counts the X-Forwarded-For entries requests arrive with, so the
+// number of proxies in front of the app can be read from Render's logs and
+// `trust proxy` set to match. It logs a count and whether CF-Connecting-IP is
+// present, never an address, once per count and at most five per process.
+// Remove it once the count is read.
+const PROXY_HOP_LOG_LIMIT = 5;
+/** @type {Set<number>} */
+const proxyHopCountsSeen = new Set();
+app.use((req, _res, next) => {
+  if (proxyHopCountsSeen.size < PROXY_HOP_LOG_LIMIT) {
+    const forwardedFor = req.get("x-forwarded-for") ?? "";
+    const entries = forwardedFor.split(",").filter((entry) => entry.trim()).length;
+    if (!proxyHopCountsSeen.has(entries)) {
+      proxyHopCountsSeen.add(entries);
+      logger.info(
+        {
+          event: "proxy_hops",
+          forwardedForEntries: entries,
+          cfConnectingIp: Boolean(req.get("cf-connecting-ip")),
+          path: req.path
+        },
+        `A request arrived with ${entries} X-Forwarded-For entries.`
+      );
+    }
+  }
+  next();
+});
+
 // The client reports to Sentry when it is built with VITE_SENTRY_DSN (see
 // client/src/app/errorTracking.js). Render hands a service's variables to both
 // the Docker build and this process, so the policy derives the one ingest
