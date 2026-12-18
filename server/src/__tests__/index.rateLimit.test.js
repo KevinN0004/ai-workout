@@ -10,8 +10,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vite
 /** @typedef {import("../services/http/errorResponseService.js").ErrorBody} ErrorBody */
 /** @typedef {Pick<import("../services/platform/metricsService.js").Metrics, "rateLimited">} MetricsRead */
 
-// The eight /api limiters are the app's only defence against credential stuffing
-// and against callers burning the Gemini quota, and an eighth bounds the SPA
+// The nine /api limiters are the app's only defence against credential stuffing
+// and against callers burning the Gemini quota, and a tenth bounds the SPA
 // shell's file read. index.test.js loops until it sees *a* 429 on
 // /api/generate but never asserts which limiter answered, so this file does:
 // each limiter has a case that expects its own 429 body, and one case checks
@@ -33,6 +33,7 @@ const LIMIT_KEYS = [
   "LOGIN_EMAIL_RATE_LIMIT_MAX",
   "SIGNUP_EXISTING_RATE_LIMIT_MAX",
   "CREDENTIAL_RATE_LIMIT_MAX",
+  "CREDENTIAL_ACCOUNT_RATE_LIMIT_MAX",
   "GENERATE_RATE_LIMIT_MAX",
   "ANON_GENERATE_RATE_LIMIT_MAX",
   "GENERATE_DAILY_LIMIT",
@@ -713,5 +714,197 @@ describe("the per-IP limit on sign-ups for an existing email", () => {
     } finally {
       await deleteAccounts(baseUrl, sids);
     }
+  });
+});
+
+const CHANGED_PASSWORD = "ChangedPass456!x";
+const WRONG_PASSWORD = "NotThePassword789!";
+
+// A password check past the CSRF check, on the session `sid`, sent from
+// `localAddress`: a password change or an account deletion. Answers with the
+// session a successful password change sets, or `sid` when it sets none.
+/**
+ * @param {string} baseUrl
+ * @param {{ method: "POST" | "DELETE", path: string, sid?: string, body: object, localAddress: string }} attempt
+ * @returns {Promise<{ status: number | undefined, body: ErrorBody, sid: string }>}
+ */
+const sendCredential = (baseUrl, { method, path, sid = "", body, localAddress }) =>
+  new Promise((resolve, reject) => {
+    const payload = JSON.stringify(body);
+    const req = http.request(
+      {
+        host: "127.0.0.1",
+        port: new URL(baseUrl).port,
+        path,
+        method,
+        localAddress,
+        headers: {
+          "Content-Type": "application/json",
+          "Content-Length": Buffer.byteLength(payload),
+          Cookie: `${sid ? `${sid}; ` : ""}csrfToken=${CSRF}`,
+          "x-csrf-token": CSRF
+        }
+      },
+      (res) => {
+        let data = "";
+        res.setEncoding("utf8");
+        res.on("data", (chunk) => {
+          data += chunk;
+        });
+        res.on("end", () => {
+          const set = (res.headers["set-cookie"] || []).join(";").match(/sid=[^;]+/)?.[0] || "";
+          resolve({ status: res.statusCode, body: JSON.parse(data), sid: set || sid });
+        });
+      }
+    );
+    req.on("error", reject);
+    req.end(payload);
+  });
+
+/**
+ * A wrong-password change on `sid`, with a new password the policy accepts, so
+ * the route answers 401.
+ * @param {string} baseUrl
+ * @param {string} sid
+ * @param {string} localAddress
+ */
+const wrongPasswordChange = (baseUrl, sid, localAddress) =>
+  sendCredential(baseUrl, {
+    method: "POST",
+    path: "/api/auth/password",
+    sid,
+    body: { currentPassword: WRONG_PASSWORD, newPassword: CHANGED_PASSWORD },
+    localAddress
+  });
+
+/**
+ * Deletes an account through a fresh app whose limits are all out of the way:
+ * the app under test may have spent this account's limit, and each app keeps
+ * its own sessions, so this one signs in first.
+ * @param {string} email
+ * @param {string} password
+ */
+const deleteAccountElsewhere = async (email, password) => {
+  const baseUrl = await startApp("");
+  const headers = {
+    "Content-Type": "application/json",
+    Cookie: `csrfToken=${CSRF}`,
+    "x-csrf-token": CSRF
+  };
+  const login = await fetch(`${baseUrl}/api/auth/login`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ email, password })
+  });
+  const sid = (login.headers.get("set-cookie") || "").match(/sid=[^;]+/)?.[0] || "";
+  const deleted = await fetch(`${baseUrl}/api/auth/me`, {
+    method: "DELETE",
+    headers: { ...headers, Cookie: `${sid}; csrfToken=${CSRF}` },
+    body: JSON.stringify({ password })
+  });
+  // A failure here would leave the account in the database, so it fails the case.
+  expect(deleted.status).toBe(200);
+};
+
+// Password change and account deletion check the caller's current password.
+// The per-IP limit cannot stop a stolen session guessing from many addresses,
+// so wrong passwords are also counted per account, on one budget for both
+// routes. Each case signs up its own accounts and uses its own addresses.
+describe("the per-account limit on password checks", () => {
+  test("refuses a second wrong password for one account, from any IP or either route", async () => {
+    const baseUrl = await startApp("CREDENTIAL_ACCOUNT_RATE_LIMIT_MAX");
+    const email = freshSignupEmail();
+    const created = await postSignup(baseUrl, { email, localAddress: "127.0.0.8" });
+
+    try {
+      const wrong = await wrongPasswordChange(baseUrl, created.sid, "127.0.0.8");
+      const before = /** @type {MetricsRead} */ (
+        await (await fetch(`${baseUrl}/api/metrics`)).json()
+      );
+      const limited = await sendCredential(baseUrl, {
+        method: "DELETE",
+        path: "/api/auth/me",
+        sid: created.sid,
+        body: { password: WRONG_PASSWORD },
+        localAddress: "127.0.0.9"
+      });
+      const after = /** @type {MetricsRead} */ (
+        await (await fetch(`${baseUrl}/api/metrics`)).json()
+      );
+
+      expect(created.status).toBe(200);
+      expect(wrong.status).toBe(401);
+      expect(limited.status).toBe(429);
+      expect(limited.body).toEqual({ error: "Too many attempts. Please try again later." });
+      expect(after.rateLimited).toBe(before.rateLimited + 1);
+    } finally {
+      await deleteAccountElsewhere(email, SIGNUP_PASSWORD);
+    }
+  });
+
+  test("does not count a password change that succeeds or a new password the policy refuses", async () => {
+    const baseUrl = await startApp("CREDENTIAL_ACCOUNT_RATE_LIMIT_MAX");
+    const localAddress = "127.0.0.10";
+    const email = freshSignupEmail();
+    const created = await postSignup(baseUrl, { email, localAddress });
+    let password = SIGNUP_PASSWORD;
+
+    try {
+      const refused = await sendCredential(baseUrl, {
+        method: "POST",
+        path: "/api/auth/password",
+        sid: created.sid,
+        body: { currentPassword: SIGNUP_PASSWORD, newPassword: "short" },
+        localAddress
+      });
+      const changed = await sendCredential(baseUrl, {
+        method: "POST",
+        path: "/api/auth/password",
+        sid: created.sid,
+        body: { currentPassword: SIGNUP_PASSWORD, newPassword: CHANGED_PASSWORD },
+        localAddress
+      });
+      if (changed.status === 200) password = CHANGED_PASSWORD;
+      // Had either counted, with the limit at 1, this would be 429.
+      const wrong = await wrongPasswordChange(baseUrl, changed.sid, localAddress);
+
+      expect(refused.status).toBe(400);
+      expect(changed.status).toBe(200);
+      expect(wrong.status).toBe(401);
+    } finally {
+      await deleteAccountElsewhere(email, password);
+    }
+  });
+
+  test("leaves another account alone", async () => {
+    const baseUrl = await startApp("CREDENTIAL_ACCOUNT_RATE_LIMIT_MAX");
+    const localAddress = "127.0.0.11";
+    const emails = [freshSignupEmail(), freshSignupEmail()];
+    const [first, second] = [
+      await postSignup(baseUrl, { email: emails[0], localAddress }),
+      await postSignup(baseUrl, { email: emails[1], localAddress })
+    ];
+
+    try {
+      await wrongPasswordChange(baseUrl, first.sid, localAddress);
+      const firstAgain = await wrongPasswordChange(baseUrl, first.sid, localAddress);
+      const other = await wrongPasswordChange(baseUrl, second.sid, localAddress);
+
+      expect(firstAgain.status).toBe(429);
+      expect(other.status).toBe(401);
+    } finally {
+      await Promise.all(emails.map((email) => deleteAccountElsewhere(email, SIGNUP_PASSWORD)));
+    }
+  });
+
+  test("leaves a request with no session to the route, which answers 401", async () => {
+    const baseUrl = await startApp("CREDENTIAL_ACCOUNT_RATE_LIMIT_MAX");
+
+    const first = await wrongPasswordChange(baseUrl, "", "127.0.0.12");
+    const second = await wrongPasswordChange(baseUrl, "", "127.0.0.12");
+
+    expect(first.status).toBe(401);
+    expect(second.status).toBe(401);
+    expect(second.body).toEqual({ error: "Not signed in." });
   });
 });
