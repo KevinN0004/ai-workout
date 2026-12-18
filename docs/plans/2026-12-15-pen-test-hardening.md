@@ -1046,29 +1046,46 @@ with the Step 6 answer in the body. Report and wait.
 
 ## Left for the owner
 
-From the spec's findings table, none of them started:
+Still open:
 
 - **#2, signup enumeration (medium-low).** Signup answers 409 for an existing email. Since
-  2026-12-16 those answers are limited per IP (`SIGNUP_EXISTING_RATE_LIMIT_*`, 5 an hour), which
-  slows checking from one address but leaves the 409. Closing it means answering a new and an
-  existing email alike, which needs email verification and so a sending domain: part of D4.
+  2026-12-17 those answers are limited per IP (`SIGNUP_EXISTING_RATE_LIMIT_*`, 5 an hour, #563,
+  `0fc92df`), which slows checking from one address but leaves the 409. Closing it means
+  answering a new and an existing email alike, which needs email verification and so a sending
+  domain: part of D4.
 - **#3, `__Host-` cookie names (low).** A prerequisite for D4: rename `sid` and `csrfToken` in
   production before a custom domain ships. The spec's section 4 lists what changes; every user
   is signed out once.
-- **#6, GCM tag length (info).** `tokenCipher.js` calls `createDecipheriv` without
-  `authTagLength`.
-- **#7, session keys (info).** Raw session tokens are the Redis keys; a hash would keep a Redis
-  read from yielding live tokens.
-- **#8, unknown `/api` paths (info).** They answer with Express's default HTML 404, not JSON.
-- **#9, password policy (info).** A length of 8 and nothing else.
-- **Not tested by the pen test:** the production site (proxy hops, HSTS, TLS). A second round of
-  local checks on 2026-12-17 covered the rest. Prompt injection into the Gemini notes found the
-  client data fenced and the notes rendered as text only. Local storage at sign-out found the
-  dashboard, weather and air-quality caches kept, keyed by email, showing a later visitor the
-  account's workouts and a location within about 200 m; sign-out now removes them for every
-  account, and an answer still out at sign-out no longer writes them back. Password change and
-  account deletion were limited per IP only; wrong passwords on them are now also limited per
-  account (`CREDENTIAL_ACCOUNT_RATE_LIMIT_*`, 10 in 15 minutes, one budget for both). On the
-  live service, requests reach the app with one `X-Forwarded-For` entry (read on 2026-12-18
-  from a temporary count-only log line, #567), so trusting one proxy is right; a test in
-  `index.rateLimit.test.js` now holds `trust proxy` at 1.
+- **The live site's HSTS header and TLS setup** were not checked. The pen test ran against a
+  local server, and only a request to the live site shows either.
+
+Fixed after the close-out, each on the owner's word (merge commits from
+`gh pr view N --json mergeCommit`):
+
+- **#6, GCM tag length:** #559 (`c48eb51`, 2026-12-15). Sealed Strava tokens open only with the
+  full 16-byte tag; a cut tag had opened before.
+- **#7, session keys:** #560 (`6a608e3`, 2026-12-16). Redis keys sessions by a hash of the token.
+  Everyone signed in was signed out once, as the owner chose over a fallback.
+- **#8, unknown `/api` paths:** #558 (`0431f37`, 2026-12-15). They answer with a JSON 404.
+- **#9, password policy:** #561 (`0844663`, 2026-12-16). A new password needs 12 characters and
+  must not be on a bundled list of 1,197 common passwords; existing accounts still sign in.
+- **A vite dev-server advisory:** #564 (`c66a0e9`, 2026-12-17), not one of the findings.
+
+A second round of local checks on 2026-12-17 found three more, all fixed:
+
+- **Sign-out kept the local caches.** The dashboard, weather and air-quality caches stayed,
+  keyed by email, showing a later visitor the account's workouts and a location within about
+  200 m. Sign-out now removes them for every account, and an answer still out at sign-out no
+  longer writes them back: #565 (`ed143c4`, 2026-12-18).
+- **Password checks were limited per IP only.** Wrong passwords at a password change or an
+  account deletion are now also limited per account (`CREDENTIAL_ACCOUNT_RATE_LIMIT_*`, 10 in 15
+  minutes, one budget for both): #566 (`6282ba6`, 2026-12-18).
+- **`trust proxy` was unchecked against Render.** A temporary count-only log line (#567,
+  `8811b13`) showed requests reaching the live service with one `X-Forwarded-For` entry, so
+  trusting one proxy is right. #568 (`f1c0775`, 2026-12-18) removed the line and added a test in
+  `index.rateLimit.test.js` that holds `trust proxy` at 1.
+
+The rest of that round came back clean: prompt injection into the Gemini notes (the client
+data is fenced and the notes render as text only), client rendering, the service worker, Strava's
+OAuth state and webhook, error masking and logs, SSRF, ReDoS, profile fields passed through, and
+the production dependencies (no advisories).
