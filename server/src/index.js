@@ -329,6 +329,16 @@ const credentialRateLimitWindowMs = toPositiveInt(
   10 * 60 * 1000
 );
 const credentialRateLimitMax = toPositiveInt(process.env.CREDENTIAL_RATE_LIMIT_MAX, 10);
+// Wrong passwords on those two routes for one account, from any IP. The per-IP
+// limit above cannot stop a stolen session guessing from many addresses.
+const credentialAccountRateLimitWindowMs = toPositiveInt(
+  process.env.CREDENTIAL_ACCOUNT_RATE_LIMIT_WINDOW_MS,
+  15 * 60 * 1000
+);
+const credentialAccountRateLimitMax = toPositiveInt(
+  process.env.CREDENTIAL_ACCOUNT_RATE_LIMIT_MAX,
+  10
+);
 const generateRateLimitWindowMs = toPositiveInt(
   process.env.GENERATE_RATE_LIMIT_WINDOW_MS,
   10 * 60 * 1000
@@ -718,6 +728,42 @@ const credentialLimiter = rateLimit({
   }
 });
 
+// Keyed on the signed-in user, which attachOptionalUser sets ahead of it, and
+// only a wrong password (the routes' 401) is counted: a change that succeeds,
+// or a new password the policy refuses, gives its count back. One budget for
+// both routes, answered as credentialLimiter answers, and with no RateLimit
+// headers, which would overwrite credentialLimiter's. With no session there is
+// nothing to key on, and the route's requireAuth answers 401.
+/** @param {import("express").Request} req */
+const credentialAccountKey = (req) =>
+  String(/** @type {{ id?: unknown } | null | undefined} */ (req.user)?.id ?? "");
+
+const credentialAccountLimiter = rateLimit({
+  windowMs: credentialAccountRateLimitWindowMs,
+  limit: credentialAccountRateLimitMax,
+  store: rateLimitStore("credential_account"),
+  standardHeaders: false,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (_req, res) => res.statusCode !== 401,
+  skip: (req) => !credentialAccountKey(req),
+  keyGenerator: credentialAccountKey,
+  handler: (req, res) => {
+    metrics.rateLimited += 1;
+    // The account is left out of the log.
+    req.log?.warn(
+      {
+        event: "rate_limited",
+        scope: "credential_account",
+        method: req.method,
+        path: requestLogPath(req)
+      },
+      "Credential verification rate limited for one account."
+    );
+    res.status(429).json({ error: "Too many attempts. Please try again later." });
+  }
+});
+
 const generateLimiter = rateLimit({
   windowMs: generateRateLimitWindowMs,
   limit: generateRateLimitMax,
@@ -846,6 +892,9 @@ app.post("/api/generate", generateDailyLimiter);
 app.post("/api/auth/login", loginEmailLimiter);
 // After the CSRF check for the same reason: a forged post cannot spend it.
 app.post("/api/auth/signup", signupExistingLimiter);
+// After the CSRF check too, so a forged post cannot spend an account's budget.
+app.post("/api/auth/password", attachOptionalUser, credentialAccountLimiter);
+app.delete("/api/auth/me", attachOptionalUser, credentialAccountLimiter);
 
 // ---- API routes -------------------------------------------------------------
 registerApiRoutes(app, {

@@ -125,7 +125,11 @@ describe("validateEnv", () => {
     ["CREDENTIAL_RATE_LIMIT_WINDOW_MS", "ten minutes", "must be a number"],
     ["CREDENTIAL_RATE_LIMIT_WINDOW_MS", "500", "must be >= 1000"],
     ["CREDENTIAL_RATE_LIMIT_MAX", "ten", "must be a number"],
-    ["CREDENTIAL_RATE_LIMIT_MAX", "0", "must be >= 1"]
+    ["CREDENTIAL_RATE_LIMIT_MAX", "0", "must be >= 1"],
+    ["CREDENTIAL_ACCOUNT_RATE_LIMIT_WINDOW_MS", "fifteen minutes", "must be a number"],
+    ["CREDENTIAL_ACCOUNT_RATE_LIMIT_WINDOW_MS", "500", "must be >= 1000"],
+    ["CREDENTIAL_ACCOUNT_RATE_LIMIT_MAX", "ten", "must be a number"],
+    ["CREDENTIAL_ACCOUNT_RATE_LIMIT_MAX", "0", "must be >= 1"]
   ])("rejects %s=%s", (name, value, message) => {
     const errors = validateEnv({ ...validEnv, [name]: value });
     expect(errors).toHaveLength(1);
