@@ -1056,8 +1056,6 @@ Still open:
 - **#3, `__Host-` cookie names (low).** A prerequisite for D4: rename `sid` and `csrfToken` in
   production before a custom domain ships. The spec's section 4 lists what changes; every user
   is signed out once.
-- **The live site's HSTS header and TLS setup** were not checked. The pen test ran against a
-  local server, and only a request to the live site shows either.
 
 Fixed after the close-out, each on the owner's word (merge commits from
 `gh pr view N --json mergeCommit`):
@@ -1089,3 +1087,14 @@ The rest of that round came back clean: prompt injection into the Gemini notes (
 data is fenced and the notes render as text only), client rendering, the service worker, Strava's
 OAuth state and webhook, error masking and logs, SSRF, ReDoS, profile fields passed through, and
 the production dependencies (no advisories).
+
+The live site's HSTS header and TLS setup, which a local server cannot show, were checked against
+the live service on 2026-12-19 and need no change:
+
+- **HSTS:** `max-age=31536000; includeSubDomains` on the shell and on `/api/health`, the header
+  #570 (`6dbd32f`) holds in a test. A plain `http://` request answers 301 to `https://`.
+- **TLS:** TLS 1.0 and 1.1 are refused by the server, TLS 1.2 offers only forward-secret AEAD
+  ciphers (AES-GCM and ChaCha20, no CBC, SHA-1 or 3DES), and TLS 1.3 is on.
+- **Certificate:** Render's `*.onrender.com` certificate from Google Trust Services; the chain
+  verifies, and Render renews it. Requests reach the app through Cloudflare and Render, so TLS is
+  their setting, with nothing in this repository to change.
