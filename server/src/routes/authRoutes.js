@@ -71,7 +71,7 @@ import { sessionErrorStatus } from "../services/auth/sessionService.js";
  * repositories and password functions from the shared `deps` object. Every
  * failed password check counts toward `metrics.authFailures`, which
  * /api/metrics reports. Signup and login both start a session that defaults to
- * "remember me". A route that reads or writes a session answers 503 when the
+ * "remember me"; without it the server keeps the session a shorter time. A route that reads or writes a session answers 503 when the
  * session store is unavailable (see sessionErrorStatus), and 500 otherwise.
  *
  * @param {import("express").Express} app
@@ -230,7 +230,7 @@ export const registerAuthRoutes = (app, deps) => {
       await createUser(newUser);
       let token;
       try {
-        token = await createSession(newUser.id);
+        token = await createSession(newUser.id, rememberMe);
       } catch (sessionErr) {
         try {
           await deleteUser({ userId: newUser.id });
@@ -305,7 +305,7 @@ export const registerAuthRoutes = (app, deps) => {
       // Sign in: a session cookie and a new CSRF token, both set only once
       // createSession has stored the session, which then replaces the one this
       // device held before.
-      const token = await createSession(user.id);
+      const token = await createSession(user.id, rememberMe);
       await endPreviousSession(req);
       setSessionCookie(res, token, rememberMe);
       // Replaces the signed-out CSRF token, as signup does.
@@ -381,10 +381,11 @@ export const registerAuthRoutes = (app, deps) => {
       // session still answers 503: the password has changed, but this device
       // holds no valid session and signs in again with the new password.
       await endPreviousSession(req);
-      const token = await createSession(/** @type {AuthUser} */ (req.user).id);
-      // rememberMe is not recoverable from the old session, which stores only
-      // userId and createdAt. Defaulting to true matches signup and login.
-      setSessionCookie(res, token, true);
+      // The replacement keeps the old session's "Remember me", which requireAuth
+      // read; a session stored before that choice was kept counts as remembered.
+      const rememberMe = req.rememberMe ?? true;
+      const token = await createSession(/** @type {AuthUser} */ (req.user).id, rememberMe);
+      setSessionCookie(res, token, rememberMe);
 
       res.json({ ok: true });
     } catch (err) {

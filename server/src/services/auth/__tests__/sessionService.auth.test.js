@@ -42,6 +42,7 @@ const buildService = (overrides = {}) =>
     logger,
     findUserById,
     sessionTtlMs: 1000 * 60,
+    browserSessionTtlMs: 1000 * 30,
     cookieSecure: "",
     csrfCookieName: "csrfToken",
     csrfHeaderName: "x-csrf-token",
@@ -321,6 +322,30 @@ describe("the session lifecycle", () => {
     expect(await service.getSessionUser(req)).toBeNull();
     expect(findUserById).not.toHaveBeenCalled();
   });
+
+  // "Remember me" off keeps the cookie to the browser session, and the server
+  // ends the session at the shorter lifetime even if the browser keeps it.
+  test("a session without Remember me ends at the shorter lifetime", async () => {
+    const service = buildService({ sessionTtlMs: 1000 * 60, browserSessionTtlMs: 10 });
+    const remembered = await service.createSession("u-1", true);
+    const forgotten = await service.createSession("u-1", false);
+
+    await new Promise((resolve) => setTimeout(resolve, 25));
+
+    /** @param {string} token */
+    const cookieFor = (token) => buildReq({ headers: { cookie: `sid=${token}` } });
+    expect(await service.getSessionUser(cookieFor(forgotten))).toBeNull();
+    expect(await service.getSessionUser(cookieFor(remembered))).toMatchObject({ id: "u-1" });
+  });
+
+  test("a session is remembered when the choice is left out", async () => {
+    const service = buildService({ sessionTtlMs: 1000 * 60, browserSessionTtlMs: 10 });
+    const req = await withSession(service);
+
+    await new Promise((resolve) => setTimeout(resolve, 25));
+
+    expect(await service.getSessionUser(req)).toMatchObject({ id: "u-1" });
+  });
 });
 
 describe("requireAuth", () => {
@@ -334,6 +359,18 @@ describe("requireAuth", () => {
 
     expect(req.user).toMatchObject({ id: "u-1" });
     expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  // The password change reads it, to give its replacement session the same
+  // lifetime.
+  test.each([true, false])("passes on the session's rememberMe %s", async (rememberMe) => {
+    const service = buildService();
+    const token = await service.createSession("u-1", rememberMe);
+    const req = buildReq({ headers: { cookie: `sid=${token}` } });
+
+    await service.requireAuth(req, buildRes(), vi.fn());
+
+    expect(req.rememberMe).toBe(rememberMe);
   });
 
   test("answers 401 without a session", async () => {

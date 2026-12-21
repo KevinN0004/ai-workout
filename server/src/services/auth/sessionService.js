@@ -28,8 +28,10 @@ const REDIS_SESSION_REPLY_TIMEOUT_MS = 2000;
 /** @typedef {ReturnType<typeof createClient>} RedisClient */
 
 /**
- * A session as the store keeps it: whose it is, and when it began, in ms.
- * @typedef {{ userId: string, createdAt: number }} StoredSession
+ * A session as the store keeps it: whose it is, when it began, in ms, and
+ * whether it was made with "Remember me". A session stored before that choice
+ * was kept has no `rememberMe`, and counts as remembered.
+ * @typedef {{ userId: string, createdAt: number, rememberMe?: boolean }} StoredSession
  */
 
 /**
@@ -164,6 +166,8 @@ export const tokensMatch = (a, b) => {
  *
  * @param {object} deps `findUserById` (from authUserService) loads a session's user, the
  *   user row alone.
+ *   `sessionTtlMs` is how long the server keeps a remembered session, and
+ *   `browserSessionTtlMs` one made with "Remember me" off.
  *   `cookieSecure` is "; Secure" or "", appended to every cookie.
  *   `csrfUnsafeMethods` is the set of methods `requireCsrfToken` checks, and
  *   `redisSessionKeyPrefix` namespaces the session keys in Redis.
@@ -172,6 +176,7 @@ export const tokensMatch = (a, b) => {
  * @param {(value: unknown, maxLen?: number) => string} deps.toShortText
  * @param {ReturnType<typeof import("./authUserService.js").createAuthUserService>["findUserById"]} deps.findUserById
  * @param {number} deps.sessionTtlMs
+ * @param {number} deps.browserSessionTtlMs
  * @param {string} deps.cookieSecure
  * @param {string} deps.csrfCookieName
  * @param {string} deps.csrfHeaderName
@@ -185,6 +190,7 @@ export const createSessionService = ({
   toShortText,
   findUserById,
   sessionTtlMs,
+  browserSessionTtlMs,
   cookieSecure,
   csrfCookieName,
   csrfHeaderName,
@@ -249,10 +255,16 @@ export const createSessionService = ({
   const sessionRedisKey = (token) =>
     `${redisSessionKeyPrefix}${crypto.createHash("sha256").update(token).digest("hex")}`;
 
+  // How long the server keeps a session: the full lifetime, or the shorter
+  // one when it was made with "Remember me" off.
+  /** @param {StoredSession} session */
+  const lifetimeOf = (session) =>
+    session.rememberMe === false ? browserSessionTtlMs : sessionTtlMs;
+
   const pruneExpiredInMemorySessions = () => {
     const now = Date.now();
     for (const [token, session] of inMemorySessions) {
-      if (now - session.createdAt > sessionTtlMs) {
+      if (now - session.createdAt > lifetimeOf(session)) {
         inMemorySessions.delete(token);
       }
     }
@@ -428,10 +440,13 @@ export const createSessionService = ({
     );
   };
 
-  /** @param {string} userId */
-  const createSession = async (userId) => {
+  /**
+   * @param {string} userId
+   * @param {boolean} [rememberMe] Off gives the session the shorter lifetime.
+   */
+  const createSession = async (userId, rememberMe = true) => {
     const token = crypto.randomBytes(24).toString("hex");
-    const session = { userId, createdAt: Date.now() };
+    const session = { userId, createdAt: Date.now(), rememberMe };
     if (redisSessionsEnabled && redisClient) {
       await runSessionCommand("redis_session_create_failed", "Redis create session failed.", () =>
         // Checked just above, and the command runs at once.
@@ -439,7 +454,7 @@ export const createSessionService = ({
           sessionRedisKey(token),
           JSON.stringify(session),
           {
-            EX: Math.floor(sessionTtlMs / 1000)
+            EX: Math.floor(lifetimeOf(session) / 1000)
           }
         )
       );
@@ -490,13 +505,14 @@ export const createSessionService = ({
     inMemorySessions.delete(token);
   };
 
+  // The live session the request's sid cookie names, with its user, or null.
   /** @param {import("express").Request} req */
-  const getSessionUser = async (req) => {
+  const resolveSession = async (req) => {
     const cookies = parseCookies(req.headers.cookie || "");
     const token = cookies.sid;
     const session = await getSessionByToken(token);
     if (!session) return null;
-    if (Date.now() - session.createdAt > sessionTtlMs) {
+    if (Date.now() - session.createdAt > lifetimeOf(session)) {
       await deleteSession(token);
       return null;
     }
@@ -524,15 +540,19 @@ export const createSessionService = ({
       await deleteSession(token);
       return null;
     }
-    return user;
+    return { user, rememberMe: session.rememberMe !== false };
   };
+
+  /** @param {import("express").Request} req */
+  const getSessionUser = async (req) => (await resolveSession(req))?.user ?? null;
 
   /** @type {import("express").RequestHandler} */
   const requireAuth = async (req, res, next) => {
     try {
-      const user = await getSessionUser(req);
-      if (!user) return res.status(401).json({ error: "Not signed in." });
-      req.user = user;
+      const resolved = await resolveSession(req);
+      if (!resolved) return res.status(401).json({ error: "Not signed in." });
+      req.user = resolved.user;
+      req.rememberMe = resolved.rememberMe;
       next();
     } catch (err) {
       sendErrorResponse(req, res, err, sessionErrorStatus(err));

@@ -30,6 +30,7 @@ const buildService = (overrides = {}) =>
     logger: createLogger(),
     findUserById: async () => null,
     sessionTtlMs: 1000 * 60,
+    browserSessionTtlMs: 1000 * 30,
     cookieSecure: "",
     csrfCookieName: "csrfToken",
     csrfHeaderName: "x-csrf-token",

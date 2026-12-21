@@ -57,6 +57,7 @@ const WIRING_TEST_EMAILS = [
   "wiring-password-change@example.test",
   "wiring-account-delete@example.test",
   "wiring-other-sessions@example.test",
+  "wiring-session-lifetime@example.test",
   "wiring-plan-prune@example.test"
 ];
 
@@ -109,12 +110,14 @@ const withCsrf = async (path, method, { sidCookie, body } = {}) => {
 /**
  * @param {string} email
  * @param {string} password
+ * @param {{ rememberMe?: boolean }} [options]
  */
-const signUp = async (email, password) => {
+const signUp = async (email, password, { rememberMe } = {}) => {
   const response = await withCsrf("/api/auth/signup", "POST", {
     body: {
       email,
       password,
+      ...(rememberMe === undefined ? {} : { rememberMe }),
       profile: {
         firstName: "Wiring",
         lastName: "Test",
@@ -289,6 +292,37 @@ describe("account management routes are wired into the real app", () => {
     expect(replacement).toMatch(/^sid=/);
     expect(replacement).not.toBe(secondSession);
     expect(await meWith(replacement)).toBe(200);
+  });
+});
+
+// index.js hands the session service both lifetimes. Only Date is faked, so the
+// requests still run; the session check reads Date.now().
+describe("session lifetimes are wired into the real app", () => {
+  test("a session without Remember me ends after 12 hours, a remembered one does not", async () => {
+    const email = "wiring-session-lifetime@example.test";
+    const forgotten = await signUp(email, "LifetimePass123!", { rememberMe: false });
+    const loginResponse = await withCsrf("/api/auth/login", "POST", {
+      body: { email, password: "LifetimePass123!" }
+    });
+    expect(loginResponse.status).toBe(200);
+    const remembered = extractCookieFromHeader(loginResponse.headers.get("set-cookie"), "sid");
+    /** @param {string} cookie */
+    const meWith = async (cookie) =>
+      (await fetch(`${baseUrl}/api/auth/me`, { headers: { Cookie: cookie } })).status;
+    const hour = 60 * 60 * 1000;
+    const start = Date.now();
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(start + 12 * hour - 60_000);
+      expect(await meWith(forgotten)).toBe(200);
+
+      vi.setSystemTime(start + 12 * hour + 60_000);
+      expect(await meWith(forgotten)).toBe(401);
+      expect(await meWith(remembered)).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
