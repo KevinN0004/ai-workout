@@ -46,7 +46,7 @@ const argon2Options = { timeCost: 2, memoryCost: 8192, parallelism: 1, hashLengt
 /** @typedef {Parameters<Parameters<typeof createAuthUserService>[0]["updatePasswordHash"]>[0]} PasswordHashWrite */
 /** @type {UserDoc[]} */
 let rows;
-/** @type {Array<{ token: string, userId: string }>} */
+/** @type {Array<{ token: string, userId: string, rememberMe?: boolean }>} */
 let sessions;
 /** @type {import("../../services/platform/metricsService.js").Metrics} */
 let metrics;
@@ -111,6 +111,7 @@ const realCookieWriters = () => {
       toShortText: (value) => String(value ?? ""),
       findUserById: async () => null,
       sessionTtlMs: 60000,
+      browserSessionTtlMs: 30000,
       cookieSecure: "",
       csrfCookieName: "csrfToken",
       csrfHeaderName: "x-csrf-token",
@@ -214,9 +215,9 @@ beforeEach(() => {
     hashPassword: authUserService.hashPassword,
     defaultDashboard,
     createUser: authUserService.createUser,
-    createSession: vi.fn(async (userId) => {
+    createSession: vi.fn(async (userId, rememberMe) => {
       const token = `sess-${sessions.length + 1}`;
-      sessions.push({ token, userId });
+      sessions.push({ token, userId, rememberMe });
       return token;
     }),
     setSessionCookie: vi.fn((_res, token, rememberMe) => {
@@ -446,14 +447,18 @@ describe("POST /api/auth/signup", () => {
     await request(buildApp()).post("/api/auth/signup").send(signupBody());
 
     expect(cookieCalls.session[0].rememberMe).toBe(true);
+    expect(deps.createSession).toHaveBeenCalledWith(rows[0].userId, true);
   });
 
+  // The store keeps the choice too, so the server ends the session sooner,
+  // not only the browser.
   test("honours rememberMe false", async () => {
     await request(buildApp())
       .post("/api/auth/signup")
       .send(signupBody({ rememberMe: false }));
 
     expect(cookieCalls.session[0].rememberMe).toBe(false);
+    expect(deps.createSession).toHaveBeenCalledWith(rows[0].userId, false);
   });
 
   test("answers 500 without detail when the store fails", async () => {
@@ -675,6 +680,7 @@ describe("POST /api/auth/login", () => {
       .send({ email: "person@example.com", password: "StrongPass123!", rememberMe: false });
 
     expect(cookieCalls.session[0].rememberMe).toBe(false);
+    expect(deps.createSession).toHaveBeenLastCalledWith(rows[0].userId, false);
   });
 
   test("issues a new csrf token rather than keeping the one it was sent", async () => {
@@ -704,6 +710,7 @@ describe("POST /api/auth/login", () => {
       .send({ email: "person@example.com", password: "StrongPass123!" });
 
     expect(cookieCalls.session[0].rememberMe).toBe(true);
+    expect(deps.createSession).toHaveBeenLastCalledWith(rows[0].userId, true);
   });
 
   // A device that signs in again gets a new token, and the one it held before
@@ -940,6 +947,7 @@ describe("POST /api/auth/password", () => {
     const row = session && rows.find((item) => item.userId === session.userId);
     if (!row) return res.status(401).json({ error: "Not signed in." });
     req.user = deps.mapDbDocToUser(row);
+    req.rememberMe = session.rememberMe !== false;
     next();
   };
 
@@ -1136,6 +1144,27 @@ describe("POST /api/auth/password", () => {
     const replacementToken = cookieCalls.session[cookieCalls.session.length - 1].token;
     expect(replacementToken).not.toBe(originalToken);
   });
+
+  // The replacement session keeps the old one's "Remember me", so changing a
+  // password neither stretches a short session to seven days nor cuts a
+  // remembered one short.
+  test.each([true, false])(
+    "keeps rememberMe %s for the replacement session",
+    async (rememberMe) => {
+      const app = passwordApp();
+      await request(app).post("/api/auth/signup").send(signupBody({ rememberMe })).expect(200);
+      const cookie = `sid=${cookieCalls.session[0].token}`;
+
+      await request(app)
+        .post("/api/auth/password")
+        .set("Cookie", cookie)
+        .send({ currentPassword: signupBody().password, newPassword: "BrandNewPass456!" })
+        .expect(200);
+
+      expect(deps.createSession).toHaveBeenLastCalledWith(rows[0].userId, rememberMe);
+      expect(cookieCalls.session[1].rememberMe).toBe(rememberMe);
+    }
+  );
 
   test("counts a wrong current password as an auth failure", async () => {
     const app = passwordApp();

@@ -301,7 +301,11 @@ const redisSessionKeyPrefix = "session:sha256:";
 const csrfCookieName = "csrfToken";
 const csrfHeaderName = "x-csrf-token";
 const csrfUnsafeMethods = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+// How long the server keeps a session: seven days with "Remember me", whose
+// cookie lasts as long, and 12 hours without it, whose cookie ends with the
+// browser session but can come back when a browser restores its tabs.
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7;
+const BROWSER_SESSION_TTL_MS = 1000 * 60 * 60 * 12;
 const cookieSecure = process.env.NODE_ENV === "production" ? "; Secure" : "";
 
 const recordExternalApiLatency = createExternalApiLatencyRecorder({ metrics, cleanText });
@@ -548,6 +552,7 @@ const sessionService = createSessionService({
   toShortText,
   findUserById,
   sessionTtlMs: SESSION_TTL_MS,
+  browserSessionTtlMs: BROWSER_SESSION_TTL_MS,
   cookieSecure,
   csrfCookieName,
   csrfHeaderName,

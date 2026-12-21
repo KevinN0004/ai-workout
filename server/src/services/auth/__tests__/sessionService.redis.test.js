@@ -78,6 +78,7 @@ const buildService = (overrides = {}) =>
     logger,
     findUserById,
     sessionTtlMs: 60000,
+    browserSessionTtlMs: 30000,
     cookieSecure: "",
     csrfCookieName: "csrfToken",
     csrfHeaderName: "x-csrf-token",
@@ -309,6 +310,37 @@ describe("sessions in Redis", () => {
     expect(fakeRedis.set).toHaveBeenCalledWith(sessionKey(token), expect.stringContaining("u-1"), {
       EX: 60
     });
+  });
+
+  test("keeps a session without Remember me for the shorter ttl", async () => {
+    const { service } = await connected();
+
+    const token = await service.createSession("u-1", false);
+
+    expect(fakeRedis.set).toHaveBeenCalledWith(sessionKey(token), expect.any(String), {
+      EX: 30
+    });
+    expect(JSON.parse(fakeRedis.store.get(sessionKey(token)))).toMatchObject({
+      userId: "u-1",
+      rememberMe: false
+    });
+  });
+
+  // Sessions written before the choice was stored carry no flag. They were all
+  // created with the full lifetime, so they keep it.
+  test("treats a stored session with no flag as remembered", async () => {
+    const { service } = await connected();
+    const token = "f".repeat(48);
+    fakeRedis.store.set(
+      sessionKey(token),
+      JSON.stringify({ userId: "u-1", createdAt: Date.now() - 45000 })
+    );
+    const request = req(token);
+
+    await service.requireAuth(request, /** @type {import("express").Response} */ ({}), vi.fn());
+
+    expect(request.user).toMatchObject({ id: "u-1" });
+    expect(request.rememberMe).toBe(true);
   });
 
   // Someone who can read Redis must not be able to lift a key and send it
