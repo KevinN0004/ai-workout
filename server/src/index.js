@@ -830,11 +830,13 @@ const anonGenerateLimiter = rateLimit({
   }
 });
 
-// The constant key makes this one budget shared by every caller. Every request
-// that reaches it counts, failures included, because a Gemini call whose notes
-// are cut off or refused has still been paid for, though the plan then carries
-// the rule-written notes. Standard headers are off
-// so a caller is not told how much of the shared budget is left.
+// The day's Gemini budget. The constant key makes it one budget shared by every
+// caller. Every request that reaches it counts, failures included, because a
+// Gemini call whose notes are cut off or refused has still been paid for. Past
+// it the request goes on with geminiBudgetSpent set, and the route answers the
+// plan with the rule-written notes: plans cost nothing to build, so refusing
+// them would only let one caller switch plan generation off for everyone for a
+// day. Standard headers are off so a caller is not told how much is left.
 const generateDailyLimiter = rateLimit({
   windowMs: 24 * 60 * 60 * 1000,
   limit: generateDailyLimit,
@@ -842,20 +844,9 @@ const generateDailyLimiter = rateLimit({
   keyGenerator: () => "all",
   standardHeaders: false,
   legacyHeaders: false,
-  handler: (req, res) => {
-    metrics.rateLimited += 1;
-    req.log?.warn(
-      {
-        event: "rate_limited",
-        scope: "generate_daily",
-        method: req.method,
-        path: requestLogPath(req)
-      },
-      "Daily generate cap reached."
-    );
-    res.status(429).json({
-      error: "Workout generation has reached today's limit. Please try again later."
-    });
+  handler: (req, _res, next) => {
+    req.geminiBudgetSpent = true;
+    next();
   }
 });
 

@@ -5,6 +5,15 @@ import os from "os";
 import path from "path";
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 
+// The Gemini client index.js builds when a key is set at import. Only the daily
+// cap's test sets one; every other case imports with no key, so no client.
+const generateContent = vi.hoisted(() => vi.fn());
+vi.mock("@google/genai", () => ({
+  GoogleGenAI: class {
+    models = { generateContent };
+  }
+}));
+
 // Each response read is cast to what the route answers: an error body, or the
 // one counter of /api/metrics these tests compare.
 /** @typedef {import("../services/http/errorResponseService.js").ErrorBody} ErrorBody */
@@ -78,11 +87,13 @@ let running = [];
 // value the test asked for.
 // With `production`, the app is imported as it runs on Render, where index.js
 // trusts one proxy; under Vitest that skips the env check and the startup.
+// With `geminiKey`, the app is imported with that key, so it builds the mocked
+// Gemini client above.
 /**
  * @param {string} limited
- * @param {{ production?: boolean }} [options]
+ * @param {{ production?: boolean, geminiKey?: string }} [options]
  */
-const startApp = async (limited, { production = false } = {}) => {
+const startApp = async (limited, { production = false, geminiKey = "" } = {}) => {
   vi.resetModules();
   const keys = [...LIMIT_KEYS, "CLIENT_DIST_PATH", "GEMINI_API_KEY", "NODE_ENV"];
   const previous = keys.map((key) => process.env[key]);
@@ -93,7 +104,7 @@ const startApp = async (limited, { production = false } = {}) => {
   // Empty rather than deleted, for the dotenv reason above. With no key at
   // import the app builds no Gemini client, so a generate request that passes
   // every limiter answers 500 instead of calling the real API.
-  process.env.GEMINI_API_KEY = "";
+  process.env.GEMINI_API_KEY = geminiKey;
   if (production) process.env.NODE_ENV = "production";
 
   /** @type {import("express").Express} */
@@ -223,6 +234,7 @@ const del = (baseUrl, path) =>
   });
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await Promise.all(
     // A server's close answers with no value.
     running.map(
@@ -384,29 +396,47 @@ describe("rate limiters", () => {
 
   // The per-IP limits above give every address its own budget, so free sign-ups
   // from many addresses would multiply them. The daily cap is one budget for all
-  // callers, and so bounds the Gemini bill. With no key configured the route
-  // still builds the plan by rule, and the request counts like any other.
-  test("the daily generate cap is one budget shared by every caller", async () => {
-    const baseUrl = await startApp("GENERATE_DAILY_LIMIT");
+  // callers, and so bounds the Gemini bill. It bounds only that: plans are built
+  // by rule at no cost, so past the cap they are still answered, with the
+  // rule-written notes, and Gemini is not asked. A cap that refused the plan
+  // would let one caller switch plan generation off for everyone for a day.
+  test("past the daily cap, every caller still gets a plan, without Gemini", async () => {
+    const baseUrl = await startApp("GENERATE_DAILY_LIMIT", { geminiKey: "test-key" });
+    // The route reads the key again per request, after startApp has put the
+    // environment back.
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    generateContent.mockReset();
+    generateContent.mockResolvedValue({
+      text: "A note from Gemini.",
+      candidates: [{ finishReason: "STOP" }]
+    });
 
     const first = await postGenerate(baseUrl, { localAddress: "127.0.0.1" });
     const fromElsewhere = await postGenerate(baseUrl, { localAddress: "127.0.0.2" });
 
     expect(first.status).toBe(200);
-    expect(fromElsewhere.status).toBe(429);
-    expect(fromElsewhere.body).toEqual({
-      error: "Workout generation has reached today's limit. Please try again later."
-    });
+    expect(first.body.plan).toContain("A note from Gemini.");
+    expect(fromElsewhere.status).toBe(200);
+    expect(fromElsewhere.body.plan).toContain("Coach Notes:");
+    expect(fromElsewhere.body.plan).not.toContain("A note from Gemini.");
+    expect(generateContent).toHaveBeenCalledTimes(1);
     // The per-IP limiter's headers, not the cap's: a caller is not told how
     // much of the shared budget is left.
     expect(first.headers["ratelimit-limit"]).toBe(OUT_OF_THE_WAY);
+    expect(fromElsewhere.headers["ratelimit-limit"]).toBe(OUT_OF_THE_WAY);
   });
 
   // Only a request the route will run may spend the shared budget. Otherwise
-  // anyone could exhaust it for everyone with requests that cost nothing: a
-  // POST without a CSRF token, or a GET.
+  // anyone could exhaust it with requests that cost nothing, a POST without a
+  // CSRF token or a GET, and leave everyone with the rule-written notes.
   test("requests the generate route never runs do not spend the daily cap", async () => {
-    const baseUrl = await startApp("GENERATE_DAILY_LIMIT");
+    const baseUrl = await startApp("GENERATE_DAILY_LIMIT", { geminiKey: "test-key" });
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    generateContent.mockReset();
+    generateContent.mockResolvedValue({
+      text: "A note from Gemini.",
+      candidates: [{ finishReason: "STOP" }]
+    });
 
     const rejected = [
       await postGenerate(baseUrl, { csrf: false }),
@@ -415,11 +445,13 @@ describe("rate limiters", () => {
       await fetch(`${baseUrl}/api/generate`)
     ];
     const allowed = await postGenerate(baseUrl);
-    const limited = await postGenerate(baseUrl);
+    const pastTheCap = await postGenerate(baseUrl);
 
     expect(rejected.map((res) => res.status)).toEqual([403, 403, 404, 404]);
-    expect(allowed.status).toBe(200);
-    expect(limited.status).toBe(429);
+    expect(allowed.body.plan).toContain("A note from Gemini.");
+    expect(pastTheCap.status).toBe(200);
+    expect(pastTheCap.body.plan).not.toContain("A note from Gemini.");
+    expect(generateContent).toHaveBeenCalledTimes(1);
   });
 
   // The SPA fallback reads index.html from disk on every page request, so it

@@ -58,17 +58,20 @@ class NotesTimeoutError extends Error {}
 
 /**
  * Gemini's notes for `planText`, trimmed, or the reason they cannot be used:
- * no client, a failed call, the deadline, a cut-off answer, or no text.
+ * no client, the day's budget spent, a failed call, the deadline, a cut-off
+ * answer, or no text.
  *
  * @param {object} args
  * @param {GenerateDeps["gemini"]} args.gemini
+ * @param {boolean} args.budgetSpent index.js's daily cap has no Gemini call left today.
  * @param {Parameters<typeof buildNotesPrompt>[0]} args.fields
  * @param {string} args.planText
  * @param {PositiveIntReader} args.toPositiveInt
  */
-const askForNotes = async ({ gemini, fields, planText, toPositiveInt }) => {
+const askForNotes = async ({ gemini, budgetSpent, fields, planText, toPositiveInt }) => {
   // `gemini` is null when no key was configured at boot; see index.js.
   if (!process.env.GEMINI_API_KEY || !gemini) return { reason: "no-key" };
+  if (budgetSpent) return { reason: "budget" };
 
   // The client data sits between BEGIN and END marker lines that
   // NOTES_INSTRUCTION tells the model to treat as untrusted. Both carry a tag
@@ -188,7 +191,13 @@ export const registerGenerateRoutes = (app, deps) => {
       // Gemini's notes, or the rules' when they cannot be used; the safety
       // lines follow either. The text and its payload come from one parse, and
       // each weekday carries the generator's prescriptions (roadmap B1).
-      const asked = await askForNotes({ gemini, fields, planText: plan.text, toPositiveInt });
+      const asked = await askForNotes({
+        gemini,
+        budgetSpent: Boolean(req.geminiBudgetSpent),
+        fields,
+        planText: plan.text,
+        toPositiveInt
+      });
       req.log?.info(
         {
           event: "generate_notes",

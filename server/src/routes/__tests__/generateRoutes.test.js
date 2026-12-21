@@ -58,9 +58,9 @@ const spiedLogger = () => {
 
 /**
  * @param {object} [overrides]
- * @param {{ user?: object, requestId?: string, log?: ReturnType<typeof spiedLogger> }} [context]
+ * @param {{ user?: object, requestId?: string, log?: ReturnType<typeof spiedLogger>, geminiBudgetSpent?: boolean }} [context]
  */
-const buildApp = (overrides = {}, { user, requestId, log } = {}) => {
+const buildApp = (overrides = {}, { user, requestId, log, geminiBudgetSpent } = {}) => {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
@@ -68,6 +68,8 @@ const buildApp = (overrides = {}, { user, requestId, log } = {}) => {
     if (user)
       req.user = /** @type {import("../../services/auth/authUserService.js").AuthUser} */ (user);
     if (requestId) req.requestId = requestId;
+    // What index.js's daily cap sets once the day's Gemini budget is spent.
+    if (geminiBudgetSpent) req.geminiBudgetSpent = true;
     req.log = (log || spiedLogger()).logger;
     next();
   });
@@ -326,6 +328,23 @@ describe("POST /api/generate", () => {
         GENERAL_NOTICE
       ]);
       expect(noteLog(log)).toMatchObject({ event: "generate_notes", source: "rules", reason });
+    });
+
+    // The daily cap bounds the Gemini bill, not the plans: past it the plan is
+    // still built and saved, with these notes, and Gemini is not asked.
+    test("stand in once the day's Gemini budget is spent, without asking Gemini", async () => {
+      const log = spiedLogger();
+
+      const response = await post(buildApp({}, { log, geminiBudgetSpent: true }));
+
+      expect(response.status).toBe(200);
+      expect(generateContent).not.toHaveBeenCalled();
+      expect(notesOf(response.body.plan)).toEqual([
+        ...fallbackFor(),
+        RED_FLAG_LINE,
+        GENERAL_NOTICE
+      ]);
+      expect(noteLog(log)).toMatchObject({ source: "rules", reason: "budget" });
     });
 
     test("stand in when no client was built", async () => {
