@@ -26,7 +26,7 @@ When a review falls due, check again whether a fix now exists before moving the 
 
 ## Secret scan
 
-CI's `Secret scan` job runs gitleaks (`gitleaks/gitleaks-action@v3`, with the gitleaks release pinned by `GITLEAKS_VERSION` in `.github/workflows/ci.yml`) against **`gitleaks.toml`**, which extends gitleaks' default rules.
+CI's `Secret scan` job runs gitleaks (`gitleaks/gitleaks-action` v3.0.0, pinned by commit like every action in the workflows, with the gitleaks release pinned by `GITLEAKS_VERSION` in `.github/workflows/ci.yml`) against **`gitleaks.toml`**, which extends gitleaks' default rules.
 
 - **What it reads.** A pull request: its own commits, the ones the API lists for it (the action reads the first page, so a PR of more than 30 commits is read only up to its 30th). A push to `main`: the pushed range along its first-parent line, so a merged PR's commits, already read on the PR, are not read again; a commit pushed straight to `main` is. A manual run (Actions → CI → Run workflow): the whole history, worth doing after a gitleaks upgrade adds rules. No mode reads a merge commit's own diff, including a conflict resolution.
 - **The allowlist is empty.** A full-history scan with gitleaks 8.30.1 found nothing, test fixtures included. When a fixture does trip a rule, allowlist it by its **value**: an `[[allowlists]]` block with `regexTarget = "match"` and a `regexes` entry for that value, as the comment in `gitleaks.toml` shows. Never by path: a `__tests__/` path entry would wave through a real key pasted into a test. A finding that exists only in a commit no longer in the tree is allowlisted by `commits = ["<sha>"]`, in its own block saying what it was.
