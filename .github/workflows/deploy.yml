@@ -76,8 +76,11 @@ jobs:
           node-version-file: ".nvmrc"
           cache: npm
 
+      # No install scripts: the next step holds the production database URL,
+      # so no dependency's script runs on this runner first. The migration needs
+      # only pg, which has none, and the later steps use plain node.
       - name: Install Dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       # Applies every unapplied .sql in server/db/postgres in filename order and
       # records each in schema_migrations, so re-running is a no-op. Failing
