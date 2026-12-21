@@ -286,6 +286,13 @@ app.use((req, res, next) => {
   res.setHeader("Permissions-Policy", PERMISSIONS_POLICY);
   next();
 });
+// Keeps every /api answer, a limiter's or the CSRF check's included, out of the
+// browser's HTTP cache, where an account's data would outlive its sign-out.
+// The service worker caches no API answer, so nothing reads one from there.
+app.use("/api", (req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
 app.use(cors(corsOptionsDelegate));
 app.use(express.json({ limit: "1mb" }));
 

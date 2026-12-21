@@ -547,6 +547,9 @@ export default function App() {
           setUser(data.user || null);
           answered = true;
         } else if (res.status === 401) {
+          // Let go of the unread answer: the server marks every API answer
+          // no-store, and the browser holds an unread one of those open.
+          await res.body?.cancel();
           answered = true;
           removeJsonCache(SESSION_CACHE_KEY);
           setUser((/** @type {any} */ current) => (current === restored ? null : current));
