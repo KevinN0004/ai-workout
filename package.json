@@ -46,7 +46,10 @@
     "vitest": "^5.0.2"
   },
   "overrides": {
-    "effect": "3.22.4"
+    "effect": "3.22.4",
+    "workbox-build": {
+      "glob": "^14.0.9"
+    }
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26"
