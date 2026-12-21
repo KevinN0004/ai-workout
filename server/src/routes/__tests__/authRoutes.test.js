@@ -281,6 +281,31 @@ describe("POST /api/auth/signup", () => {
     expect(cookieCalls.csrf).toHaveLength(1);
   });
 
+  // As at login: the token this device held before the new account's session
+  // stops working.
+  test("ends the session the device held before", async () => {
+    sessions.push({ token: "sess-old", userId: "someone-else" });
+
+    await request(buildApp())
+      .post("/api/auth/signup")
+      .set("Cookie", "sid=sess-old")
+      .send(signupBody())
+      .expect(200);
+
+    expect(deps.deleteSession).toHaveBeenCalledWith("sess-old");
+    expect(sessions.map((session) => session.token)).toEqual(["sess-2"]);
+  });
+
+  test("leaves the device's session alone when the sign-up is refused", async () => {
+    await request(buildApp())
+      .post("/api/auth/signup")
+      .set("Cookie", "sid=sess-old")
+      .send(signupBody({ password: "short" }))
+      .expect(400);
+
+    expect(deps.deleteSession).not.toHaveBeenCalled();
+  });
+
   // The address is the login identifier, so it is stored in one form.
   test("normalises the email before storing it", async () => {
     await request(buildApp())
@@ -679,6 +704,76 @@ describe("POST /api/auth/login", () => {
       .send({ email: "person@example.com", password: "StrongPass123!" });
 
     expect(cookieCalls.session[0].rememberMe).toBe(true);
+  });
+
+  // A device that signs in again gets a new token, and the one it held before
+  // must stop working, or a copy of it would stay valid for the rest of its
+  // seven days.
+  describe("the session the device held before", () => {
+    test("ends once the new session is stored", async () => {
+      const app = buildApp();
+      await registered(app);
+
+      const response = await request(app)
+        .post("/api/auth/login")
+        .set("Cookie", "sid=sess-1")
+        .send({ email: "person@example.com", password: "StrongPass123!" });
+
+      expect(response.status).toBe(200);
+      expect(deps.deleteSession).toHaveBeenCalledWith("sess-1");
+      expect(sessions.map((session) => session.token)).toEqual(["sess-2"]);
+    });
+
+    test("is left alone by a wrong password", async () => {
+      const app = buildApp();
+      await registered(app);
+
+      await request(app)
+        .post("/api/auth/login")
+        .set("Cookie", "sid=sess-1")
+        .send({ email: "person@example.com", password: "not-the-password" })
+        .expect(401);
+
+      expect(deps.deleteSession).not.toHaveBeenCalled();
+      expect(sessions.map((session) => session.token)).toEqual(["sess-1"]);
+    });
+
+    test("is left alone when the new session cannot be stored", async () => {
+      const app = buildApp();
+      await registered(app);
+      deps.createSession.mockRejectedValueOnce(storeDown());
+
+      await request(app)
+        .post("/api/auth/login")
+        .set("Cookie", "sid=sess-1")
+        .send({ email: "person@example.com", password: "StrongPass123!" })
+        .expect(503);
+
+      expect(deps.deleteSession).not.toHaveBeenCalled();
+    });
+
+    // The new session is stored by then, so a store failure here costs only
+    // the tidy-up: the device signs in and the failure is logged.
+    test("failing to end still signs in", async () => {
+      const app = buildApp();
+      await registered(app);
+      deps.deleteSession.mockRejectedValueOnce(storeDown());
+
+      const response = await request(app)
+        .post("/api/auth/login")
+        .set("Cookie", "sid=sess-1")
+        .send({ email: "person@example.com", password: "StrongPass123!" });
+
+      expect(response.status).toBe(200);
+      expect(cookieCalls.session).toHaveLength(1);
+      expect(logError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          event: "previous_session_delete_failed",
+          error: expect.stringContaining("Session store unavailable")
+        }),
+        expect.any(String)
+      );
+    });
   });
 
   // The stored hash stays argon2 in these, so the real verifier still accepts

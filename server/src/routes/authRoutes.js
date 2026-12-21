@@ -117,6 +117,27 @@ export const registerAuthRoutes = (app, deps) => {
     clearCsrfCookie
   } = deps;
 
+  // Ends the session the request's sid cookie names, so a device that signs
+  // in, signs up or changes its password keeps no older token that still
+  // works. Each caller runs it once its own change is stored, so a store
+  // failure here is logged and the caller goes on.
+  /** @param {import("express").Request} req */
+  const endPreviousSession = async (req) => {
+    const previousToken = parseCookies(req.headers.cookie || "").sid;
+    if (!previousToken) return;
+    try {
+      await deleteSession(previousToken);
+    } catch (deleteErr) {
+      req.log?.error(
+        {
+          event: "previous_session_delete_failed",
+          error: toShortText(String(deleteErr), 240)
+        },
+        "Old session delete failed. Continuing."
+      );
+    }
+  };
+
   app.get("/api/auth/me", async (req, res) => {
     try {
       const user = await getSessionUser(req);
@@ -221,6 +242,7 @@ export const registerAuthRoutes = (app, deps) => {
         }
         throw sessionErr;
       }
+      await endPreviousSession(req);
       setSessionCookie(res, token, rememberMe);
       // A new CSRF token replaces the one the browser held while signed out.
       // useApiClient reads this cookie before every write, so the client's
@@ -281,8 +303,10 @@ export const registerAuthRoutes = (app, deps) => {
       }
 
       // Sign in: a session cookie and a new CSRF token, both set only once
-      // createSession has stored the session.
+      // createSession has stored the session, which then replaces the one this
+      // device held before.
       const token = await createSession(user.id);
+      await endPreviousSession(req);
       setSessionCookie(res, token, rememberMe);
       // Replaces the signed-out CSRF token, as signup does.
       setCsrfCookie(res, crypto.randomBytes(24).toString("hex"));
@@ -356,20 +380,7 @@ export const registerAuthRoutes = (app, deps) => {
       // logged and the change goes on. A failure to create the replacement
       // session still answers 503: the password has changed, but this device
       // holds no valid session and signs in again with the new password.
-      const previousToken = parseCookies(req.headers.cookie || "").sid;
-      if (previousToken) {
-        try {
-          await deleteSession(previousToken);
-        } catch (deleteErr) {
-          req.log?.error(
-            {
-              event: "previous_session_delete_failed",
-              error: toShortText(String(deleteErr), 240)
-            },
-            "Old session delete failed after a password change. Continuing."
-          );
-        }
-      }
+      await endPreviousSession(req);
       const token = await createSession(/** @type {AuthUser} */ (req.user).id);
       // rememberMe is not recoverable from the old session, which stores only
       // userId and createdAt. Defaulting to true matches signup and login.
