@@ -122,6 +122,29 @@ describe("initErrorTracking", () => {
     expect(Sentry.replayIntegration).toHaveBeenCalledWith();
   });
 
+  test("keeps query strings and the visitor's IP address out of what it collects", async () => {
+    await initErrorTracking(DSN);
+
+    // The real client, given the options init was given: it is what resolves
+    // them, so a misspelt key or a wrong value shows up here as the SDK's
+    // default. The weather and air-quality requests carry the visitor's
+    // coordinates in their query strings, which the SDK otherwise copies into
+    // breadcrumbs, traces and Replay's network log.
+    const { BrowserClient, makeFetchTransport, defaultStackParser } =
+      /** @type {typeof import("@sentry/react")} */ (await vi.importActual("@sentry/react"));
+    const client = new BrowserClient({
+      ...initConfig(),
+      integrations: [],
+      transport: makeFetchTransport,
+      stackParser: defaultStackParser
+    });
+
+    const collected = client.getDataCollectionOptions();
+    expect(collected.urlQueryParams).toBe(false);
+    expect(collected.userInfo).toBe(false);
+    expect(client.getOptions()._metadata?.sdk?.settings?.infer_ip).toBe("never");
+  });
+
   test("leaves trace propagation at its same-origin default", async () => {
     await initErrorTracking(DSN);
 
