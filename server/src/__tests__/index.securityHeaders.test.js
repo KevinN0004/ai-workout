@@ -234,3 +234,20 @@ describe("the HSTS header", () => {
     expect(await hstsIn(nodeEnv, "/api/health")).toBeUndefined();
   });
 });
+
+// An /api answer can hold the account's email, workouts and meals, and the
+// browser would otherwise keep it in its HTTP cache after sign-out. Nothing
+// reads /api from that cache: the service worker caches no API answer, and
+// the offline copy is in localStorage.
+describe("the API's cache policy", () => {
+  test.each([
+    ["a public answer", "get", "/api/health"],
+    ["a signed-out answer", "get", "/api/auth/me"],
+    ["an unknown API path", "get", "/api/no-such-route"],
+    ["a write refused by the CSRF check", "post", "/api/profile"]
+  ])("keeps %s out of every cache", async (_label, method, path) => {
+    const response = await request(app)[/** @type {"get" | "post"} */ (method)](path);
+
+    expect(response.headers["cache-control"]).toBe("no-store");
+  });
+});

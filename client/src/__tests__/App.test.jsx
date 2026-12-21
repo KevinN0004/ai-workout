@@ -316,6 +316,21 @@ describe("App", () => {
       expect(dash.props.user).toBeNull();
     });
 
+    // Not read, but let go: every API answer is no-store, and a browser holds
+    // an unread one of those open, connection and all.
+    test("lets go of a refused lookup's answer", async () => {
+      const refusal = new Response(JSON.stringify({ error: "Not signed in." }), { status: 401 });
+      const cancel = vi.spyOn(/** @type {ReadableStream} */ (refusal.body), "cancel");
+      stubSession((url) =>
+        url === "/api/auth/me" ? Promise.resolve(refusal) : sessionResponse({})()
+      );
+      setPath("/dashboard");
+      render(<App />);
+
+      await waitFor(() => expect(cancel).toHaveBeenCalledTimes(1));
+      expect(dash.props.user).toBeNull();
+    });
+
     test("a lookup that throws does not take the page down", async () => {
       stubSession(() => Promise.reject(new Error("offline")));
       await renderSettled("/dashboard");
