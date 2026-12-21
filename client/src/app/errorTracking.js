@@ -81,7 +81,12 @@ export const initErrorTracking = async (dsn = import.meta.env.VITE_SENTRY_DSN, l
     // trends.
     tracesSampleRate: 0.1,
     replaysSessionSampleRate: 0.1,
-    replaysOnErrorSampleRate: 1.0
+    replaysOnErrorSampleRate: 1.0,
+    // The SDK collects both by default. Query strings: the weather and
+    // air-quality requests carry the visitor's coordinates in theirs, which
+    // would reach breadcrumbs, traces and Replay's network log. User info: the
+    // visitor's IP address. The server's errorTrackingService turns both off.
+    dataCollection: { urlQueryParams: false, userInfo: false }
   });
   // In the same tick as init: from here on the SDK's own handlers catch
   // everything, and a listener left behind would only collect errors that
