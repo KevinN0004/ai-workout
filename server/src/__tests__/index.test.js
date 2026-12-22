@@ -57,6 +57,39 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/**
+ * Signs up a fresh account and answers with its session cookie, which the
+ * routes that call an outside service require.
+ */
+const signUpForSession = async () => {
+  const csrfResponse = await fetch(`${baseUrl}/api/csrf-token`);
+  const csrfPayload = /** @type {CsrfTokenResponse} */ (await csrfResponse.json());
+  const csrfCookie = extractCookieFromHeader(csrfResponse.headers.get("set-cookie"), "csrfToken");
+  const response = await fetch(`${baseUrl}/api/auth/signup`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRF-Token": String(csrfPayload?.csrfToken || ""),
+      Cookie: csrfCookie
+    },
+    body: JSON.stringify({
+      email: `session-${crypto.randomUUID()}@example.com`,
+      password: "StrongPass123!",
+      profile: {
+        firstName: "Taylor",
+        lastName: "Nguyen",
+        age: 30,
+        heightCm: 172,
+        weightKg: 70,
+        sex: "Male",
+        activity: "Moderate"
+      }
+    })
+  });
+  expect(response.status).toBe(200);
+  return extractCookieFromHeader(response.headers.get("set-cookie"), "sid");
+};
+
 const clearPostgresTestData = async () => {
   await prisma.appUser.deleteMany({});
 };
@@ -237,7 +270,10 @@ describe("server routes", () => {
   });
 
   test("GET /api/weather/current validates coordinates", async () => {
-    const response = await fetch(`${baseUrl}/api/weather/current?latitude=200&longitude=10`);
+    const sid = await signUpForSession();
+    const response = await fetch(`${baseUrl}/api/weather/current?latitude=200&longitude=10`, {
+      headers: { Cookie: sid }
+    });
     const body = /** @type {ErrorBody} */ (await response.json());
 
     expect(response.status).toBe(400);
@@ -457,6 +493,7 @@ describe("server routes", () => {
   });
 
   test("weather current returns fallback payload on upstream failure", async () => {
+    const sid = await signUpForSession();
     const realFetch = global.fetch;
     vi.stubGlobal(
       "fetch",
@@ -474,7 +511,8 @@ describe("server routes", () => {
     );
 
     const response = await fetch(
-      `${baseUrl}/api/weather/current?latitude=38.1111&longitude=-122.5555`
+      `${baseUrl}/api/weather/current?latitude=38.1111&longitude=-122.5555`,
+      { headers: { Cookie: sid } }
     );
     const body = /** @type {CurrentWeatherBody} */ (await response.json());
 
@@ -484,6 +522,7 @@ describe("server routes", () => {
   });
 
   test("weather current serves stale cached payload when upstream fails after cache expiry", async () => {
+    const sid = await signUpForSession();
     const realFetch = global.fetch;
     let upstreamCallCount = 0;
     const initialNow = Date.now();
@@ -529,7 +568,8 @@ describe("server routes", () => {
     );
 
     const firstResponse = await fetch(
-      `${baseUrl}/api/weather/current?latitude=37.7749&longitude=-122.4194`
+      `${baseUrl}/api/weather/current?latitude=37.7749&longitude=-122.4194`,
+      { headers: { Cookie: sid } }
     );
     const firstBody = /** @type {CurrentWeatherBody} */ (await firstResponse.json());
     expect(firstResponse.status).toBe(200);
@@ -537,7 +577,8 @@ describe("server routes", () => {
 
     nowOffset = 301000;
     const staleResponse = await fetch(
-      `${baseUrl}/api/weather/current?latitude=37.7749&longitude=-122.4194`
+      `${baseUrl}/api/weather/current?latitude=37.7749&longitude=-122.4194`,
+      { headers: { Cookie: sid } }
     );
     const staleBody = /** @type {CurrentWeatherBody} */ (await staleResponse.json());
     expect(staleResponse.status).toBe(200);

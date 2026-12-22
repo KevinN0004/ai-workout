@@ -153,8 +153,9 @@ describe("validateEnv", () => {
     expect(errors[0]).toContain(`${name} ${message}`);
   });
 
-  // The daily save limits are read the same way, so a typo would quietly put
-  // back the default bound on how much one caller can store.
+  // The daily save limits and the hourly limit on the routes that call an
+  // outside service are read the same way, so a typo would quietly put back
+  // the default bound on how much one caller can store or spend.
   test.each([
     ["WRITE_ACCOUNT_RATE_LIMIT_WINDOW_MS", "a day", "must be a number"],
     ["WRITE_ACCOUNT_RATE_LIMIT_WINDOW_MS", "500", "must be >= 1000"],
@@ -163,7 +164,11 @@ describe("validateEnv", () => {
     ["WRITE_IP_RATE_LIMIT_WINDOW_MS", "a day", "must be a number"],
     ["WRITE_IP_RATE_LIMIT_WINDOW_MS", "500", "must be >= 1000"],
     ["WRITE_IP_RATE_LIMIT_MAX", "a thousand", "must be a number"],
-    ["WRITE_IP_RATE_LIMIT_MAX", "0", "must be >= 1"]
+    ["WRITE_IP_RATE_LIMIT_MAX", "0", "must be >= 1"],
+    ["UPSTREAM_IP_RATE_LIMIT_WINDOW_MS", "an hour", "must be a number"],
+    ["UPSTREAM_IP_RATE_LIMIT_WINDOW_MS", "500", "must be >= 1000"],
+    ["UPSTREAM_IP_RATE_LIMIT_MAX", "sixty", "must be a number"],
+    ["UPSTREAM_IP_RATE_LIMIT_MAX", "0", "must be >= 1"]
   ])("rejects %s=%s", (name, value, message) => {
     const errors = validateEnv({ ...validEnv, [name]: value });
     expect(errors).toHaveLength(1);

@@ -249,6 +249,17 @@ describe("GET /api/air-quality/current", () => {
       );
     });
 
+    // The station list is cached on the coordinates asked for, so every finer
+    // point would cost OpenAQ calls of its own. Two decimals, about 1 km, is
+    // what the dashboard sends.
+    test("asks about the point to two decimals", async () => {
+      const openAqRequest = upstream({ locations: [station()], latest: [reading(1, 12)] });
+
+      await get(buildApp(openAqRequest), "latitude=40.12345&longitude=-75.23656");
+
+      expect(openAqRequest.mock.calls[0][1].coordinates).toBe("40.12,-75.24");
+    });
+
     // That page is cached for every point asked about (383,705 bytes live for
     // Los Angeles), so the station list is cached trimmed to the fields read;
     // /latest and the hours are small and cached whole.

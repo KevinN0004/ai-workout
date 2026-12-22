@@ -169,6 +169,22 @@ describe.each([
       expect(fetchOpenMeteo.mock.calls[0][0]).toMatchObject({ latitude: 40.1, longitude: -75.2 });
     });
 
+    // The cache is keyed on the coordinates asked for, so every finer point
+    // would cost an Open-Meteo call of its own. Two decimals, about 1 km, is
+    // what the dashboard sends.
+    test.each([
+      ["40.12345", "-75.23456", 40.12, -75.23],
+      ["40.126", "-75.236", 40.13, -75.24],
+      ["89.996", "179.999", 90, 180]
+    ])("asks for %s,%s to two decimals", async (latitude, longitude, lat2, lon2) => {
+      const fetchOpenMeteo = upstream(payload());
+
+      await get(buildApp(fetchOpenMeteo), path, `latitude=${latitude}&longitude=${longitude}`);
+
+      expect(fetchOpenMeteo.mock.calls[0][0].latitude).toBe(lat2);
+      expect(fetchOpenMeteo.mock.calls[0][0].longitude).toBe(lon2);
+    });
+
     // The variable list is what the response is built from; dropping one turns
     // a field null without any other signal.
     test("asks for every current variable it reports", async () => {

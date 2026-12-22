@@ -8,8 +8,9 @@ import { registerWeatherRoutes } from "./external/registerWeatherRoutes.js";
 import { registerWgerRoutes } from "./external/registerWgerRoutes.js";
 
 /**
- * Registers the weather, air-quality, wger and TheMealDB routes. None requires
- * a session. A failure the cache cannot cover with a stale copy goes one of two
+ * Registers the weather, air-quality, wger and TheMealDB routes. index.js puts
+ * a session check and an hourly per-IP limit ahead of all four, because the
+ * upstream quotas they spend are the app's own. A failure the cache cannot cover with a stale copy goes one of two
  * ways: an outage (an upstream 5xx, a timeout, a missing OpenAQ key, or an
  * error with no status) answers 200 with a fallback payload, and an upstream
  * 4xx, such as a 429, is answered as that error.
