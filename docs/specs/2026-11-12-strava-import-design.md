@@ -230,7 +230,9 @@ null` stops an activity being imported twice. Prisma cannot express it, so the
   - **Ignored:** an event whose `subscription_id` is not `STRAVA_WEBHOOK_SUBSCRIPTION_ID`,
     or whose `owner_id` is not a connected athlete.
   - **Strava doesn't sign events, so an event is only a hint**, checked against Strava:
-    - **activity created or updated:** fetch the activity, then import or update it;
+    - **activity created or updated:** fetch the activity, then import or update it,
+      only when its `athlete.id` is the connected athlete's (added 2026-12-22: the
+      id is the event's, so the owner is checked here, not left to Strava);
     - **activity deleted:** fetch it, and only a `not_found` removes the import;
     - **access revoked** (`updates.authorized` is `"false"`, whatever the object type,
       since Strava's page does not name it): try a refresh, and only a refusal

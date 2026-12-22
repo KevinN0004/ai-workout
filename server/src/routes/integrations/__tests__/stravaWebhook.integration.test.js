@@ -88,6 +88,7 @@ const fakeStrava = async (url, init = {}) => {
  */
 const runOf = (id, overrides = {}) => ({
   id: Number(id),
+  athlete: { id: ATHLETE, resource_state: 1 },
   name: "Lunch run",
   sport_type: "Run",
   start_date_local: "2026-11-12T12:00:00Z",
@@ -222,6 +223,17 @@ describe("events", () => {
     );
     await settle();
     expect(await importsOf(user.id)).toHaveLength(1);
+  });
+
+  test("a create naming another athlete's activity imports nothing", async () => {
+    const user = await connectedUser();
+    activities.set("6001", runOf("6001", { athlete: { id: ATHLETE + 1, resource_state: 1 } }));
+
+    await post(eventOf());
+    await vi.waitFor(() => expect(stravaCalls).toContain("/api/v3/activities/6001"));
+    await settle();
+
+    expect(await importsOf(user.id)).toHaveLength(0);
   });
 
   test("an event for another subscription is ignored, and Strava is not asked", async () => {
