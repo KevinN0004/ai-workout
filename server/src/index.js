@@ -354,6 +354,20 @@ const credentialAccountRateLimitMax = toPositiveInt(
   process.env.CREDENTIAL_ACCOUNT_RATE_LIMIT_MAX,
   10
 );
+// Saves that add a row, per account and per IP, in a day. Each request's size is
+// capped, but nothing else bounds how much one caller stores: a largest workout
+// takes about 121 KiB on disk, so the /api limit alone lets one IP add over
+// 3 GiB a day. The IP cap stops fresh sign-ups escaping the account cap.
+const writeAccountRateLimitWindowMs = toPositiveInt(
+  process.env.WRITE_ACCOUNT_RATE_LIMIT_WINDOW_MS,
+  24 * 60 * 60 * 1000
+);
+const writeAccountRateLimitMax = toPositiveInt(process.env.WRITE_ACCOUNT_RATE_LIMIT_MAX, 200);
+const writeIpRateLimitWindowMs = toPositiveInt(
+  process.env.WRITE_IP_RATE_LIMIT_WINDOW_MS,
+  24 * 60 * 60 * 1000
+);
+const writeIpRateLimitMax = toPositiveInt(process.env.WRITE_IP_RATE_LIMIT_MAX, 1000);
 const generateRateLimitWindowMs = toPositiveInt(
   process.env.GENERATE_RATE_LIMIT_WINDOW_MS,
   10 * 60 * 1000
@@ -744,16 +758,18 @@ const credentialLimiter = rateLimit({
   }
 });
 
-// Keyed on the signed-in user, which attachOptionalUser sets ahead of it, and
-// only a wrong password (the routes' 401) is counted: a change that succeeds,
-// or a new password the policy refuses, gives its count back. One budget for
-// both routes, answered as credentialLimiter answers, and with no RateLimit
-// headers, which would overwrite credentialLimiter's. With no session there is
-// nothing to key on, and the route's requireAuth answers 401.
+// The key of the per-account limiters: the signed-in user's id, which
+// attachOptionalUser sets ahead of them, or "" with no session.
 /** @param {import("express").Request} req */
-const credentialAccountKey = (req) =>
+const signedInUserKey = (req) =>
   String(/** @type {{ id?: unknown } | null | undefined} */ (req.user)?.id ?? "");
 
+// Keyed on the signed-in user, and only a wrong password (the routes' 401) is
+// counted: a change that succeeds, or a new password the policy refuses, gives
+// its count back. One budget for both routes, answered as credentialLimiter
+// answers, and with no RateLimit headers, which would overwrite
+// credentialLimiter's. With no session there is nothing to key on, and the
+// route's requireAuth answers 401.
 const credentialAccountLimiter = rateLimit({
   windowMs: credentialAccountRateLimitWindowMs,
   limit: credentialAccountRateLimitMax,
@@ -762,8 +778,8 @@ const credentialAccountLimiter = rateLimit({
   legacyHeaders: false,
   skipSuccessfulRequests: true,
   requestWasSuccessful: (_req, res) => res.statusCode !== 401,
-  skip: (req) => !credentialAccountKey(req),
-  keyGenerator: credentialAccountKey,
+  skip: (req) => !signedInUserKey(req),
+  keyGenerator: signedInUserKey,
   handler: (req, res) => {
     metrics.rateLimited += 1;
     // The account is left out of the log.
@@ -778,6 +794,60 @@ const credentialAccountLimiter = rateLimit({
     );
     res.status(429).json({ error: "Too many attempts. Please try again later." });
   }
+});
+
+// The routes that add a row: a workout (under either path), a calorie entry, a
+// meal, a metric or a saved exercise. The others update a row the user has.
+const rowAddingSavePaths = [
+  "/api/dashboard/workouts",
+  "/api/dashboard/workout-sessions",
+  "/api/dashboard/calories",
+  "/api/dashboard/meal-logs",
+  "/api/dashboard/progress-metrics",
+  "/api/dashboard/saved-exercises"
+];
+
+// Both daily save limits answer alike, so a caller cannot tell which one it
+// met, and count only saves that succeed: a refused one adds no row. No
+// RateLimit headers, which would overwrite apiLimiter's. A 429 keeps an
+// offline entry in the outbox to be sent again (classifySendFailure).
+/**
+ * @param {string} scope
+ * @returns {import("express").RequestHandler}
+ */
+const saveLimitHandler = (scope) => (req, res) => {
+  metrics.rateLimited += 1;
+  // The account and the address are left out of the log.
+  req.log?.warn(
+    { event: "rate_limited", scope, method: req.method, path: requestLogPath(req) },
+    "Daily save limit reached."
+  );
+  res.status(429).json({ error: "Too many saves today. Please try again tomorrow." });
+};
+
+// Keyed on the address, as apiLimiter is.
+const writeIpLimiter = rateLimit({
+  windowMs: writeIpRateLimitWindowMs,
+  limit: writeIpRateLimitMax,
+  store: rateLimitStore("write_ip"),
+  standardHeaders: false,
+  legacyHeaders: false,
+  skipFailedRequests: true,
+  handler: saveLimitHandler("write_ip")
+});
+
+// Keyed on the signed-in user, which attachOptionalUser sets ahead of it. A
+// request with no session is answered 401 by the route's requireAuth, which,
+// like any refusal, gives its count back.
+const writeAccountLimiter = rateLimit({
+  windowMs: writeAccountRateLimitWindowMs,
+  limit: writeAccountRateLimitMax,
+  store: rateLimitStore("write_account"),
+  standardHeaders: false,
+  legacyHeaders: false,
+  skipFailedRequests: true,
+  keyGenerator: signedInUserKey,
+  handler: saveLimitHandler("write_account")
 });
 
 const generateLimiter = rateLimit({
@@ -902,6 +972,8 @@ app.post("/api/auth/signup", signupExistingLimiter);
 // After the CSRF check too, so a forged post cannot spend an account's budget.
 app.post("/api/auth/password", attachOptionalUser, credentialAccountLimiter);
 app.delete("/api/auth/me", attachOptionalUser, credentialAccountLimiter);
+// After the CSRF check as well, so a forged post cannot spend a victim's saves.
+app.post(rowAddingSavePaths, writeIpLimiter, attachOptionalUser, writeAccountLimiter);
 
 // ---- API routes -------------------------------------------------------------
 registerApiRoutes(app, {
