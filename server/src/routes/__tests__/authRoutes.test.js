@@ -417,17 +417,40 @@ describe("POST /api/auth/signup", () => {
     expect(response.status).toBe(200);
   });
 
-  // Recording what the schema does rather than what it might be expected to.
-  // signupBodySchema types email as a non-empty string of at most 254
-  // characters and does not check its shape, so this is accepted today. The
-  // app sends no mail, so the address is only ever a login identifier.
-  test("does not check the shape of the email", async () => {
-    const response = await request(buildApp())
+  // The address is the account's identifier, and the one email verification
+  // will write to, so a string that is not one is refused before it is looked
+  // up or stored, with the route's own sentence rather than a schema issue.
+  test.each([
+    ["a plain word", "not-an-email"],
+    ["no domain", "person@"],
+    ["no top-level domain", "person@example"],
+    ["no name", "@example.com"],
+    ["two @", "a@b@example.com"],
+    ["a space inside", "per son@example.com"],
+    ["markup", "<b>x</b>@example.com"],
+    ["a Cyrillic look-alike", "\u0430dmin@example.com"],
+    ["a zero-width character", "ad\u200bmin@example.com"]
+  ])("refuses %s as the email", async (_label, email) => {
+    const findUserByEmail = vi.fn(async () => null);
+
+    const response = await request(buildApp({ findUserByEmail }))
       .post("/api/auth/signup")
-      .send(signupBody({ email: "not-an-email" }));
+      .send(signupBody({ email }));
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ error: "Enter a valid email address." });
+    expect(findUserByEmail).not.toHaveBeenCalled();
+    expect(rows).toHaveLength(0);
+  });
+
+  test.each([
+    ["a plus tag", "first.last+gym@example.co.uk"],
+    ["a hyphenated domain", "o'neil_1@my-gym.example"]
+  ])("accepts %s", async (_label, email) => {
+    const response = await request(buildApp()).post("/api/auth/signup").send(signupBody({ email }));
 
     expect(response.status).toBe(200);
-    expect(rows[0].email).toBe("not-an-email");
+    expect(rows[0].email).toBe(email);
   });
 
   // The browser arrives holding the token ensureCsrfTokenCookie issued while it

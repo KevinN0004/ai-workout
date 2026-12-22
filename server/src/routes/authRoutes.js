@@ -6,6 +6,7 @@
 import crypto from "crypto";
 import { sendErrorResponse } from "../services/http/errorResponseService.js";
 import { newPasswordProblem } from "../services/auth/passwordPolicy.js";
+import { signupEmailSchema } from "../services/http/apiSchemaService.js";
 import { sessionErrorStatus } from "../services/auth/sessionService.js";
 
 /** @typedef {import("../services/auth/authUserService.js").AuthUser} AuthUser */
@@ -189,12 +190,15 @@ export const registerAuthRoutes = (app, deps) => {
       const body = validateBody(req, res, signupBodySchema);
       if (!body) return;
 
-      // Validate: a password passwordPolicy.js accepts, one account per email,
-      // compared lower-cased, and a complete profile (name, age, height, weight
-      // and sex).
+      // Validate: an email with an address's shape, a password passwordPolicy.js
+      // accepts, one account per email, compared lower-cased, and a complete
+      // profile (name, age, height, weight and sex).
       const { email, password, profile } = body;
       const rememberMe = body.rememberMe ?? true;
       const normalizedEmail = cleanText(email, 254).toLowerCase();
+      if (!signupEmailSchema.safeParse(normalizedEmail).success) {
+        return res.status(400).json({ error: "Enter a valid email address." });
+      }
       const passwordProblem = newPasswordProblem(password, normalizedEmail);
       if (passwordProblem) {
         return res.status(400).json({ error: passwordProblem });
