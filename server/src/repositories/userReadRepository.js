@@ -243,10 +243,14 @@ export const createUserReadRepository = ({ prisma }) => {
    */
   const findUserRowByEmail = async (email) => {
     if (!email) return null;
-    const row = await prisma.appUser.findFirst({
-      where: { email: { equals: lower(email), mode: "insensitive" } }
-    });
-    return mapUserRow(row);
+    // An exact match on lower(email), the unique index's own expression. Not
+    // Prisma's insensitive equals: Postgres runs that as ILIKE, where `%` and
+    // `_` in an address are wildcards that find other accounts.
+    /** @type {{ id: string }[]} */
+    const [match] = await prisma.$queryRaw`
+      select id from app_users where lower(email) = lower(${lower(email)}) limit 1`;
+    if (!match) return null;
+    return mapUserRow(await prisma.appUser.findUnique({ where: { id: match.id } }));
   };
 
   // Its one caller, authUserService's createUser, passes a document; the

@@ -53,18 +53,17 @@ export const createSavedExerciseRepository = ({ prisma }) => {
     const userPk = await getUserPk(prisma, userId);
     if (!userPk) return null;
 
-    const existing = await prisma.savedExercise.findFirst({
-      where: {
-        userId: userPk,
-        OR: [
-          ...(entry.exerciseId === null || entry.exerciseId === undefined
-            ? []
-            : [{ externalExerciseId: entry.exerciseId }]),
-          { name: { equals: entry.name || "", mode: "insensitive" } }
-        ]
-      },
-      select: { id: true }
-    });
+    // The name compares exactly on lower(name), the unique index's own
+    // expression. Not Prisma's insensitive equals: Postgres runs that as ILIKE,
+    // where `%` and `_` in a name are wildcards that match other exercises.
+    // A null exercise id compares as null, so only the name can match then.
+    /** @type {{ id: string }[]} */
+    const [existing] = await prisma.$queryRaw`
+      select id from saved_exercises
+      where user_id = ${userPk}::uuid
+        and (external_exercise_id = ${entry.exerciseId ?? null}::integer
+          or lower(name) = lower(${entry.name || ""}))
+      limit 1`;
 
     const data = {
       userId: userPk,
