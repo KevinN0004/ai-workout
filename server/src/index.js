@@ -368,6 +368,15 @@ const writeIpRateLimitWindowMs = toPositiveInt(
   24 * 60 * 60 * 1000
 );
 const writeIpRateLimitMax = toPositiveInt(process.env.WRITE_IP_RATE_LIMIT_MAX, 1000);
+// Requests to the routes that call an outside service, per IP, in an hour. The
+// quotas are the app's own: Open-Meteo allows its callers 10,000 a day and
+// OpenAQ 60 a minute, so the /api limit alone lets one IP spend Open-Meteo's
+// day in about eight hours. A dashboard visit takes two.
+const upstreamIpRateLimitWindowMs = toPositiveInt(
+  process.env.UPSTREAM_IP_RATE_LIMIT_WINDOW_MS,
+  60 * 60 * 1000
+);
+const upstreamIpRateLimitMax = toPositiveInt(process.env.UPSTREAM_IP_RATE_LIMIT_MAX, 60);
 const generateRateLimitWindowMs = toPositiveInt(
   process.env.GENERATE_RATE_LIMIT_WINDOW_MS,
   10 * 60 * 1000
@@ -850,6 +859,32 @@ const writeAccountLimiter = rateLimit({
   handler: saveLimitHandler("write_account")
 });
 
+// The routes that call Open-Meteo, OpenAQ, wger or TheMealDB for a request.
+const upstreamPaths = ["/api/weather", "/api/air-quality", "/api/wger", "/api/mealdb"];
+
+// Keyed on the address, as apiLimiter is, so fresh sign-ups share one budget,
+// and with no RateLimit headers, which would overwrite apiLimiter's.
+const upstreamIpLimiter = rateLimit({
+  windowMs: upstreamIpRateLimitWindowMs,
+  limit: upstreamIpRateLimitMax,
+  store: rateLimitStore("upstream_ip"),
+  standardHeaders: false,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    metrics.rateLimited += 1;
+    req.log?.warn(
+      {
+        event: "rate_limited",
+        scope: "upstream_ip",
+        method: req.method,
+        path: requestLogPath(req)
+      },
+      "Outside-service requests rate limited."
+    );
+    res.status(429).json({ error: "Too many requests. Please try again later." });
+  }
+});
+
 const generateLimiter = rateLimit({
   windowMs: generateRateLimitWindowMs,
   limit: generateRateLimitMax,
@@ -974,6 +1009,9 @@ app.post("/api/auth/password", attachOptionalUser, credentialAccountLimiter);
 app.delete("/api/auth/me", attachOptionalUser, credentialAccountLimiter);
 // After the CSRF check as well, so a forged post cannot spend a victim's saves.
 app.post(rowAddingSavePaths, writeIpLimiter, attachOptionalUser, writeAccountLimiter);
+// Only a signed-in caller can spend the app's outside-service quotas, and a
+// request with no session is refused before it is counted.
+app.use(upstreamPaths, requireAuth, upstreamIpLimiter);
 
 // ---- API routes -------------------------------------------------------------
 registerApiRoutes(app, {

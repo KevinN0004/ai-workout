@@ -13,6 +13,34 @@ const toRequestUrl = (input) => {
   return String(input?.url || "");
 };
 
+/**
+ * A supertest agent signed up as a fresh account, which keeps the session
+ * cookie for the requests after.
+ * @param {string} email
+ */
+const signedInAgent = async (email) => {
+  const agent = request.agent(app);
+  const csrfToken = await getCsrf(agent);
+  const signupResponse = await agent
+    .post("/api/auth/signup")
+    .set("X-CSRF-Token", csrfToken)
+    .send({
+      email,
+      password: "StrongPass123!",
+      profile: {
+        firstName: "A",
+        lastName: "B",
+        age: 24,
+        heightCm: 168,
+        weightKg: 63,
+        sex: "Female",
+        activity: "Light"
+      }
+    });
+  expect(signupResponse.status).toBe(200);
+  return agent;
+};
+
 describe("api integration", () => {
   beforeAll(async () => {
     await prisma.$connect();
@@ -79,38 +107,23 @@ describe("api integration", () => {
   });
 
   test("query/path schema validation rejects invalid values", async () => {
-    const weatherBad = await request(app).get("/api/weather/current?latitude=200&longitude=10");
+    const agent = await signedInAgent("validation-check@example.com");
+
+    const weatherBad = await agent.get("/api/weather/current?latitude=200&longitude=10");
     expect(weatherBad.status).toBe(400);
     expect(String(weatherBad.body?.error || "")).toMatch(/latitude and longitude/i);
 
-    const wgerBadId = await request(app).get("/api/wger/exercises/not-a-number");
+    const wgerBadId = await agent.get("/api/wger/exercises/not-a-number");
     expect(wgerBadId.status).toBe(400);
     expect(String(wgerBadId.body?.error || "")).toMatch(/exercise id/i);
 
-    const agent = request.agent(app);
-    const csrfToken = await getCsrf(agent);
-    await agent
-      .post("/api/auth/signup")
-      .set("X-CSRF-Token", csrfToken)
-      .send({
-        email: "validation-check@example.com",
-        password: "StrongPass123!",
-        profile: {
-          firstName: "A",
-          lastName: "B",
-          age: 24,
-          heightCm: 168,
-          weightKg: 63,
-          sex: "Female",
-          activity: "Light"
-        }
-      });
     const invalidPagination = await agent.get("/api/dashboard/workout-sessions?limit=100000");
     expect(invalidPagination.status).toBe(400);
     expect(String(invalidPagination.body?.error || "")).toMatch(/limit/i);
   });
 
   test("weather endpoint serves stale cached result when upstream fails after ttl", async () => {
+    const agent = await signedInAgent("stale-weather@example.com");
     const originalFetch = global.fetch;
     const baseNow = Date.now();
     let nowOffset = 0;
@@ -156,14 +169,14 @@ describe("api integration", () => {
       })
     );
 
-    const first = await request(app).get(
+    const first = await agent.get(
       `/api/weather/current?latitude=${latitude}&longitude=${longitude}`
     );
     expect(first.status).toBe(200);
     expect(first.body?.cache).toBe("miss");
 
     nowOffset = 301000;
-    const second = await request(app).get(
+    const second = await agent.get(
       `/api/weather/current?latitude=${latitude}&longitude=${longitude}`
     );
     expect(second.status).toBe(200);

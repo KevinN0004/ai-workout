@@ -5,8 +5,8 @@ import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 // rate-limit line from index.js, through the app index.js builds. pino is the
 // real one, wrapped only so it writes to an array instead of stdout.
 //
-// The coordinates are out of range, so the route answers 400 from validation
-// and never reaches Open-Meteo; the log lines are written either way.
+// The request has no session, so it is answered 401 before the route runs and
+// never reaches Open-Meteo; the log lines are written either way.
 
 // The lines start empty, so the list is cast to the parsed lines pushed into it.
 const { lines } = vi.hoisted(() => ({ lines: /** @type {Array<Record<string, unknown>>} */ ([]) }));
@@ -69,7 +69,7 @@ describe("request logging in index.js", () => {
     const first = await fetch(`${baseUrl}${WEATHER_URL}`);
     const limited = await fetch(`${baseUrl}${WEATHER_URL}`);
 
-    expect(first.status).toBe(400);
+    expect(first.status).toBe(401);
     expect(limited.status).toBe(429);
 
     const requestLines = lines.filter((line) => line.event === "http_request");

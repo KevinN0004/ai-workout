@@ -20,9 +20,10 @@ vi.mock("@google/genai", () => ({
 /** @typedef {Pick<import("../services/platform/metricsService.js").Metrics, "rateLimited">} MetricsRead */
 
 // The /api limiters are the app's only defence against credential stuffing,
-// against callers burning the Gemini quota and against one caller filling the
-// database, and one more bounds the SPA shell's file read. index.test.js loops until it sees *a* 429 on
-// /api/generate but never asserts which limiter answered, so this file does:
+// against callers burning the Gemini quota or the outside services' quotas and
+// against one caller filling the database, and one more bounds the SPA shell's
+// file read. index.test.js loops until it sees *a* 429 on /api/generate but
+// never asserts which limiter answered, so this file does:
 // each limiter has a case that expects its own 429 body, and one case checks
 // the metrics counter a limited request moves.
 //
@@ -48,6 +49,7 @@ const LIMIT_KEYS = [
   "GENERATE_DAILY_LIMIT",
   "WRITE_ACCOUNT_RATE_LIMIT_MAX",
   "WRITE_IP_RATE_LIMIT_MAX",
+  "UPSTREAM_IP_RATE_LIMIT_MAX",
   "SPA_RATE_LIMIT_MAX"
 ];
 
@@ -1177,6 +1179,160 @@ describe("the daily limit on saves per IP", () => {
       const elsewhere = await saveMetric(baseUrl, created.sid, there);
 
       expect(elsewhere.status).toBe(200);
+    } finally {
+      await deleteAccounts(baseUrl, [created.sid]);
+    }
+  });
+});
+
+// The routes that call an outside service (Open-Meteo, OpenAQ, wger and
+// TheMealDB) spend quotas the whole app shares, so they need a session and are
+// capped per IP each hour. A count lasts the hour, so each case sends from
+// addresses of its own. Every request below is refused before any upstream is
+// asked: for no session, by the limit, or by the route for its query.
+const UPSTREAM_PATHS = [
+  "/api/weather/current?latitude=40.1&longitude=-75.2",
+  "/api/weather/recommendation?latitude=40.1&longitude=-75.2",
+  "/api/air-quality/current?latitude=40.1&longitude=-75.2",
+  "/api/wger/meta",
+  "/api/wger/exercises",
+  "/api/wger/exercises/1",
+  "/api/mealdb/search?query=penne"
+];
+
+const UPSTREAM_LIMITED = { error: "Too many requests. Please try again later." };
+
+/**
+ * A GET on the session `sid` from `localAddress`.
+ * @param {string} baseUrl
+ * @param {string} path
+ * @param {string} sid
+ * @param {string} localAddress
+ * @returns {Promise<{ status: number | undefined, headers: import("node:http").IncomingHttpHeaders, body: ErrorBody }>}
+ */
+const getAs = (baseUrl, path, sid, localAddress) =>
+  new Promise((resolve, reject) => {
+    const req = http.request(
+      {
+        host: "127.0.0.1",
+        port: new URL(baseUrl).port,
+        path,
+        method: "GET",
+        localAddress,
+        headers: sid ? { Cookie: sid } : {}
+      },
+      (res) => {
+        let data = "";
+        res.setEncoding("utf8");
+        res.on("data", (chunk) => {
+          data += chunk;
+        });
+        res.on("end", () =>
+          resolve({ status: res.statusCode, headers: res.headers, body: JSON.parse(data) })
+        );
+      }
+    );
+    req.on("error", reject);
+    req.end();
+  });
+
+// No coordinates, so the route answers 400 without asking Open-Meteo.
+const REFUSED_WEATHER = "/api/weather/current";
+
+describe("the routes that call an outside service", () => {
+  test.each(UPSTREAM_PATHS)("ask a caller with no session to sign in: %s", async (path) => {
+    const baseUrl = await startApp("");
+
+    const response = await getAs(baseUrl, path, "", freshAddress());
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({ error: "Not signed in." });
+  });
+});
+
+describe("the hourly limit per IP on the routes that call an outside service", () => {
+  test("refuses a second request from one IP, for any account or route", async () => {
+    const baseUrl = await startApp("UPSTREAM_IP_RATE_LIMIT_MAX");
+    const localAddress = freshAddress();
+    const first = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
+    const second = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
+
+    try {
+      const refused = await getAs(baseUrl, REFUSED_WEATHER, first.sid, localAddress);
+      const before = /** @type {MetricsRead} */ (
+        await (await fetch(`${baseUrl}/api/metrics`)).json()
+      );
+      const limited = await getAs(baseUrl, "/api/mealdb/search", second.sid, localAddress);
+      const after = /** @type {MetricsRead} */ (
+        await (await fetch(`${baseUrl}/api/metrics`)).json()
+      );
+
+      expect(refused.status).toBe(400);
+      expect(limited.status).toBe(429);
+      expect(limited.body).toEqual(UPSTREAM_LIMITED);
+      expect(after.rateLimited).toBe(before.rateLimited + 1);
+    } finally {
+      await deleteAccounts(baseUrl, [first.sid, second.sid]);
+    }
+  });
+
+  test.each(UPSTREAM_PATHS)("covers %s", async (path) => {
+    const baseUrl = await startApp("UPSTREAM_IP_RATE_LIMIT_MAX");
+    const localAddress = freshAddress();
+    const created = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
+
+    try {
+      await getAs(baseUrl, REFUSED_WEATHER, created.sid, localAddress);
+      const limited = await getAs(baseUrl, path, created.sid, localAddress);
+
+      expect(limited.status).toBe(429);
+    } finally {
+      await deleteAccounts(baseUrl, [created.sid]);
+    }
+  });
+
+  // The caller reads the /api limit's RateLimit headers, which this limit
+  // would otherwise overwrite.
+  test("leaves the /api limit's RateLimit headers alone", async () => {
+    const baseUrl = await startApp("UPSTREAM_IP_RATE_LIMIT_MAX");
+    const localAddress = freshAddress();
+    const created = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
+
+    try {
+      const refused = await getAs(baseUrl, REFUSED_WEATHER, created.sid, localAddress);
+
+      expect(refused.headers["ratelimit-limit"]).toBe(OUT_OF_THE_WAY);
+    } finally {
+      await deleteAccounts(baseUrl, [created.sid]);
+    }
+  });
+
+  test("does not count a request with no session", async () => {
+    const baseUrl = await startApp("UPSTREAM_IP_RATE_LIMIT_MAX");
+    const localAddress = freshAddress();
+    const created = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
+
+    try {
+      const anonymous = await getAs(baseUrl, REFUSED_WEATHER, "", localAddress);
+      const signedIn = await getAs(baseUrl, REFUSED_WEATHER, created.sid, localAddress);
+
+      expect(anonymous.status).toBe(401);
+      expect(signedIn.status).toBe(400);
+    } finally {
+      await deleteAccounts(baseUrl, [created.sid]);
+    }
+  });
+
+  test("leaves another IP alone", async () => {
+    const baseUrl = await startApp("UPSTREAM_IP_RATE_LIMIT_MAX");
+    const [here, there] = [freshAddress(), freshAddress()];
+    const created = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress: here });
+
+    try {
+      await getAs(baseUrl, REFUSED_WEATHER, created.sid, here);
+      const elsewhere = await getAs(baseUrl, REFUSED_WEATHER, created.sid, there);
+
+      expect(elsewhere.status).toBe(400);
     } finally {
       await deleteAccounts(baseUrl, [created.sid]);
     }
