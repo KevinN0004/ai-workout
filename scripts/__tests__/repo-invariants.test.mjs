@@ -139,6 +139,106 @@ describe("effect stays on a patched release", () => {
   });
 });
 
+// Whether `version` (a resolved version, or a range's lower bound such as
+// "^11.0.1") is at or above `minimum`, compared part by part.
+const versionAtLeast = (version, minimum) => {
+  const parts = String(version)
+    .replace(/^[\^~]/, "")
+    .split(".")
+    .map(Number);
+  for (let i = 0; i < minimum.length; i += 1) {
+    if (parts[i] > minimum[i]) return true;
+    if (parts[i] < minimum[i]) return false;
+  }
+  return true;
+};
+
+// Every resolution of the package `name` itself, at any depth, as
+// { name, version }: `node_modules/@types/glob` or `eslint-plugin-glob` is not glob.
+const resolutionsOf = (lock, name) =>
+  Object.entries(lock.packages)
+    .filter(([key]) => key === `node_modules/${name}` || key.endsWith(`/node_modules/${name}`))
+    .map(([key, entry]) => ({ name: key, version: entry.version }));
+
+describe("glob and minimatch stay on patched releases", () => {
+  // GHSA-c6wh-w8c3-cv3g (glob <= 14.0.5) and the minimatch advisories
+  // GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 (together 7.0.0 to 11.0.7) are
+  // moderate, below the audit gate's `high`, so the gate would not notice one
+  // coming back. They reached the tree through vite-plugin-pwa's workbox-build,
+  // which asks for glob ^11 (and glob 11 for minimatch 10), so package.json
+  // overrides workbox-build's glob. Once workbox-build asks for a fixed glob
+  // itself, the last test fails until the override is removed.
+  const GLOB_MINIMUM = [14, 0, 6];
+  const MINIMATCH_MINIMUM = [11, 0, 8];
+  const lock = JSON.parse(readFileSync(path.join(repoRoot, "package-lock.json"), "utf8"));
+
+  test("every resolved glob in the lockfile is at or above 14.0.6", () => {
+    const resolved = resolutionsOf(lock, "glob");
+    // A lockfile with no glob at all would pass vacuously; workbox-build pulls it in.
+    expect(resolved.length).toBeGreaterThan(0);
+    expect(resolved.filter((entry) => !versionAtLeast(entry.version, GLOB_MINIMUM))).toEqual([]);
+  });
+
+  test("no resolved minimatch is in the vulnerable 7.0.0 to 11.0.7 range", () => {
+    const resolved = resolutionsOf(lock, "minimatch");
+    expect(resolved.length).toBeGreaterThan(0);
+    // 3.x and 5.x (eslint, filelist) are older than both advisories' ranges.
+    const vulnerable = resolved.filter(
+      (entry) =>
+        versionAtLeast(entry.version, [7, 0, 0]) &&
+        !versionAtLeast(entry.version, MINIMATCH_MINIMUM)
+    );
+    expect(vulnerable).toEqual([]);
+  });
+
+  test("the override stays only while workbox-build asks for a vulnerable glob", () => {
+    const wanted = lock.packages["node_modules/workbox-build"]?.dependencies?.glob;
+    expect(wanted, "workbox-build no longer depends on glob: remove the override").toBeTypeOf(
+      "string"
+    );
+    const override = JSON.parse(readFileSync(path.join(repoRoot, "package.json"), "utf8"))
+      .overrides?.["workbox-build"]?.glob;
+    if (versionAtLeast(wanted, GLOB_MINIMUM)) {
+      expect(override, `workbox-build now asks for glob ${wanted}: remove the override`).toBe(
+        undefined
+      );
+    } else {
+      expect(override, `workbox-build asks for glob ${wanted}: keep the override`).toBeTypeOf(
+        "string"
+      );
+    }
+  });
+});
+
+describe("mysql2 stays on a patched release", () => {
+  // GHSA-f763-mv98-7rv9 is a SQL injection in mysql2 <= 3.24.6, fixed in 3.25.0.
+  // mysql2 reaches the repository only through the prisma CLI, which pins it
+  // exactly (3.24.4 in 7.10.1), so package.json overrides prisma's mysql2. Once
+  // prisma pins a fixed mysql2 itself, the second test fails until the override
+  // is removed.
+  const MINIMUM = [3, 25, 0];
+  const lock = JSON.parse(readFileSync(path.join(repoRoot, "package-lock.json"), "utf8"));
+
+  test("every resolved mysql2 in the lockfile is at or above 3.25.0", () => {
+    const resolved = resolutionsOf(lock, "mysql2");
+    // A lockfile with no mysql2 at all would pass vacuously; prisma pulls it in.
+    expect(resolved.length).toBeGreaterThan(0);
+    expect(resolved.filter((entry) => !versionAtLeast(entry.version, MINIMUM))).toEqual([]);
+  });
+
+  test("the override stays only while prisma pins a vulnerable mysql2", () => {
+    const pinned = lock.packages["node_modules/prisma"]?.dependencies?.mysql2;
+    expect(pinned, "prisma no longer depends on mysql2: remove the override").toBeTypeOf("string");
+    const override = JSON.parse(readFileSync(path.join(repoRoot, "package.json"), "utf8")).overrides
+      ?.prisma?.mysql2;
+    if (versionAtLeast(pinned, MINIMUM)) {
+      expect(override, `prisma now pins mysql2 ${pinned}: remove the override`).toBe(undefined);
+    } else {
+      expect(override, `prisma pins mysql2 ${pinned}: keep the override`).toBeTypeOf("string");
+    }
+  });
+});
+
 const readSourceFiles = (dir) => {
   const out = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
