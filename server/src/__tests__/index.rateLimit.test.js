@@ -19,9 +19,9 @@ vi.mock("@google/genai", () => ({
 /** @typedef {import("../services/http/errorResponseService.js").ErrorBody} ErrorBody */
 /** @typedef {Pick<import("../services/platform/metricsService.js").Metrics, "rateLimited">} MetricsRead */
 
-// The nine /api limiters are the app's only defence against credential stuffing
-// and against callers burning the Gemini quota, and a tenth bounds the SPA
-// shell's file read. index.test.js loops until it sees *a* 429 on
+// The /api limiters are the app's only defence against credential stuffing,
+// against callers burning the Gemini quota and against one caller filling the
+// database, and one more bounds the SPA shell's file read. index.test.js loops until it sees *a* 429 on
 // /api/generate but never asserts which limiter answered, so this file does:
 // each limiter has a case that expects its own 429 body, and one case checks
 // the metrics counter a limited request moves.
@@ -46,6 +46,8 @@ const LIMIT_KEYS = [
   "GENERATE_RATE_LIMIT_MAX",
   "ANON_GENERATE_RATE_LIMIT_MAX",
   "GENERATE_DAILY_LIMIT",
+  "WRITE_ACCOUNT_RATE_LIMIT_MAX",
+  "WRITE_IP_RATE_LIMIT_MAX",
   "SPA_RATE_LIMIT_MAX"
 ];
 
@@ -983,5 +985,200 @@ describe("the per-account limit on password checks", () => {
     expect(first.status).toBe(401);
     expect(second.status).toBe(401);
     expect(second.body).toEqual({ error: "Not signed in." });
+  });
+});
+
+// The routes that add a row (a workout, a calorie entry, a meal, a metric or a
+// saved exercise) are capped per day, per account and per IP, so one caller
+// cannot fill the database. A save the route refuses adds nothing and is not
+// counted. These counts last a day, so each case sends from addresses of its
+// own, picked at random, and a Redis store cannot carry a count into a rerun.
+const freshAddress = () =>
+  `127.${crypto.randomInt(1, 255)}.${crypto.randomInt(0, 256)}.${crypto.randomInt(1, 255)}`;
+
+const SAVE_LIMITED = { error: "Too many saves today. Please try again tomorrow." };
+
+/**
+ * A progress metric saved on `sid` from `localAddress`, past the CSRF check.
+ * @param {string} baseUrl
+ * @param {string} sid
+ * @param {string} localAddress
+ * @param {object} [body]
+ */
+const saveMetric = (baseUrl, sid, localAddress, body = { date: "2026-12-21", weightLb: 180 }) =>
+  sendCredential(baseUrl, {
+    method: "POST",
+    path: "/api/dashboard/progress-metrics",
+    sid,
+    body,
+    localAddress
+  });
+
+describe("the daily limit on saves per account", () => {
+  test("refuses a second save for one account, from any IP or another save route", async () => {
+    const baseUrl = await startApp("WRITE_ACCOUNT_RATE_LIMIT_MAX");
+    const created = await postSignup(baseUrl, {
+      email: freshSignupEmail(),
+      localAddress: freshAddress()
+    });
+
+    try {
+      const first = await saveMetric(baseUrl, created.sid, freshAddress());
+      const before = /** @type {MetricsRead} */ (
+        await (await fetch(`${baseUrl}/api/metrics`)).json()
+      );
+      const limited = await sendCredential(baseUrl, {
+        method: "POST",
+        path: "/api/dashboard/meal-logs",
+        sid: created.sid,
+        body: { date: "2026-12-21", name: "Oats", calories: 300 },
+        localAddress: freshAddress()
+      });
+      const after = /** @type {MetricsRead} */ (
+        await (await fetch(`${baseUrl}/api/metrics`)).json()
+      );
+
+      expect(created.status).toBe(200);
+      expect(first.status).toBe(200);
+      expect(limited.status).toBe(429);
+      expect(limited.body).toEqual(SAVE_LIMITED);
+      expect(after.rateLimited).toBe(before.rateLimited + 1);
+    } finally {
+      await deleteAccounts(baseUrl, [created.sid]);
+    }
+  });
+
+  test.each([
+    "/api/dashboard/workouts",
+    "/api/dashboard/workout-sessions",
+    "/api/dashboard/calories",
+    "/api/dashboard/meal-logs",
+    "/api/dashboard/progress-metrics",
+    "/api/dashboard/saved-exercises"
+  ])("counts %s", async (path) => {
+    const baseUrl = await startApp("WRITE_ACCOUNT_RATE_LIMIT_MAX");
+    const localAddress = freshAddress();
+    const created = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
+
+    try {
+      // An empty body: the route refuses it, so only the limit can answer 429.
+      const first = await sendCredential(baseUrl, {
+        method: "POST",
+        path,
+        sid: created.sid,
+        body: {},
+        localAddress
+      });
+      await saveMetric(baseUrl, created.sid, localAddress);
+      const limited = await sendCredential(baseUrl, {
+        method: "POST",
+        path,
+        sid: created.sid,
+        body: {},
+        localAddress
+      });
+
+      expect(first.status).toBe(400);
+      expect(limited.status).toBe(429);
+    } finally {
+      await deleteAccounts(baseUrl, [created.sid]);
+    }
+  });
+
+  test("does not count a save the route refuses", async () => {
+    const baseUrl = await startApp("WRITE_ACCOUNT_RATE_LIMIT_MAX");
+    const localAddress = freshAddress();
+    const created = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
+
+    try {
+      const refused = await saveMetric(baseUrl, created.sid, localAddress, { date: "2026-12-21" });
+      const saved = await saveMetric(baseUrl, created.sid, localAddress);
+
+      expect(refused.status).toBe(400);
+      expect(saved.status).toBe(200);
+    } finally {
+      await deleteAccounts(baseUrl, [created.sid]);
+    }
+  });
+
+  test("leaves another account alone", async () => {
+    const baseUrl = await startApp("WRITE_ACCOUNT_RATE_LIMIT_MAX");
+    const localAddress = freshAddress();
+    const first = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
+    const second = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
+
+    try {
+      await saveMetric(baseUrl, first.sid, localAddress);
+      const firstAgain = await saveMetric(baseUrl, first.sid, localAddress);
+      const other = await saveMetric(baseUrl, second.sid, localAddress);
+
+      expect(firstAgain.status).toBe(429);
+      expect(other.status).toBe(200);
+    } finally {
+      await deleteAccounts(baseUrl, [first.sid, second.sid]);
+    }
+  });
+
+  test("leaves a request with no session to the route, which answers 401", async () => {
+    const baseUrl = await startApp("WRITE_ACCOUNT_RATE_LIMIT_MAX");
+    const localAddress = freshAddress();
+
+    const first = await saveMetric(baseUrl, "", localAddress);
+    const second = await saveMetric(baseUrl, "", localAddress);
+
+    expect(first.status).toBe(401);
+    expect(second.status).toBe(401);
+    expect(second.body).toEqual({ error: "Not signed in." });
+  });
+});
+
+describe("the daily limit on saves per IP", () => {
+  test("refuses a second save from one IP, for any account", async () => {
+    const baseUrl = await startApp("WRITE_IP_RATE_LIMIT_MAX");
+    const localAddress = freshAddress();
+    const first = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
+    const second = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
+
+    try {
+      const saved = await saveMetric(baseUrl, first.sid, localAddress);
+      const limited = await saveMetric(baseUrl, second.sid, localAddress);
+
+      expect(saved.status).toBe(200);
+      expect(limited.status).toBe(429);
+      expect(limited.body).toEqual(SAVE_LIMITED);
+    } finally {
+      await deleteAccounts(baseUrl, [first.sid, second.sid]);
+    }
+  });
+
+  test("does not count a save the route refuses", async () => {
+    const baseUrl = await startApp("WRITE_IP_RATE_LIMIT_MAX");
+    const localAddress = freshAddress();
+    const created = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
+
+    try {
+      const refused = await saveMetric(baseUrl, created.sid, localAddress, { date: "2026-12-21" });
+      const saved = await saveMetric(baseUrl, created.sid, localAddress);
+
+      expect(refused.status).toBe(400);
+      expect(saved.status).toBe(200);
+    } finally {
+      await deleteAccounts(baseUrl, [created.sid]);
+    }
+  });
+
+  test("leaves another IP alone", async () => {
+    const baseUrl = await startApp("WRITE_IP_RATE_LIMIT_MAX");
+    const [here, there] = [freshAddress(), freshAddress()];
+    const created = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress: here });
+
+    try {
+      await saveMetric(baseUrl, created.sid, here);
+      const elsewhere = await saveMetric(baseUrl, created.sid, there);
+
+      expect(elsewhere.status).toBe(200);
+    } finally {
+      await deleteAccounts(baseUrl, [created.sid]);
+    }
   });
 });
