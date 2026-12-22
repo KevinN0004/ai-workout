@@ -144,6 +144,14 @@ const profileInputSchema = z
   })
   .passthrough();
 
+/**
+ * The shape a new account's email must have: zod's address pattern, ASCII
+ * letters and digits with `.`, `_`, `'`, `+` and `-` before the @, and a
+ * domain with a dot. The sign-up route checks the lower-cased address with it
+ * and answers its own sentence; login does not, so any account still signs in.
+ */
+export const signupEmailSchema = z.email();
+
 export const signupBodySchema = z
   .object({
     email: requiredStringField(254),
