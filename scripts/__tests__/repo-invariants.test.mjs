@@ -527,6 +527,24 @@ describe("the Deploy workflow deploys only this repository's own pushes", () => 
   });
 });
 
+describe("every GitHub Action is pinned to a commit", () => {
+  // A tag can be moved or replaced, and a moved tag changes what CI and the
+  // deploy run without any change here: the deploy job holds the production
+  // database URL. So every `uses:` names a full commit SHA, with the release in
+  // a trailing comment that Dependabot rewrites alongside it.
+  const dir = path.join(repoRoot, ".github", "workflows");
+  const files = readdirSync(dir).filter((name) => /\.ya?ml$/.test(name));
+
+  test.each(files)("%s", (name) => {
+    const uses = readFileSync(path.join(dir, name), "utf8").match(/^\s*(?:-\s*)?uses:.*$/gm) ?? [];
+    expect(uses.length).toBeGreaterThan(0);
+    const unpinned = uses.filter(
+      (line) => !/uses: [\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+\s*$/.test(line)
+    );
+    expect(unpinned).toEqual([]);
+  });
+});
+
 describe("the secret scan", () => {
   const ci = readFileSync(path.join(repoRoot, ".github", "workflows", "ci.yml"), "utf8");
   const job = ci.slice(ci.indexOf("  secrets:"), ci.indexOf("  test:"));
@@ -536,7 +554,7 @@ describe("the secret scan", () => {
   // "fix" of dropping GITLEAKS_CONFIG silently discards any allowlist in it.
   test("runs gitleaks with the config in security/", () => {
     expect(job).toContain("name: Secret scan");
-    expect(job).toMatch(/uses: gitleaks\/gitleaks-action@v\d+/);
+    expect(job).toMatch(/uses: gitleaks\/gitleaks-action@[0-9a-f]{40} # v\d+\.\d+\.\d+/);
     expect(job).toMatch(/GITLEAKS_CONFIG: security\/gitleaks\.toml/);
     expect(existsSync(path.join(repoRoot, "security", "gitleaks.toml"))).toBe(true);
   });
