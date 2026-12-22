@@ -160,6 +160,42 @@ describe("userReadRepository", () => {
     expect(found.email).toBe("mixed.case@example.com");
   });
 
+  // An email is an address, not a pattern: `%` and `_` in it match only
+  // themselves, or a sign-in finds someone else's account.
+  test.each(["%", "first%@example.com", "%@example.com", "firstxlast@example.co_"])(
+    "findOne by email reads %s literally",
+    async (probe) => {
+      await createUserWithDashboard(baseUserDoc({ email: "firstxlast@example.com" }));
+      expect(await findUserRowByEmail(probe)).toBeNull();
+    }
+  );
+
+  // An update moves a Postgres row, so a pattern match would then find the
+  // look-alike first and lock the owner of first_last@ out.
+  test("findOne by email finds its own row beside a look-alike, after an update", async () => {
+    const owner = baseUserDoc({ email: "first_last@example.com" });
+    await createUserWithDashboard(owner);
+    await createUserWithDashboard(baseUserDoc({ email: "firstxlast@example.com" }));
+    await updateProfile({ userId: owner.userId, profile: { firstName: "Moved" } });
+
+    const found = /** @type {UserRow} */ (await findUserRowByEmail("first_last@example.com"));
+    expect(found.email).toBe("first_last@example.com");
+  });
+
+  // The repository writes addresses lower-cased, but the unique index is on
+  // lower(email), so a row stored in another case must still be found.
+  test("findOne by email finds a row stored in mixed case", async () => {
+    await prisma.appUser.create({ data: { email: "Stored.Mixed@Example.com", passwordHash: "x" } });
+    const found = /** @type {UserRow} */ (await findUserRowByEmail("stored.mixed@example.com"));
+    expect(found.email).toBe("Stored.Mixed@Example.com");
+  });
+
+  // Sign-up asks this lookup whether the address is taken.
+  test("findOne by email leaves an unused underscore address free", async () => {
+    await createUserWithDashboard(baseUserDoc({ email: "secondxlast@example.com" }));
+    expect(await findUserRowByEmail("second_last@example.com")).toBeNull();
+  });
+
   test("findOne returns null for unknown user and empty query", async () => {
     expect(await findUserWithDashboard(crypto.randomUUID())).toBeNull();
     expect(await findUserWithDashboard("")).toBeNull();
@@ -333,6 +369,34 @@ describe("userReadRepository", () => {
     const after = /** @type {LoadedUser} */ (await findUserWithDashboard(doc.userId));
     expect(after.dashboard.savedExercises).toHaveLength(1);
     expect(after.dashboard.savedExercises[0].reason).toBe("second");
+  });
+
+  // A name is compared as text, not as a pattern: `_` and `%` in it do not
+  // make it a duplicate of another exercise, which it would then overwrite.
+  test.each(["Push_up", "%"])("saving %s leaves a different saved name alone", async (name) => {
+    const doc = baseUserDoc();
+    await createUserWithDashboard(doc);
+
+    await saveExercise({ userId: doc.userId, entry: { name: "Push-up", reason: "first" } });
+    await saveExercise({ userId: doc.userId, entry: { name, reason: "second" } });
+
+    const after = /** @type {LoadedUser} */ (await findUserWithDashboard(doc.userId));
+    expect(after.dashboard.savedExercises.map((entry) => entry.name).sort()).toEqual(
+      [name, "Push-up"].sort()
+    );
+  });
+
+  test("saving a name another user has saved leaves theirs alone", async () => {
+    const first = baseUserDoc();
+    const second = baseUserDoc();
+    await createUserWithDashboard(first);
+    await createUserWithDashboard(second);
+
+    await saveExercise({ userId: first.userId, entry: { name: "Squat", exerciseId: 5 } });
+    await saveExercise({ userId: second.userId, entry: { name: "Squat", exerciseId: 5 } });
+
+    const after = /** @type {LoadedUser} */ (await findUserWithDashboard(first.userId));
+    expect(after.dashboard.savedExercises).toHaveLength(1);
   });
 
   test("saved-exercise writes are no-ops for an unknown user", async () => {
