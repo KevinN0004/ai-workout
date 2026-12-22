@@ -202,13 +202,22 @@ export const createStravaService = ({
 
   /**
    * Fetches the activity `activityId`, and imports or updates it unless the
-   * import rules skip it. Returns the rule's decision.
+   * import rules skip it. Returns the rule's decision, or "skip-not-owner" when
+   * Strava's answer does not name the connected athlete as the owner: the id
+   * comes from an unsigned event, so the owner is checked here rather than
+   * left to Strava's own rule that the token's athlete sees only their own.
    * @param {string} userId
    * @param {string | number} activityId
    */
   const importActivity = async (userId, activityId) => {
     const token = await accessTokenFor(userId);
     const activity = await tools().client.getActivity(token, String(activityId));
+    // Read again: the account may have disconnected while Strava answered.
+    const connection = await connections.findConnection({ userId });
+    // Compared as text, so an absent, null or blank owner never matches an id.
+    if (!connection || String(activity.athlete?.id) !== String(connection.athleteId)) {
+      return "skip-not-owner";
+    }
     return (await importWorkout(userId, toWorkout(activity))).decision;
   };
 

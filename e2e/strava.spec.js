@@ -30,10 +30,11 @@ const DISCONNECTED = "Strava is disconnected, and the workouts imported from it 
 
 const pad = (value) => String(value).padStart(2, "0");
 
-// An activity as Strava's API answers it. `start_date_local` is the athlete's
-// wall-clock time with a Z, as Strava writes it.
+// An activity as Strava's API answers it, owned by this run's athlete.
+// `start_date_local` is the athlete's wall-clock time with a Z, as Strava writes it.
 const run = (id, name, startsAt) => ({
   id,
+  athlete: { id: ATHLETE_ID, resource_state: 1 },
   name,
   sport_type: "Run",
   type: "Run",

@@ -44,8 +44,10 @@ const NEW_TOKENS = {
   expires_at: Math.floor(minutesFromNow(360).getTime() / 1000)
 };
 
+// Strava names an activity's owner in `athlete`; 4242 is connectionRow's athlete.
 const ACTIVITY = {
   id: 9001,
+  athlete: { id: 4242, resource_state: 1 },
   name: "Morning run",
   sport_type: "Run",
   start_date_local: "2026-11-12T07:15:00Z",
@@ -538,6 +540,49 @@ describe("importActivity", () => {
     expect(await service.importActivity("u-1", "9001")).toBe("create");
     expect(imports.state.dayChecks).toEqual([]);
   });
+
+  // The activity id comes from an unsigned event, so what Strava answers is
+  // imported only when it names the connected athlete as its owner.
+  test.each([
+    ["another athlete's", { athlete: { id: 999, resource_state: 1 } }],
+    ["an owner-less", { athlete: undefined }],
+    ["a null-owner", { athlete: null }],
+    ["an id-less owner's", { athlete: { resource_state: 1 } }],
+    ["a null-id owner's", { athlete: { id: null } }],
+    ["a blank-id owner's", { athlete: { id: "" } }],
+    ["a zero-id owner's", { athlete: { id: 0 } }]
+  ])("%s activity is not imported", async (_label, owner) => {
+    const imports = fakeImports();
+    const { service } = serviceWith({
+      imports,
+      responses: [answer(200, { ...ACTIVITY, ...owner })]
+    });
+
+    expect(await service.importActivity("u-1", "9001")).toBe("skip-not-owner");
+    expect(imports.state.saved).toEqual([]);
+    expect(imports.state.dayChecks).toEqual([]);
+  });
+
+  test("an activity fetched as the account disconnects is not imported", async () => {
+    const imports = fakeImports();
+    const { service, connections } = serviceWith({ imports, responses: [answer(200, ACTIVITY)] });
+    const findConnection = connections.findConnection;
+    let reads = 0;
+    // The token is read with the connection there; the owner check finds it gone.
+    connections.findConnection = async () => (++reads === 1 ? findConnection() : null);
+
+    expect(await service.importActivity("u-1", "9001")).toBe("skip-not-owner");
+    expect(reads).toBe(2);
+    expect(imports.state.saved).toEqual([]);
+  });
+
+  test("an owner id Strava writes as text still matches", async () => {
+    const { service } = serviceWith({
+      responses: [answer(200, { ...ACTIVITY, athlete: { id: "4242" } })]
+    });
+
+    expect(await service.importActivity("u-1", "9001")).toBe("create");
+  });
 });
 
 describe("removeIfGone", () => {
@@ -798,6 +843,16 @@ describe("handleEvent", () => {
 
     expect(await outcome).toBe("create");
     expect(imports.state.saved).toEqual([expect.objectContaining({ externalId: "9001" })]);
+  });
+
+  test("an event naming another athlete's activity imports nothing", async () => {
+    const { outcome, imports } = handled(
+      { responses: [answer(200, { ...ACTIVITY, athlete: { id: 999 } })] },
+      eventOf()
+    );
+
+    expect(await outcome).toBe("skip-not-owner");
+    expect(imports.state.saved).toEqual([]);
   });
 
   test("an edited activity is fetched and updated", async () => {
