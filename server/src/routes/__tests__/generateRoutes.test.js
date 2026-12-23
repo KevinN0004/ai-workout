@@ -289,7 +289,8 @@ describe("POST /api/generate", () => {
     // The notes are saved in a json column, where Postgres refuses half an
     // emoji, so the 300-character cut never splits one.
     const x299 = "x".repeat(299);
-    const char = (/** @type {number[]} */ ...codes) => String.fromCharCode(...codes);
+    /** @param {number[]} codes */
+    const char = (...codes) => String.fromCharCode(...codes);
     test.each([
       ["drops an emoji the cut would split", `${x299}${EMOJI}`, x299],
       ["drops the lowest first half, U+D800", `${x299}${char(0xd800, 0xdc00)}`, x299],
