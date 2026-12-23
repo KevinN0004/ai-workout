@@ -8,6 +8,7 @@ import { toPlanPayload } from "../services/dashboard/planPayloadService.js";
 import { EXERCISES } from "../services/planning/exerciseLibrary.js";
 import { dateOnlyToDate, toDateOnly, toIso, toJsonArray, toNumberOrNull } from "./rowValues.js";
 import { legacyOrIdWhere, getUserPk } from "./userLookup.js";
+import { retryOnUniqueIndex } from "./uniqueIndexRetry.js";
 
 // Each library exercise's movement pattern by its name, trimmed and lower-cased
 // (every name is distinct that way), for tagging a logged exercise (roadmap B2).
@@ -172,9 +173,18 @@ export const createWorkoutSessionRepository = ({ prisma }) => {
    * `exerciseSets` is a list: an update without one, which is all a client on
    * the old bundle can send, keeps the sets already stored.
    *
+   * Two saves of one id at once, as two tabs replaying one outbox send, both
+   * read no row; the index refuses the second insert, and that save runs again
+   * and updates the first's row (retryOnUniqueIndex).
+   *
    * @param {{ userId: string, session?: Partial<WorkoutSessionEntry> }} args
    */
-  const saveWorkoutSession = async ({ userId, session = {} }) => {
+  const saveWorkoutSession = (args) =>
+    retryOnUniqueIndex("workout_sessions_user_legacy_idx", () => saveWorkoutSessionOnce(args));
+
+  // One attempt at saveWorkoutSession: the read, then the write in a transaction.
+  /** @param {{ userId: string, session?: Partial<WorkoutSessionEntry> }} args */
+  const saveWorkoutSessionOnce = async ({ userId, session = {} }) => {
     const userPk = await getUserPk(prisma, userId);
     if (!userPk) return null;
 
