@@ -34,3 +34,17 @@ updates:
       actions:
         patterns:
           - "*"
+
+  # The Dockerfile's base image, pinned by digest (`node:24-slim@sha256:...`),
+  # so a moved tag cannot change what Render builds. Each new digest of the tag
+  # (Node patch and minor releases, Debian security fixes) arrives as a PR whose
+  # Container image check builds and runs it. A Node major is ignored, as npm
+  # majors are above: it has to move with engines and .nvmrc, deliberately.
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
