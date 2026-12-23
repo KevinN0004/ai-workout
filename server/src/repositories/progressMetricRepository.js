@@ -4,6 +4,7 @@
  */
 import { dateOnlyToDate, toDateOnly, toIso, toNumberOrNull } from "./rowValues.js";
 import { getUserPk } from "./userLookup.js";
+import { retryOnUniqueIndex } from "./uniqueIndexRetry.js";
 
 // Every caller passes a row (the repository, mapUser and the collection
 // reader); the default guards a bare call.
@@ -46,9 +47,18 @@ export const createProgressMetricRepository = ({ prisma }) => {
    * saved-exercise and plan saves do. The route does not read it: its own
    * re-read is what answers 404.
    *
+   * Two saves of one id at once, as two tabs replaying one outbox send, both
+   * read no row; the index refuses the second insert, and that save runs again
+   * and updates the first's row (retryOnUniqueIndex).
+   *
    * @param {{ userId: string, metric?: Partial<ReturnType<typeof import("../services/dashboard/dashboardDataBuildersService.js").buildProgressMetricEntry>> }} args
    */
-  const saveProgressMetric = async ({ userId, metric = {} }) => {
+  const saveProgressMetric = (args) =>
+    retryOnUniqueIndex("progress_metrics_user_legacy_idx", () => saveProgressMetricOnce(args));
+
+  // One attempt at saveProgressMetric: the read, then the insert or update.
+  /** @param {{ userId: string, metric?: Partial<ReturnType<typeof import("../services/dashboard/dashboardDataBuildersService.js").buildProgressMetricEntry>> }} args */
+  const saveProgressMetricOnce = async ({ userId, metric = {} }) => {
     const userPk = await getUserPk(prisma, userId);
     if (!userPk) return null;
 

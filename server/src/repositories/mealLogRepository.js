@@ -6,6 +6,7 @@
  */
 import { dateOnlyToDate, toDateOnly, toIso, toNumberOrNull } from "./rowValues.js";
 import { getUserPk } from "./userLookup.js";
+import { retryOnUniqueIndex } from "./uniqueIndexRetry.js";
 
 /**
  * A meal as the meal-log route builds it.
@@ -221,16 +222,23 @@ export const createMealLogRepository = ({ prisma: rootPrisma }) => {
    * error response (which the client answers by retrying and duplicating it).
    * Returns null when the user cannot be resolved.
    *
+   * Two saves of one id at once, as two tabs replaying one outbox send, both
+   * read no row before either takes the calorie lock; the index refuses the
+   * second insert, which aborts its transaction, and the whole transaction runs
+   * again and updates the first's meal (retryOnUniqueIndex).
+   *
    * @param {{ userId: string, mealLog: MealLogEntry }} args
    */
   const saveMealLogWithDailySync = ({ userId, mealLog }) =>
-    rootPrisma.$transaction(async (tx) => {
-      const repo = build(tx);
-      const saved = await repo.saveMealLog({ userId, mealLog });
-      if (!saved) return null;
-      await repo.syncDerivedCalorieEntry({ userId, date: mealLog.date });
-      return saved;
-    });
+    retryOnUniqueIndex("meal_logs_user_legacy_idx", () =>
+      rootPrisma.$transaction(async (tx) => {
+        const repo = build(tx);
+        const saved = await repo.saveMealLog({ userId, mealLog });
+        if (!saved) return null;
+        await repo.syncDerivedCalorieEntry({ userId, date: mealLog.date });
+        return saved;
+      })
+    );
 
   return { ...build(rootPrisma), saveMealLogWithDailySync };
 };
