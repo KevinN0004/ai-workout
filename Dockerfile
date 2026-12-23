@@ -11,7 +11,10 @@
 
 # ---- build ------------------------------------------------------------------
 # Node 24 to match the engines field (^22.22.2 || ^24.15.0 || >=26) and .nvmrc.
-FROM node:24-slim AS build
+# Pinned to the tag's multi-arch index digest, so a moved tag cannot change what
+# builds; Dependabot's docker entry proposes each new digest as a PR. Both stages
+# name the same digest, and Dependabot rewrites the two together.
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS build
 
 WORKDIR /app
 
@@ -40,7 +43,7 @@ ARG VITE_SENTRY_DSN
 RUN npm run build
 
 # ---- runtime ----------------------------------------------------------------
-FROM node:24-slim AS runtime
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS runtime
 
 ENV NODE_ENV=production
 WORKDIR /app
