@@ -26,6 +26,16 @@ const MAX_NOTES = 8;
 const MAX_NOTE_CHARS = 300;
 const NOTES_LABEL = /^coach\s*notes?\s*:?\s*/i;
 
+// `line` cut to MAX_NOTE_CHARS UTF-16 code units, less the first half of a
+// surrogate pair left at the end: the notes are saved in a json column, where
+// Postgres refuses half an emoji.
+/** @param {string} line */
+const cutNote = (line) => {
+  const cut = line.slice(0, MAX_NOTE_CHARS);
+  const last = cut.charCodeAt(cut.length - 1);
+  return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut;
+};
+
 // Thrown only by the notes call's own deadline, so the log can tell a timeout
 // from a failure of the call itself.
 class NotesTimeoutError extends Error {}
@@ -124,7 +134,7 @@ const askForNotes = async ({ gemini, budgetSpent, fields, planText, toPositiveIn
     )
     .filter(Boolean)
     .slice(0, MAX_NOTES)
-    .map((/** @type {string} */ line) => line.slice(0, MAX_NOTE_CHARS));
+    .map(cutNote);
   return lines.length ? { lines } : { reason: "empty" };
 };
 

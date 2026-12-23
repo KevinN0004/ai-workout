@@ -1,14 +1,16 @@
 import request from "supertest";
 import { describe, expect, test } from "vitest";
 import { app } from "../index.js";
-import { NUL_REFUSED_MESSAGE } from "../middleware/refuseNulCharacters.js";
+import { NUL_REFUSED_MESSAGE } from "../middleware/requestText.js";
 
-// Postgres text cannot hold a NUL character, so one that reached a query
-// answered 500 and was reported as a server error, from login and sign-up
-// without a session. index.js refuses it first, in the URL and in a JSON body,
-// with a 400, before any route, session check or CSRF check runs.
+// Postgres cannot store a NUL character, nor a lone surrogate in a json column,
+// so either one that reached a query answered 500 and was reported as a server
+// error, from sign-up without a session. index.js deals with both first, before
+// any route, session check or CSRF check runs: NUL is a 400, a lone half U+FFFD.
 
 const NUL = String.fromCharCode(0);
+const HIGH = String.fromCharCode(0xd83e);
+const REPLACEMENT = String.fromCharCode(0xfffd);
 // Any matching pair passes the CSRF check, which compares the cookie with the
 // header and nothing else.
 const CSRF = "nul-test-token";
@@ -79,6 +81,23 @@ describe("an encoded NUL in the URL", () => {
 
     expect(response.status).toBe(400);
     expect(response.body).toEqual({ error: NUL_REFUSED_MESSAGE });
+  });
+});
+
+describe("a lone surrogate in a JSON body", () => {
+  // Postgres refuses a lone surrogate's escape in a json column, so one that
+  // reached a profile answered 500. The parsed body holds U+FFFD in its place;
+  // sign-up's refusal of an unknown day quotes the day it received, before
+  // any query runs.
+  test("reaches the route as U+FFFD", async () => {
+    const response = await post("/api/auth/signup", {
+      email: "surrogate-signup@example.com",
+      password: "Zq8!vLm#2pRt7wXy",
+      profile: { ...PROFILE, trainingDays: [`Monday${HIGH}`] }
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toContain(`received 'Monday${REPLACEMENT}'`);
   });
 });
 
