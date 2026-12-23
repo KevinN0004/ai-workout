@@ -27,6 +27,8 @@ import { __testables as indexTestables } from "../../index.js";
 // function, so the plan and the prompt under test are the ones that would be built.
 
 const NOTES = "Progress one rep at a time.\nSleep well.\nWalk on rest days.";
+// An emoji, two UTF-16 code units, built from its codes.
+const EMOJI = String.fromCharCode(0xd83e, 0xdd57);
 const generateContent = vi.fn();
 // The client holds only the call the route makes, so it is cast through unknown.
 const gemini = /** @type {import("@google/genai").GoogleGenAI} */ (
@@ -282,6 +284,36 @@ describe("POST /api/generate", () => {
       const notes = notesOf(response.body.plan);
       expect(notes.slice(0, 8)).toEqual(["one", "x".repeat(300), "3", "4", "5", "6", "7", "8"]);
       expect(notes.slice(8)).toEqual([RED_FLAG_LINE, GENERAL_NOTICE]);
+    });
+
+    // The notes are saved in a json column, where Postgres refuses half an
+    // emoji, so the 300-character cut never splits one.
+    const x299 = "x".repeat(299);
+    /** @param {number[]} codes */
+    const char = (...codes) => String.fromCharCode(...codes);
+    test.each([
+      ["drops an emoji the cut would split", `${x299}${EMOJI}`, x299],
+      ["drops the lowest first half, U+D800", `${x299}${char(0xd800, 0xdc00)}`, x299],
+      ["drops the highest first half, U+DBFF", `${x299}${char(0xdbff, 0xdfff)}`, x299],
+      [
+        "keeps an emoji that ends at the cut",
+        `${"x".repeat(298)}${EMOJI}`,
+        `${"x".repeat(298)}${EMOJI}`
+      ],
+      [
+        "keeps the character below the halves, U+D7FF",
+        `${x299}${char(0xd7ff)}`,
+        `${x299}${char(0xd7ff)}`
+      ]
+    ])("%s", async (_label, start, kept) => {
+      generateContent.mockResolvedValue({
+        text: `${start}${"y".repeat(20)}`,
+        candidates: [{ finishReason: "STOP" }]
+      });
+
+      const response = await post(buildApp());
+
+      expect(notesOf(response.body.plan)[0]).toBe(kept);
     });
 
     test("are logged as Gemini's", async () => {
