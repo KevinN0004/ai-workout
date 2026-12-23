@@ -17,6 +17,7 @@ import { connectPrisma, disconnectPrisma, prisma } from "./db/prisma.js";
 import { createShutdownHandler } from "./shutdown.js";
 import { createErrorHandler } from "./middleware/errorHandler.js";
 import { createRequestContextMiddleware } from "./middleware/requestContext.js";
+import { refuseNulInJson, refuseNulInUrl } from "./middleware/refuseNulCharacters.js";
 import { registerApiRoutes } from "./routes/registerApiRoutes.js";
 import { registerStravaWebhook } from "./routes/integrations/registerStravaWebhook.js";
 import { registerClientStatic, resolveClientDistPath } from "./staticClient.js";
@@ -294,7 +295,10 @@ app.use("/api", (req, res, next) => {
   next();
 });
 app.use(cors(corsOptionsDelegate));
-app.use(express.json({ limit: "1mb" }));
+// Postgres text cannot hold a NUL character, so one in the URL or a JSON body is
+// refused here with a 400, ahead of every route, rather than failing in a query.
+app.use(refuseNulInUrl);
+app.use(express.json({ limit: "1mb", reviver: refuseNulInJson }));
 
 // ---- Configuration ----------------------------------------------------------
 // Built only when a key is configured. The key is optional by design, and the
