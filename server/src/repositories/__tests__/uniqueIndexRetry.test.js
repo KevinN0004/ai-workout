@@ -42,6 +42,29 @@ describe("retryOnUniqueIndex", () => {
     expect(save).toHaveBeenCalledTimes(2);
   });
 
+  // A table with two unique indexes names both, and a loss on either is retried.
+  test.each(["saved_exercises_user_external_idx", "saved_exercises_user_name_lower_idx"])(
+    "runs the save once more when it lost on %s, one of the indexes named",
+    async (index) => {
+      const indexes = ["saved_exercises_user_external_idx", "saved_exercises_user_name_lower_idx"];
+      const save = vi
+        .fn()
+        .mockRejectedValueOnce(uniqueViolation(index))
+        .mockResolvedValue("updated");
+
+      await expect(retryOnUniqueIndex(indexes, save)).resolves.toBe("updated");
+      expect(save).toHaveBeenCalledTimes(2);
+    }
+  );
+
+  test("throws a loss on an index the list does not name", async () => {
+    const error = uniqueViolation(INDEX);
+    const save = vi.fn().mockRejectedValue(error);
+
+    await expect(retryOnUniqueIndex(["meal_logs_user_legacy_idx"], save)).rejects.toBe(error);
+    expect(save).toHaveBeenCalledOnce();
+  });
+
   test.each([
     ["a unique violation on another index", uniqueViolation("meal_logs_user_legacy_idx")],
     ["another Prisma error naming the index", uniqueViolation(INDEX, "P2003")],

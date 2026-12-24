@@ -295,7 +295,7 @@ const namedValueSchema = z
 export const savedExerciseBodySchema = z
   .object({
     id: optionalStringField(64),
-    exerciseId: optionalNullableNumberField(1, 10000000),
+    exerciseId: optionalNullableIntegerField(1, 10000000),
     name: requiredStringField(180),
     category: optionalStringField(120),
     muscles: z

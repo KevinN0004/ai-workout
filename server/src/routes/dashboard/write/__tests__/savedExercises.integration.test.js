@@ -107,6 +107,46 @@ describe("saved exercise routes", () => {
     expect(await prisma.savedExercise.count()).toBe(2);
   });
 
+  // An id that matches one saved exercise and a name that matches another: the
+  // one with the id is kept and takes the name, and the other is removed, so
+  // the save neither collides with the name's row nor adds a second copy.
+  test("merges an exercise whose id is one entry's and whose name is another's", async () => {
+    await save(agent, csrfToken, { id: "s-squats", exerciseId: 111, name: "Squats" });
+    await save(agent, csrfToken, { id: "s-front", exerciseId: 222, name: "Front squat" });
+
+    const response = await save(agent, csrfToken, { id: "s-new", exerciseId: 222, name: "squats" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.savedExercise).toMatchObject({
+      id: "s-new",
+      exerciseId: 222,
+      name: "squats"
+    });
+    const rows = await prisma.savedExercise.findMany();
+    expect(rows.map((row) => [row.legacyId, row.externalExerciseId, row.name])).toEqual([
+      ["s-new", 222, "squats"]
+    ]);
+  });
+
+  test("answers the same crossed save again", async () => {
+    await save(agent, csrfToken, { exerciseId: 111, name: "Squats" });
+    await save(agent, csrfToken, { exerciseId: 222, name: "Front squat" });
+    await save(agent, csrfToken, { exerciseId: 222, name: "squats" });
+
+    const response = await save(agent, csrfToken, { exerciseId: 222, name: "squats" });
+
+    expect(response.status).toBe(200);
+    expect(await prisma.savedExercise.count()).toBe(1);
+  });
+
+  test.each([1.5, 0, 10000001])("refuses the exercise id %s with a 400", async (exerciseId) => {
+    const response = await save(agent, csrfToken, { exerciseId, name: "Plank" });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatch(/^exerciseId: /);
+    expect(await prisma.savedExercise.count()).toBe(0);
+  });
+
   test("rejects an exercise with no name", async () => {
     const response = await save(agent, csrfToken, { exerciseId: 7 });
 
