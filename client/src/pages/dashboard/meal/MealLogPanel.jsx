@@ -3,6 +3,7 @@
  * notes, with the latest entries beneath it. Rendered by MealView.
  */
 import { getLocalDateKey } from "../../../lib/units";
+import { FIRST_LOG_DATE, LAST_LOG_DATE } from "../lib/dateBounds";
 
 /**
  * A controlled form over MealView's meal-log form, saved by `onSubmitMealLog`
@@ -32,6 +33,8 @@ export default function MealLogPanel({
           Date
           <input
             type="date"
+            min={FIRST_LOG_DATE}
+            max={LAST_LOG_DATE}
             value={safeMealLogForm.date}
             onChange={(event) =>
               updateMealLogForm((prev) => ({ ...prev, date: event.target.value }))

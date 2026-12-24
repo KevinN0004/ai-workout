@@ -5,6 +5,7 @@
 import { useMemo } from "react";
 import { fromBodyWeightLb, getPreferredMeasurementSystem, weightUnit } from "../../../lib/units";
 import OfflineHint from "../../../components/OfflineHint";
+import { FIRST_LOG_DATE, LAST_LOG_DATE } from "../lib/dateBounds";
 import useConnection from "../../../hooks/useConnection";
 import "./CaloriesView.css";
 
@@ -237,6 +238,8 @@ export default function CaloriesView({
                 Date
                 <input
                   type="date"
+                  min={FIRST_LOG_DATE}
+                  max={LAST_LOG_DATE}
                   value={progressForm.date}
                   onChange={(e) =>
                     setProgressForm((prev) => ({

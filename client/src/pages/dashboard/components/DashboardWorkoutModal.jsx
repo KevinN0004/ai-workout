@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import ModalPortal from "../../../components/ModalPortal";
 import { getPreferredMeasurementSystem } from "../../../lib/units";
 import { MAX_CARDS, addCard, toExerciseSets } from "../../../lib/exerciseSets";
+import { FIRST_LOG_DATE, LAST_LOG_DATE } from "../lib/dateBounds";
 import ExerciseCard from "./ExerciseCard";
 
 /**
@@ -102,6 +103,8 @@ export default function DashboardWorkoutModal({
                     <span className="dashboard-workout-label">Date</span>
                     <input
                       type="date"
+                      min={FIRST_LOG_DATE}
+                      max={LAST_LOG_DATE}
                       value={workoutForm.date}
                       onChange={(e) =>
                         setWorkoutForm((prev) => ({ ...prev, date: e.target.value }))

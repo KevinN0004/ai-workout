@@ -471,6 +471,38 @@ describe("client input bounds match the server's", () => {
   });
 });
 
+// The date of each log form, held to the day range its route accepts: both of
+// the input's ends parse, and the day past each does not.
+describe("the log forms' date range", () => {
+  /**
+   * @param {string} key
+   * @param {number} days
+   */
+  const shiftDay = (key, days) =>
+    new Date(Date.parse(`${key}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+  /** @type {[string, () => unknown, SchemaField][]} */
+  const DATE_FORMS = [
+    ["Workout", renderWorkoutModal, workoutSessionBodySchema.shape.date],
+    ["Meal log", renderMealLogPanel, mealLogBodySchema.shape.date],
+    ["Progress metrics", renderCaloriesView, progressMetricBodySchema.shape.date]
+  ];
+
+  test.each(DATE_FORMS)("%s", (_label, renderForm, field) => {
+    renderForm();
+    const inputs = /** @type {HTMLInputElement[]} */ (
+      Array.from(document.querySelectorAll('input[type="date"]'))
+    );
+
+    expect(inputs).toHaveLength(1);
+    const [{ min, max }] = inputs;
+    expect(accepts(field, min)).toBe(true);
+    expect(accepts(field, max)).toBe(true);
+    expect(accepts(field, shiftDay(min, -1))).toBe(false);
+    expect(accepts(field, shiftDay(max, 1))).toBe(false);
+  });
+});
+
 // A new password's minimum, as each form that sets one asks for it, held to the
 // one passwordPolicy.js enforces. The server's rule is probed with a password
 // that meets every other rule, cut to the form's minimum and one short of it.
