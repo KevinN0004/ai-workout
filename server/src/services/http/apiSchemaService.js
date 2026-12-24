@@ -72,6 +72,28 @@ const requiredNumberField = (min, max) => z.preprocess(toNumberInput, z.number()
 const optionalNullableIntegerField = (min, max) =>
   z.preprocess(toNumberInput, z.union([z.number().int().min(min).max(max), z.null()]).optional());
 
+// The day a log entry is for, as the client's date inputs and getLocalDateKey
+// write it. The repositories turn it into a date column without checking it, so
+// a day that does not exist would fail the insert, and a 30 February would roll
+// into March. A key is a day when it reads back unchanged as the day it parses
+// to, which only a real YYYY-MM-DD day does, and keys in that shape compare as
+// text in date order, so the range is checked as text first.
+const FIRST_DATE_KEY = "1900-01-01";
+const LAST_DATE_KEY = "2100-12-31";
+/** @param {string} value */
+const isDateKeyInRange = (value) => {
+  if (value < FIRST_DATE_KEY || value > LAST_DATE_KEY) return false;
+  const time = Date.parse(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value;
+};
+const dateKeyField = z
+  .string()
+  .trim()
+  .refine(
+    isDateKeyInRange,
+    `Expected a date as YYYY-MM-DD, from ${FIRST_DATE_KEY} to ${LAST_DATE_KEY}.`
+  );
+
 // One logged set, in the ranges 006_exercise_sets.sql enforces: reps or
 // seconds, exactly one, and an optional load in kg and RPE. 0 reps and 0 kg
 // are measurements; a blank is null.
@@ -199,7 +221,7 @@ export const profileBodySchema = profileInputSchema;
 export const workoutSessionBodySchema = z
   .object({
     id: optionalStringField(64),
-    date: requiredStringField(20),
+    date: dateKeyField,
     focus: optionalStringField(80),
     duration: requiredNumberField(5, 360),
     exercises: optionalStringArrayField(18, 140),
@@ -221,7 +243,7 @@ export const caloriesBodySchema = z
   .object({
     // The client's replay key; the route keeps it as the entry's id.
     id: optionalStringField(64),
-    date: requiredStringField(20),
+    date: dateKeyField,
     calories: requiredNumberField(800, 10000)
   })
   .passthrough();
@@ -239,7 +261,7 @@ export const goalsBodySchema = z
 export const mealLogBodySchema = z
   .object({
     id: optionalStringField(64),
-    date: requiredStringField(20),
+    date: dateKeyField,
     mealType: optionalStringField(40),
     name: requiredStringField(140),
     calories: optionalNullableNumberField(0, 5000),
@@ -254,7 +276,7 @@ export const mealLogBodySchema = z
 export const progressMetricBodySchema = z
   .object({
     id: optionalStringField(64),
-    date: requiredStringField(20),
+    date: dateKeyField,
     weightLb: optionalNullableNumberField(50, 700),
     bodyFatPct: optionalNullableNumberField(2, 70),
     waistCm: optionalNullableNumberField(30, 250),

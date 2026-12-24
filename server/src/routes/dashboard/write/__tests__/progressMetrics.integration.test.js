@@ -135,6 +135,19 @@ describe("POST /api/dashboard/progress-metrics", () => {
     expect(await prisma.progressMetric.count()).toBe(0);
   });
 
+  // A malformed date once reached the insert as an Invalid Date and answered
+  // 500, with the metric's values in the error's message.
+  test.each(["hello", "2026-02-30", "0000-01-01"])(
+    "rejects the date %j with a 400 and saves nothing",
+    async (date) => {
+      const response = await postMetric(agent, csrfToken, { date, weightLb: 181.4 });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error).toMatch(/^date: /);
+      expect(await prisma.progressMetric.count()).toBe(0);
+    }
+  );
+
   test("rejects a request carrying a date but no actual metric", async () => {
     const response = await postMetric(agent, csrfToken, { date: "2026-04-06" });
 
