@@ -822,8 +822,8 @@ const rowAddingSavePaths = [
 ];
 
 // Both daily save limits answer alike, so a caller cannot tell which one it
-// met, and count only saves that succeed: a refused one adds no row. No
-// RateLimit headers, which would overwrite apiLimiter's. A 429 keeps an
+// met, and give back the count of a save the route refuses, which adds no row.
+// No RateLimit headers, which would overwrite apiLimiter's. A 429 keeps an
 // offline entry in the outbox to be sent again (classifySendFailure).
 /**
  * @param {string} scope
@@ -839,14 +839,22 @@ const saveLimitHandler = (scope) => (req, res) => {
   res.status(429).json({ error: "Too many saves today. Please try again tomorrow." });
 };
 
-// Keyed on the address, as apiLimiter is.
+// Whether a save was refused, for both daily limits. The library asks only once
+// an answer is sent, so a caller who hangs up mid-save, whose row is stored all
+// the same, stays counted. Its skipFailedRequests would give that count back.
+/** @type {import("express-rate-limit").ValueDeterminingMiddleware<boolean>} */
+const saveWasRefused = (_req, res) => res.statusCode >= 400;
+
+// Keyed on the address, as apiLimiter is. "Successful" is the library's word for
+// a request whose count is given back.
 const writeIpLimiter = rateLimit({
   windowMs: writeIpRateLimitWindowMs,
   limit: writeIpRateLimitMax,
   store: rateLimitStore("write_ip"),
   standardHeaders: false,
   legacyHeaders: false,
-  skipFailedRequests: true,
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: saveWasRefused,
   handler: saveLimitHandler("write_ip")
 });
 
@@ -859,7 +867,8 @@ const writeAccountLimiter = rateLimit({
   store: rateLimitStore("write_account"),
   standardHeaders: false,
   legacyHeaders: false,
-  skipFailedRequests: true,
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: saveWasRefused,
   keyGenerator: signedInUserKey,
   handler: saveLimitHandler("write_account")
 });

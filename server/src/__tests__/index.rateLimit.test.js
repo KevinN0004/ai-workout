@@ -14,6 +14,32 @@ vi.mock("@google/genai", () => ({
   }
 }));
 
+// The metric save, which one test holds open so the caller can hang up while it
+// runs. Unset, each save runs as it is.
+const metricSave = vi.hoisted(() => ({
+  /** @type {((save: () => Promise<unknown>) => Promise<unknown>) | null} */
+  hold: null
+}));
+vi.mock("../repositories/progressMetricRepository.js", async (importOriginal) => {
+  const original = /** @type {typeof import("../repositories/progressMetricRepository.js")} */ (
+    await importOriginal()
+  );
+  return {
+    ...original,
+    createProgressMetricRepository: (
+      /** @type {Parameters<typeof original.createProgressMetricRepository>[0]} */ deps
+    ) => {
+      const { saveProgressMetric } = original.createProgressMetricRepository(deps);
+      return {
+        saveProgressMetric: (/** @type {Parameters<typeof saveProgressMetric>[0]} */ args) =>
+          metricSave.hold
+            ? metricSave.hold(() => saveProgressMetric(args))
+            : saveProgressMetric(args)
+      };
+    }
+  };
+});
+
 // Each response read is cast to what the route answers: an error body, or the
 // one counter of /api/metrics these tests compare.
 /** @typedef {import("../services/http/errorResponseService.js").ErrorBody} ErrorBody */
@@ -239,6 +265,7 @@ const del = (baseUrl, path) =>
 
 afterEach(async () => {
   vi.unstubAllEnvs();
+  metricSave.hold = null;
   await Promise.all(
     // A server's close answers with no value.
     running.map(
@@ -1015,6 +1042,81 @@ const saveMetric = (baseUrl, sid, localAddress, body = { date: "2026-12-21", wei
     body,
     localAddress
   });
+
+/**
+ * Sends a metric save and hangs up while it runs, then lets the save finish.
+ * Answers with the row stored, once the server has seen the hang-up.
+ * @param {string} baseUrl
+ * @param {string} sid
+ * @param {string} localAddress
+ */
+const hangUpMidSave = async (baseUrl, sid, localAddress) => {
+  /** @type {PromiseWithResolvers<void>} */
+  const started = Promise.withResolvers();
+  /** @type {PromiseWithResolvers<void>} */
+  const released = Promise.withResolvers();
+  /** @type {PromiseWithResolvers<unknown>} */
+  const stored = Promise.withResolvers();
+  metricSave.hold = async (save) => {
+    started.resolve();
+    await released.promise;
+    const row = save();
+    stored.resolve(row);
+    return row;
+  };
+  const hungUp = new Promise((resolve) =>
+    running[running.length - 1].once("request", (_req, res) => res.once("close", resolve))
+  );
+
+  const body = JSON.stringify({ date: "2026-12-21", weightLb: 180 });
+  const req = http.request({
+    host: "127.0.0.1",
+    port: new URL(baseUrl).port,
+    path: "/api/dashboard/progress-metrics",
+    method: "POST",
+    localAddress,
+    headers: {
+      "Content-Type": "application/json",
+      "Content-Length": Buffer.byteLength(body),
+      Cookie: `${sid}; csrfToken=${CSRF}`,
+      "x-csrf-token": CSRF
+    }
+  });
+  // Destroying the request raises a socket error here, which is the hang-up.
+  req.on("error", () => {});
+  req.end(body);
+
+  await started.promise;
+  req.destroy();
+  await hungUp;
+  metricSave.hold = null;
+  released.resolve();
+  return stored.promise;
+};
+
+// A save goes on after its caller hangs up and still adds its row, so giving
+// its count back would let one caller store rows without end.
+describe("a save whose caller hangs up before the answer", () => {
+  test.each(["WRITE_ACCOUNT_RATE_LIMIT_MAX", "WRITE_IP_RATE_LIMIT_MAX"])(
+    "still counts against %s",
+    async (limit) => {
+      const baseUrl = await startApp(limit);
+      const localAddress = freshAddress();
+      const created = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
+
+      try {
+        const row = await hangUpMidSave(baseUrl, created.sid, localAddress);
+        const next = await saveMetric(baseUrl, created.sid, localAddress);
+
+        expect(row).toMatchObject({ date: "2026-12-21", weightLb: 180 });
+        expect(next.status).toBe(429);
+        expect(next.body).toEqual(SAVE_LIMITED);
+      } finally {
+        await deleteAccounts(baseUrl, [created.sid]);
+      }
+    }
+  );
+});
 
 describe("the daily limit on saves per account", () => {
   test("refuses a second save for one account, from any IP or another save route", async () => {
