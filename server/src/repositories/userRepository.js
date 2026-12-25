@@ -4,7 +4,7 @@
  * then re-reads the user through findUserWithDashboard for the response body.
  */
 import { DERIVED_CALORIE_SOURCE, lockUserCalorieWrites } from "./mealLogRepository.js";
-import { dateOnlyToDate, toJsonObject } from "./rowValues.js";
+import { dateOnlyToDate, toIso, toJsonObject } from "./rowValues.js";
 import { getUserPk, userIdWhere } from "./userLookup.js";
 
 /**
@@ -81,18 +81,34 @@ export const createUserRepository = ({ prisma }) => {
    * caller-supplied timestamp could be absent, malformed, or simply wrong,
    * and an explicit `null` would clear the column outright -- resurrecting
    * every session a real password change had invalidated, which is worse
-   * than never stamping at all. Owning the clock here also means two
-   * password changes racing each other resolve to whichever write lands
-   * last, never to whichever caller happened to read an earlier clock value.
+   * than never stamping at all.
+   *
+   * `lastChangedAt` is the account's `passwordChangedAt` as read with the hash
+   * the caller checked. The write matches only while the row still holds it, so
+   * a sign-in or a second change that was checking the old password while
+   * another change landed cannot put the old password back. The hash itself is
+   * not compared: the sign-in rehash replaces it without changing the password,
+   * and would make a password change at the same moment fail.
+   *
+   * Answers the row's `passwordChangedAt` after the write, or null when no row
+   * matched: the account is gone, or its password has changed since.
    *
    * @param {object} args
    * @param {string} args.userId
+   * @param {string | null} args.lastChangedAt
    * @param {string} [args.salt] Empty for an argon2id hash, which carries its own.
    * @param {string} args.hash
    * @param {string} [args.passwordAlgo]
    * @param {boolean} [args.stampPasswordChange]
    */
-  const updatePasswordHash = async ({ userId, salt, hash, passwordAlgo, stampPasswordChange }) => {
+  const updatePasswordHash = async ({
+    userId,
+    lastChangedAt,
+    salt,
+    hash,
+    passwordAlgo,
+    stampPasswordChange
+  }) => {
     /** @type {import("@prisma/client").Prisma.AppUserUpdateManyMutationInput} */
     const data = {
       passwordSalt: salt || "",
@@ -100,11 +116,15 @@ export const createUserRepository = ({ prisma }) => {
       passwordAlgo: passwordAlgo || "argon2id"
     };
     if (stampPasswordChange) data.passwordChangedAt = new Date();
-    const { count } = await prisma.appUser.updateMany({
-      where: userIdWhere(userId),
-      data
+    const [updated] = await prisma.appUser.updateManyAndReturn({
+      where: {
+        ...userIdWhere(userId),
+        passwordChangedAt: lastChangedAt ? new Date(lastChangedAt) : null
+      },
+      data,
+      select: { passwordChangedAt: true }
     });
-    return count > 0;
+    return updated ? { passwordChangedAt: toIso(updated.passwordChangedAt) || null } : null;
   };
 
   /**

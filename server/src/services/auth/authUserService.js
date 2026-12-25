@@ -200,14 +200,18 @@ export const createAuthUserService = ({
   /** @param {PasswordRecord} user */
   const shouldUpgradePasswordToArgon2id = (user) => resolvePasswordAlgo(user) !== "argon2id";
 
+  // `lastChangedAt` is the `passwordChangedAt` read with the hash the sign-in
+  // checked. When the password has changed since, nothing is written.
   /**
    * @param {string} userId
    * @param {string} plainPassword
+   * @param {string | null} lastChangedAt
    */
-  const upgradeUserPasswordToArgon2id = async (userId, plainPassword) => {
+  const upgradeUserPasswordToArgon2id = async (userId, plainPassword, lastChangedAt) => {
     const next = await hashPasswordArgon2id(plainPassword);
     await updatePasswordHash({
       userId,
+      lastChangedAt,
       salt: next.salt,
       hash: next.hash,
       passwordAlgo: next.passwordAlgo

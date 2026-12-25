@@ -161,6 +161,51 @@ describe("passwordChangedAt invalidation", () => {
     expect(await service.getSessionUser(req)).toMatchObject({ id: "user-1" });
   });
 
+  // The sign-in read the user, then took a while to check the password, and a
+  // change landed in between: the session is newer than the change and still
+  // came from the old password. Only the change it saw tells the two apart.
+  test.each([
+    ["none", null, "2026-12-24T10:00:00.000Z"],
+    ["an earlier one", "2026-12-01T10:00:00.000Z", "2026-12-24T10:00:00.000Z"]
+  ])("a session whose sign-in saw %s is rejected and deleted", async (_label, seen, stored) => {
+    const service = buildService({
+      findUserById: async () =>
+        /** @type {AuthUser} */ ({
+          id: "user-1",
+          email: "person@example.com",
+          passwordChangedAt: stored
+        })
+    });
+    await service.initSessionStore({});
+    const token = await service.createSession("user-1", true, seen);
+    const req = /** @type {import("express").Request} */ ({ headers: { cookie: `sid=${token}` } });
+
+    expect(await service.getSessionUser(req)).toBeNull();
+    expect(await service.getSessionByToken(token)).toBeNull();
+  });
+
+  // Compared for equality, so a server clock that stepped back does not matter.
+  test.each([[null], [new Date(Date.now() + 5_000).toISOString()]])(
+    "a session whose sign-in saw the stored change, %s, survives",
+    async (stored) => {
+      const service = buildService({
+        findUserById: async () =>
+          /** @type {AuthUser} */ ({
+            id: "user-1",
+            email: "person@example.com",
+            passwordChangedAt: stored
+          })
+      });
+      await service.initSessionStore({});
+      const token = await service.createSession("user-1", true, stored);
+      const req = /** @type {import("express").Request} */ ({
+        headers: { cookie: `sid=${token}` }
+      });
+
+      expect(await service.getSessionUser(req)).toMatchObject({ id: "user-1" });
+    }
+  );
+
   test("a user who has never changed their password keeps their session", async () => {
     const service = buildService({
       findUserById: async () =>
