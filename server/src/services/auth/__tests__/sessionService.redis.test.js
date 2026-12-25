@@ -315,14 +315,15 @@ describe("sessions in Redis", () => {
   test("keeps a session without Remember me for the shorter ttl", async () => {
     const { service } = await connected();
 
-    const token = await service.createSession("u-1", false);
+    const token = await service.createSession("u-1", false, "2026-12-24T10:00:00.000Z");
 
     expect(fakeRedis.set).toHaveBeenCalledWith(sessionKey(token), expect.any(String), {
       EX: 30
     });
     expect(JSON.parse(fakeRedis.store.get(sessionKey(token)))).toMatchObject({
       userId: "u-1",
-      rememberMe: false
+      rememberMe: false,
+      passwordChangedAt: "2026-12-24T10:00:00.000Z"
     });
   });
 

@@ -222,12 +222,19 @@ describe("shouldUpgradePasswordToArgon2id", () => {
 });
 
 describe("upgradeUserPasswordToArgon2id", () => {
+  const CHANGED_AT = "2026-12-01T10:00:00.000Z";
+
   test("persists a new argon2id hash for the user", async () => {
-    const next = await build().upgradeUserPasswordToArgon2id("user-1", "StrongPass123!");
+    const next = await build().upgradeUserPasswordToArgon2id(
+      "user-1",
+      "StrongPass123!",
+      CHANGED_AT
+    );
 
     expect(next.passwordAlgo).toBe("argon2id");
     expect(updatePasswordHash).toHaveBeenCalledWith({
       userId: "user-1",
+      lastChangedAt: CHANGED_AT,
       salt: "",
       hash: next.hash,
       passwordAlgo: "argon2id"
@@ -238,13 +245,17 @@ describe("upgradeUserPasswordToArgon2id", () => {
   // user just logged in with.
   test("returns a hash that verifies against the same password", async () => {
     const service = build();
-    const next = await service.upgradeUserPasswordToArgon2id("user-1", "StrongPass123!");
+    const next = await service.upgradeUserPasswordToArgon2id(
+      "user-1",
+      "StrongPass123!",
+      CHANGED_AT
+    );
 
     expect(await service.verifyPassword("StrongPass123!", next)).toBe(true);
   });
 
   test("clears the legacy salt", async () => {
-    await build().upgradeUserPasswordToArgon2id("user-1", "StrongPass123!");
+    await build().upgradeUserPasswordToArgon2id("user-1", "StrongPass123!", CHANGED_AT);
 
     expect(updatePasswordHash.mock.calls[0][0].salt).toBe("");
   });

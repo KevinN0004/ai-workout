@@ -232,7 +232,12 @@ describe("userReadRepository", () => {
     await createUserWithDashboard(doc);
     expect(/** @type {UserRow} */ (await findUserRow(doc.userId)).passwordChangedAt).toBeNull();
 
-    await updatePasswordHash({ userId: doc.userId, hash: "h2", stampPasswordChange: true });
+    await updatePasswordHash({
+      userId: doc.userId,
+      lastChangedAt: null,
+      hash: "h2",
+      stampPasswordChange: true
+    });
 
     // The update above stamps the change, so the row holds its time.
     const changed = /** @type {string} */ (
@@ -338,7 +343,7 @@ describe("userReadRepository", () => {
     expect(await updateProfile({ userId, profile: {} })).toBe(false);
     expect(await updateGoals({ userId, goals: { calories: 1 } })).toBe(false);
     expect(await saveCalorieEntry({ userId, entry: { calories: 1 } })).toBe(false);
-    expect(await updatePasswordHash({ userId, hash: "x" })).toBe(false);
+    expect(await updatePasswordHash({ userId, lastChangedAt: null, hash: "x" })).toBeNull();
   });
 
   // This spans two repositories: savedExerciseRepository removes the row, and
