@@ -5,7 +5,8 @@ import { createReadGate } from "../readGate.js";
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 // Reads that stay open until told to finish, noting the order they start in.
-const setUp = (/** @type {number} */ maxActive) => {
+/** @param {number} maxActive */
+const setUp = (maxActive) => {
   const run = createReadGate(maxActive);
   /** @type {string[]} */
   const started = [];
