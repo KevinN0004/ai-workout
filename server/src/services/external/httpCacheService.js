@@ -267,10 +267,11 @@ export const createHttpCacheService = ({
       // requestFn threw it, the upstream call, possibly with a non-Error.
       if (cached) {
         metrics.externalCache.staleHits += 1;
+        // Without the cache key: for weather and air quality it holds the
+        // visitor's coordinates, which no log line carries.
         logger.warn({
           event: "external_api_stale_cache_served",
           service: serviceName,
-          cacheKey: cacheKey.slice(0, 220),
           staleAgeMs: cached.staleAgeMs,
           message: toShortText(err?.message || String(err), 220)
         });

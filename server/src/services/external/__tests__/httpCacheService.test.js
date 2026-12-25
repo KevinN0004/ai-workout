@@ -79,7 +79,7 @@ describe("httpCacheService", () => {
   test("serves stale cache entry when request fails after expiry", async () => {
     vi.useFakeTimers();
     const { cache, metrics, logger } = createCacheHarness();
-    const key = cache.buildExternalCacheKey("weather", { city: "sf" });
+    const key = cache.buildExternalCacheKey("weather", { latitude: 12.34, longitude: 56.78 });
     const requestFn = vi
       .fn()
       .mockResolvedValueOnce({ temp: 18 })
@@ -106,7 +106,17 @@ describe("httpCacheService", () => {
     expect(stale.cache).toBe("stale");
     expect(stale.data).toEqual({ temp: 18 });
     expect(metrics.externalCache.staleHits).toBe(1);
-    expect(logger.warn).toHaveBeenCalledTimes(1);
+    // The key holds the visitor's coordinates, so the log leaves it out.
+    expect(vi.mocked(logger.warn).mock.calls).toEqual([
+      [
+        {
+          event: "external_api_stale_cache_served",
+          service: "weather",
+          staleAgeMs: 500,
+          message: "upstream down"
+        }
+      ]
+    ]);
     vi.useRealTimers();
   });
 
