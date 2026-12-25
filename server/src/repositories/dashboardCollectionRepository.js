@@ -4,6 +4,7 @@
  * because dashboardCollectionService drives them through a single code path.
  */
 import { userIdWhere } from "./userLookup.js";
+import { withExerciseSets } from "./exerciseSetReads.js";
 import { mapWorkoutSession, WORKOUT_SESSION_INCLUDE } from "./workoutSessionRepository.js";
 import { mapMealLog } from "./mealLogRepository.js";
 import { mapProgressMetric } from "./progressMetricRepository.js";
@@ -14,6 +15,8 @@ import { mapProgressMetric } from "./progressMetricRepository.js";
  * @property {"workoutSession" | "mealLog" | "progressMetric"} delegate The Prisma model.
  * @property {(row: any) => object} mapRow Maps one row to what the dashboard sends.
  * @property {object} [include] What mapRow needs loaded with each row.
+ * @property {(prisma: import("@prisma/client").PrismaClient, rows: any[]) => Promise<any[]>} [complete]
+ *   Adds to the page's rows what mapRow needs and one page may only load so much of.
  * @property {Record<string, string>} sortFields A sort name to its column.
  */
 
@@ -25,13 +28,15 @@ import { mapProgressMetric } from "./progressMetricRepository.js";
  * @property {(args: any) => Promise<number>} count
  */
 
-// `include` is what a collection's mapRow needs loaded with each row.
+// `include` is what a collection's mapRow needs loaded with each row, and
+// `complete` adds what it needs that is limited across the page.
 /** @type {Record<"workoutSessions" | "mealLogs" | "progressMetrics", CollectionSpec>} */
 const COLLECTIONS = {
   workoutSessions: {
     delegate: "workoutSession",
     mapRow: mapWorkoutSession,
     include: WORKOUT_SESSION_INCLUDE,
+    complete: withExerciseSets,
     sortFields: { createdAt: "createdAt", date: "workoutDate" }
   },
   mealLogs: {
@@ -87,7 +92,8 @@ export const createDashboardCollectionRepository = ({ prisma }) => {
       /** @type {CollectionModel} */ (prisma[spec.delegate]).count({ where })
     ]);
 
-    return { items: rows.map(spec.mapRow), total };
+    const complete = spec.complete ? await spec.complete(prisma, rows) : rows;
+    return { items: complete.map(spec.mapRow), total };
   };
 
   return { loadCollectionPage };
