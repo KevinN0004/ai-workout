@@ -25,7 +25,7 @@ import { positiveOrNull } from "../services/integrations/stravaMapping.js";
 const readSetField = (field, value) =>
   mapWorkoutSession(
     /** @type {WorkoutSessionRow} */ ({
-      exerciseSets: [{ exerciseOrder: 0, exerciseName: "Squat", setNumber: 1, [field]: value }]
+      exerciseSets: [{ exerciseOrder: 0, exerciseName: "Squat", [field]: value }]
     })
   ).exerciseSets[0].sets[0][field];
 

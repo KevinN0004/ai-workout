@@ -87,6 +87,7 @@ import {
 } from "./services/auth/sessionService.js";
 import { validateEnv } from "./services/platform/envValidationService.js";
 import { createRateLimitStore } from "./services/platform/rateLimitStore.js";
+import { createReadGate } from "./services/platform/readGate.js";
 
 // ---- Environment ------------------------------------------------------------
 // quiet: dotenv 17+ prints "injected env (N) from .env" to stderr on every
@@ -450,12 +451,12 @@ const mealDbBaseUrl = cleanText(
 const mealDbTimeoutMs = 12000;
 
 // ---- Repositories -----------------------------------------------------------
-const { findUserWithDashboard, findUserRow, findUserRowByEmail, createUserWithDashboard } =
+const { findUserRow, findUserRowByEmail, createUserWithDashboard, ...userReads } =
   createUserReadRepository({ prisma });
 const { saveProgressMetric } = createProgressMetricRepository({ prisma });
-const { saveWorkoutSession, listProgressionHistory } = createWorkoutSessionRepository({ prisma });
+const { saveWorkoutSession, ...sessionReads } = createWorkoutSessionRepository({ prisma });
 const { saveMealLogWithDailySync } = createMealLogRepository({ prisma });
-const { loadCollectionPage } = createDashboardCollectionRepository({ prisma });
+const collectionReads = createDashboardCollectionRepository({ prisma });
 const { saveExercise, removeExercise } = createSavedExerciseRepository({ prisma });
 const { listWeekDecisions, saveDecision, removeDecision } = createProgressionDecisionRepository({
   prisma
@@ -466,6 +467,20 @@ const { updateProfile, updateGoals, updatePasswordHash, saveCalorieEntry, delete
   });
 const { saveGeneratedPlan, pruneGeneratedPlans, findPlanForUser, findNewestPlan, rewritePlan } =
   createGeneratedPlanRepository({ prisma });
+
+// The reads that load workouts with their sets, the largest things the server
+// holds in memory. Three run at once, and one for each user: a few full accounts
+// loaded side by side would otherwise use up a 512 MB instance.
+const runHeavyRead = createReadGate(3);
+/** @type {typeof userReads.findUserWithDashboard} */
+const findUserWithDashboard = (userId) =>
+  runHeavyRead(String(userId), () => userReads.findUserWithDashboard(userId));
+/** @type {typeof collectionReads.loadCollectionPage} */
+const loadCollectionPage = (args) =>
+  runHeavyRead(String(args.userId), () => collectionReads.loadCollectionPage(args));
+/** @type {typeof sessionReads.listProgressionHistory} */
+const listProgressionHistory = (args) =>
+  runHeavyRead(args.userId, () => sessionReads.listProgressionHistory(args));
 
 // Strava import (roadmap C2). The settings are read on every call, so a server
 // without them answers Strava's routes with 404 and is otherwise unchanged.

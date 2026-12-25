@@ -7,6 +7,7 @@
 import { toPlanPayload } from "../services/dashboard/planPayloadService.js";
 import { EXERCISES } from "../services/planning/exerciseLibrary.js";
 import { dateOnlyToDate, toDateOnly, toIso, toJsonArray, toNumberOrNull } from "./rowValues.js";
+import { withExerciseSets } from "./exerciseSetReads.js";
 import { legacyOrIdWhere, getUserPk } from "./userLookup.js";
 import { retryOnUniqueIndex } from "./uniqueIndexRetry.js";
 
@@ -18,18 +19,18 @@ const PATTERN_BY_NAME = new Map(
 
 /**
  * What every read of workout_sessions includes, so mapWorkoutSession can give
- * a linked session its plan's id as the client knows it, and its sets in the
- * order they were logged.
+ * a linked session its plan's id as the client knows it. A read of many
+ * sessions adds their sets with withExerciseSets, which limits them.
  */
 export const WORKOUT_SESSION_INCLUDE =
   /** @satisfies {import("@prisma/client").Prisma.WorkoutSessionInclude} */ ({
-    generatedPlan: { select: { id: true, legacyId: true } },
-    exerciseSets: { orderBy: [{ exerciseOrder: "asc" }, { setNumber: "asc" }] }
+    generatedPlan: { select: { id: true, legacyId: true } }
   });
 
 /**
- * A workout session row as every read loads it, with WORKOUT_SESSION_INCLUDE.
- * @typedef {import("@prisma/client").Prisma.WorkoutSessionGetPayload<{ include: typeof WORKOUT_SESSION_INCLUDE }>} WorkoutSessionRow
+ * A workout session row with its linked plan and its sets in the order they
+ * were logged, as mapWorkoutSession takes it.
+ * @typedef {import("@prisma/client").Prisma.WorkoutSessionGetPayload<{ include: typeof WORKOUT_SESSION_INCLUDE }> & { exerciseSets: import("./exerciseSetReads.js").SetRow[] }} WorkoutSessionRow
  */
 
 /**
@@ -42,7 +43,7 @@ export const WORKOUT_SESSION_INCLUDE =
 // toNumberOrNull (`loadKg` and `rpe` are Decimal columns), so a missing one is
 // null and a measured 0, a failed set or a bodyweight load, stays 0. Each
 // exercise carries its library pattern, or null for a name typed by hand.
-/** @param {import("@prisma/client").ExerciseSet[]} rows */
+/** @param {import("./exerciseSetReads.js").SetRow[]} rows */
 const groupExerciseSets = (rows) => {
   /** @type {{ order: number, name: string, sets: { reps: number | null, seconds: number | null, loadKg: number | null, rpe: number | null }[] }[]} */
   const exercises = [];
@@ -233,7 +234,10 @@ export const createWorkoutSessionRepository = ({ prisma }) => {
       }
       return tx.workoutSession.findUnique({
         where: { id: saved.id },
-        include: WORKOUT_SESSION_INCLUDE
+        include: {
+          ...WORKOUT_SESSION_INCLUDE,
+          exerciseSets: { orderBy: [{ exerciseOrder: "asc" }, { setNumber: "asc" }] }
+        }
       });
     });
 
@@ -244,7 +248,8 @@ export const createWorkoutSessionRepository = ({ prisma }) => {
   /**
    * Progression's history for a user: every workout logged in the app, dated, and
    * with its sets only when it is on or after `since`, the start of the window its
-   * loads read. Imports are left out; progression counts only the plan's workouts.
+   * loads read, and within withExerciseSets's limit, newest first. Imports are left
+   * out; progression counts only the plan's workouts.
    * @param {{ userId: string, since: string }} args
    */
   const listProgressionHistory = async ({ userId, since }) => {
@@ -257,6 +262,7 @@ export const createWorkoutSessionRepository = ({ prisma }) => {
     const [recent, older] = await Promise.all([
       prisma.workoutSession.findMany({
         where: { ...logged, workoutDate: { gte: sinceDate } },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         include: WORKOUT_SESSION_INCLUDE
       }),
       prisma.workoutSession.findMany({
@@ -265,7 +271,10 @@ export const createWorkoutSessionRepository = ({ prisma }) => {
       })
     ]);
     const entries = [
-      ...recent.map((row) => ({ id: row.id, entry: mapWorkoutSession(row) })),
+      ...(await withExerciseSets(prisma, recent)).map((row) => ({
+        id: row.id,
+        entry: mapWorkoutSession(row)
+      })),
       ...older.map((row) => ({
         id: row.id,
         entry: {

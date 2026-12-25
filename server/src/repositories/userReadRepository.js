@@ -7,6 +7,7 @@
 import { toDateOnly, toIso, toJsonArray, toJsonObject } from "./rowValues.js";
 import { userIdWhere } from "./userLookup.js";
 import { mapProgressMetric } from "./progressMetricRepository.js";
+import { withExerciseSets } from "./exerciseSetReads.js";
 import { mapWorkoutSession, WORKOUT_SESSION_INCLUDE } from "./workoutSessionRepository.js";
 import { mapMealLog } from "./mealLogRepository.js";
 import { mapSavedExercise } from "./savedExerciseRepository.js";
@@ -206,9 +207,13 @@ export const createUserReadRepository = ({ prisma }) => {
       })
     ]);
 
-    // The two reads in one list: newest first by createdAt, the newer id first on a tie.
-    const workoutSessions = [...appSessions, ...importedSessions].sort(
-      (a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1)
+    // The two reads in one list: newest first by createdAt, the newer id first on a
+    // tie, with the sets of as many as withExerciseSets's limit takes.
+    const workoutSessions = await withExerciseSets(
+      prisma,
+      [...appSessions, ...importedSessions].sort(
+        (a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1)
+      )
     );
 
     return mapUser(user, {

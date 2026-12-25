@@ -288,7 +288,6 @@ describe("each exercise's pattern", () => {
     names.map((name, exerciseOrder) => ({
       exerciseOrder,
       exerciseName: name,
-      setNumber: 1,
       reps: 5
     }));
   /**
