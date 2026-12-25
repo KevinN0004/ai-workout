@@ -28,10 +28,11 @@ const REDIS_SESSION_REPLY_TIMEOUT_MS = 2000;
 /** @typedef {ReturnType<typeof createClient>} RedisClient */
 
 /**
- * A session as the store keeps it: whose it is, when it began, in ms, and
- * whether it was made with "Remember me". A session stored before that choice
- * was kept has no `rememberMe`, and counts as remembered.
- * @typedef {{ userId: string, createdAt: number, rememberMe?: boolean }} StoredSession
+ * A session as the store keeps it: whose it is, when it began, in ms, whether
+ * it was made with "Remember me", and the account's `passwordChangedAt` as read
+ * with the password that opened it. A session stored before one of the last two
+ * was kept lacks it: it counts as remembered, and its age is compared instead.
+ * @typedef {{ userId: string, createdAt: number, rememberMe?: boolean, passwordChangedAt?: string | null }} StoredSession
  */
 
 /**
@@ -443,10 +444,12 @@ export const createSessionService = ({
   /**
    * @param {string} userId
    * @param {boolean} [rememberMe] Off gives the session the shorter lifetime.
+   * @param {string | null} [passwordChangedAt] The account's, as read with the
+   *   password this session was opened by, so a later change ends the session.
    */
-  const createSession = async (userId, rememberMe = true) => {
+  const createSession = async (userId, rememberMe = true, passwordChangedAt) => {
     const token = crypto.randomBytes(24).toString("hex");
-    const session = { userId, createdAt: Date.now(), rememberMe };
+    const session = { userId, createdAt: Date.now(), rememberMe, passwordChangedAt };
     if (redisSessionsEnabled && redisClient) {
       await runSessionCommand("redis_session_create_failed", "Redis create session failed.", () =>
         // Checked just above, and the command runs at once.
@@ -530,7 +533,19 @@ export const createSessionService = ({
       return null;
     }
 
-    // Guard before comparing, not after. Date.parse of an absent value is NaN,
+    // The password has changed since the one that opened this session was read.
+    // Equality rather than age: checking a password takes a while, so a sign-in
+    // with the old one can finish, and look newer, after the change.
+    if (session.passwordChangedAt !== undefined) {
+      if (session.passwordChangedAt !== user.passwordChangedAt) {
+        await deleteSession(token);
+        return null;
+      }
+      return { user, rememberMe: session.rememberMe !== false };
+    }
+
+    // A session stored without that time is compared by age. Guard before
+    // comparing, not after. Date.parse of an absent value is NaN,
     // and every comparison against NaN is false -- so an unparseable timestamp
     // fails OPEN and silently stops invalidating anything. The finite check
     // makes that explicit rather than incidental, and the "created before"

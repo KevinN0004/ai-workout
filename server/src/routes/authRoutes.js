@@ -234,7 +234,8 @@ export const registerAuthRoutes = (app, deps) => {
       await createUser(newUser);
       let token;
       try {
-        token = await createSession(newUser.id, rememberMe);
+        // null: a new account's password has never been changed.
+        token = await createSession(newUser.id, rememberMe, null);
       } catch (sessionErr) {
         try {
           await deleteUser({ userId: newUser.id });
@@ -293,7 +294,7 @@ export const registerAuthRoutes = (app, deps) => {
       // upgrade is logged and does not block the sign-in.
       if (shouldUpgradePasswordToArgon2id(user)) {
         try {
-          await upgradeUserPasswordToArgon2id(user.id, password);
+          await upgradeUserPasswordToArgon2id(user.id, password, user.passwordChangedAt);
         } catch (/** @type {any} */ upgradeErr) {
           // The rehash or its write threw it, possibly with a non-Error.
           req.log?.error(
@@ -308,8 +309,9 @@ export const registerAuthRoutes = (app, deps) => {
 
       // Sign in: a session cookie and a new CSRF token, both set only once
       // createSession has stored the session, which then replaces the one this
-      // device held before.
-      const token = await createSession(user.id, rememberMe);
+      // device held before. The session keeps the change time read with the
+      // password checked above, so a change made meanwhile ends it.
+      const token = await createSession(user.id, rememberMe, user.passwordChangedAt);
       await endPreviousSession(req);
       setSessionCookie(res, token, rememberMe);
       // Replaces the signed-out CSRF token, as signup does.
@@ -354,6 +356,7 @@ export const registerAuthRoutes = (app, deps) => {
       // caller can supply an absent, invalid or backwards one.
       const stored = await updatePasswordHash({
         userId: /** @type {AuthUser} */ (req.user).id,
+        lastChangedAt: /** @type {AuthUser} */ (req.user).passwordChangedAt,
         salt,
         hash,
         passwordAlgo,
@@ -364,20 +367,20 @@ export const registerAuthRoutes = (app, deps) => {
       // that makes ignoring that one correct -- an idempotent delete reporting
       // success when the account is already gone -- does not transfer: a
       // password change that matched no row changed nothing, and there is no
-      // sense in which that succeeded. The row can only vanish between
-      // requireAuth and here if the account was deleted in another tab.
+      // sense in which that succeeded. Between requireAuth and here another tab
+      // either deleted the account or changed the password first, and both have
+      // ended this session.
       //
       // Returning before the session swap is the point. Destroying the old
       // session first would sign the caller out AND mint a replacement for an
       // account that no longer exists, while answering 200.
       if (!stored) {
-        return res.status(401).json({ error: "Account is no longer available." });
+        return res.status(401).json({ error: "Your account has changed. Sign in again." });
       }
 
-      // Every other session is now older than passwordChangedAt and will be
-      // rejected by getSessionUser. This device would be too, so it gets a
-      // fresh token -- minted after the stamp, and compared with a strict `<`,
-      // so it survives even in the same millisecond.
+      // Every other session was opened before this change and will be rejected
+      // by getSessionUser. This device's would be too, so it gets a fresh token
+      // that keeps the new change time.
       //
       // The new password is stored by now. Deleting the old token only tidies
       // up, since passwordChangedAt already rejects it, so a failure there is
@@ -388,7 +391,11 @@ export const registerAuthRoutes = (app, deps) => {
       // The replacement keeps the old session's "Remember me", which requireAuth
       // read; a session stored before that choice was kept counts as remembered.
       const rememberMe = req.rememberMe ?? true;
-      const token = await createSession(/** @type {AuthUser} */ (req.user).id, rememberMe);
+      const token = await createSession(
+        /** @type {AuthUser} */ (req.user).id,
+        rememberMe,
+        stored.passwordChangedAt
+      );
       setSessionCookie(res, token, rememberMe);
 
       res.json({ ok: true });

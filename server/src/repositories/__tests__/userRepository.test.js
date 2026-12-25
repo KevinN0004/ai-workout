@@ -78,8 +78,41 @@ describe("deleteUser", () => {
 });
 
 describe("updatePasswordHash", () => {
-  test("returns false for an id that matches no user", async () => {
-    expect(await updatePasswordHash({ userId: crypto.randomUUID(), hash: "x" })).toBe(false);
+  test("returns null for an id that matches no user", async () => {
+    expect(
+      await updatePasswordHash({ userId: crypto.randomUUID(), lastChangedAt: null, hash: "x" })
+    ).toBeNull();
+  });
+
+  // A sign-in or a second change checks a password, then writes. When another
+  // change lands in between, the write must not put the old password back.
+  test("writes nothing when the password has changed since it was checked", async () => {
+    const user = await createUser();
+    const changed = await updatePasswordHash({
+      userId: user.id,
+      lastChangedAt: null,
+      hash: "the-new-password",
+      stampPasswordChange: true
+    });
+
+    expect(
+      await updatePasswordHash({
+        userId: user.id,
+        lastChangedAt: null,
+        hash: "the-old-password-rehashed",
+        stampPasswordChange: true
+      })
+    ).toBeNull();
+
+    const after = /** @type {{ passwordHash: string, passwordChangedAt: Date }} */ (
+      await prisma.appUser.findUnique({
+        where: { id: user.id },
+        select: { passwordHash: true, passwordChangedAt: true }
+      })
+    );
+    expect(after.passwordHash).toBe("the-new-password");
+    // The answer carries the time as stored, which the replacement session keeps.
+    expect(changed).toEqual({ passwordChangedAt: after.passwordChangedAt.toISOString() });
   });
 
   // The pbkdf2 -> argon2id upgrade on login calls this with no flag at all,
@@ -89,7 +122,7 @@ describe("updatePasswordHash", () => {
   test("leaves passwordChangedAt unset when the caller omits the flag", async () => {
     const user = await createUser();
 
-    await updatePasswordHash({ userId: user.id, hash: "rehashed-only" });
+    await updatePasswordHash({ userId: user.id, lastChangedAt: null, hash: "rehashed-only" });
 
     const after = /** @type {{ passwordChangedAt: Date | null }} */ (
       await prisma.appUser.findUnique({
@@ -116,7 +149,11 @@ describe("updatePasswordHash", () => {
       data: { passwordChangedAt: original }
     });
 
-    await updatePasswordHash({ userId: user.id, hash: "rehashed-again" });
+    await updatePasswordHash({
+      userId: user.id,
+      lastChangedAt: original.toISOString(),
+      hash: "rehashed-again"
+    });
 
     const after = /** @type {{ passwordChangedAt: Date | null }} */ (
       await prisma.appUser.findUnique({
@@ -137,6 +174,7 @@ describe("updatePasswordHash", () => {
 
     await updatePasswordHash({
       userId: user.id,
+      lastChangedAt: before.toISOString(),
       hash: "changed-by-user",
       stampPasswordChange: true
     });

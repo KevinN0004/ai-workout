@@ -171,8 +171,10 @@ beforeEach(() => {
     updatePasswordHash:
       /** @type {Parameters<typeof createAuthUserService>[0]["updatePasswordHash"]} */ (
         /** @type {unknown} */ (
-          vi.fn(async ({ userId, salt, hash, passwordAlgo }) => {
-            const row = rows.find((item) => item.userId === userId);
+          vi.fn(async ({ userId, lastChangedAt, salt, hash, passwordAlgo }) => {
+            const row = rows.find(
+              (item) => item.userId === userId && (item.passwordChangedAt ?? null) === lastChangedAt
+            );
             if (row) Object.assign(row, { salt, hash, passwordAlgo });
           })
         )
@@ -238,14 +240,17 @@ beforeEach(() => {
     // the same way, and only stamps passwordChangedAt when the caller passes
     // the intent flag -- the repository owns the clock, so this fake mints
     // its own timestamp rather than accepting one.
-    updatePasswordHash: vi.fn(async ({ userId, salt, hash, passwordAlgo, stampPasswordChange }) => {
-      const row = rows.find((item) => item.userId === userId);
-      if (row) {
+    updatePasswordHash: vi.fn(
+      async ({ userId, lastChangedAt, salt, hash, passwordAlgo, stampPasswordChange }) => {
+        const row = rows.find(
+          (item) => item.userId === userId && (item.passwordChangedAt ?? null) === lastChangedAt
+        );
+        if (!row) return null;
         Object.assign(row, { salt, hash, passwordAlgo });
         if (stampPasswordChange) row.passwordChangedAt = new Date().toISOString();
+        return { passwordChangedAt: row.passwordChangedAt ?? null };
       }
-      return true;
-    }),
+    ),
     toShortText: (value, maxLen = 160) =>
       typeof value === "string" ? value.trim().slice(0, maxLen) : "",
     parseCookies,
@@ -470,7 +475,7 @@ describe("POST /api/auth/signup", () => {
     await request(buildApp()).post("/api/auth/signup").send(signupBody());
 
     expect(cookieCalls.session[0].rememberMe).toBe(true);
-    expect(deps.createSession).toHaveBeenCalledWith(rows[0].userId, true);
+    expect(deps.createSession).toHaveBeenCalledWith(rows[0].userId, true, null);
   });
 
   // The store keeps the choice too, so the server ends the session sooner,
@@ -481,7 +486,7 @@ describe("POST /api/auth/signup", () => {
       .send(signupBody({ rememberMe: false }));
 
     expect(cookieCalls.session[0].rememberMe).toBe(false);
-    expect(deps.createSession).toHaveBeenCalledWith(rows[0].userId, false);
+    expect(deps.createSession).toHaveBeenCalledWith(rows[0].userId, false, null);
   });
 
   test("answers 500 without detail when the store fails", async () => {
@@ -703,7 +708,7 @@ describe("POST /api/auth/login", () => {
       .send({ email: "person@example.com", password: "StrongPass123!", rememberMe: false });
 
     expect(cookieCalls.session[0].rememberMe).toBe(false);
-    expect(deps.createSession).toHaveBeenLastCalledWith(rows[0].userId, false);
+    expect(deps.createSession).toHaveBeenLastCalledWith(rows[0].userId, false, null);
   });
 
   test("issues a new csrf token rather than keeping the one it was sent", async () => {
@@ -733,7 +738,7 @@ describe("POST /api/auth/login", () => {
       .send({ email: "person@example.com", password: "StrongPass123!" });
 
     expect(cookieCalls.session[0].rememberMe).toBe(true);
-    expect(deps.createSession).toHaveBeenLastCalledWith(rows[0].userId, true);
+    expect(deps.createSession).toHaveBeenLastCalledWith(rows[0].userId, true, null);
   });
 
   // A device that signs in again gets a new token, and the one it held before
@@ -893,7 +898,7 @@ describe("POST /api/auth/login", () => {
       argon2Options,
       updatePasswordHash: async (args) => {
         updates.push(args);
-        return true;
+        return { passwordChangedAt: null };
       },
       findUserRow,
       findUserRowByEmail,
@@ -918,6 +923,62 @@ describe("POST /api/auth/login", () => {
     expect(updates.length).toBeGreaterThan(0);
     updates.forEach((args) => {
       expect(args.stampPasswordChange).toBeFalsy();
+    });
+  });
+
+  // The password is changed on another device while this sign-in, with the old
+  // password, is still checking it.
+  describe("when the password changes during the check", () => {
+    /** @param {Partial<UserDoc>} change */
+    const appWhereCheckOverlaps = (change) =>
+      buildApp({
+        verifyPassword: async (
+          /** @type {string} */ password,
+          /** @type {Parameters<AuthDeps["verifyPassword"]>[1]} */ user
+        ) => {
+          const correct = await deps.verifyPassword(password, user);
+          Object.assign(rows[0], change);
+          return correct;
+        }
+      });
+    const login = { email: "person@example.com", password: "StrongPass123!" };
+
+    test("the session keeps the change its sign-in saw, not the new one", async () => {
+      await registered(buildApp());
+
+      await request(appWhereCheckOverlaps({ passwordChangedAt: "2026-12-24T10:00:00.000Z" }))
+        .post("/api/auth/login")
+        .send(login)
+        .expect(200);
+
+      expect(deps.createSession).toHaveBeenLastCalledWith(rows[0].userId, true, null);
+    });
+
+    test("the rehash does not put the old password back", async () => {
+      await registered(buildApp());
+      Object.assign(rows[0], legacyPbkdf2Record(login.password));
+
+      await request(
+        appWhereCheckOverlaps({
+          hash: "the-new-password",
+          passwordChangedAt: "2026-12-24T10:00:00.000Z"
+        })
+      )
+        .post("/api/auth/login")
+        .send(login);
+
+      expect(rows[0].hash).toBe("the-new-password");
+    });
+
+    test("the rehash is still stored for an account that changed its password before", async () => {
+      await registered(buildApp());
+      Object.assign(rows[0], legacyPbkdf2Record(login.password), {
+        passwordChangedAt: "2026-12-01T10:00:00.000Z"
+      });
+
+      await request(buildApp()).post("/api/auth/login").send(login).expect(200);
+
+      expect(rows[0].passwordAlgo).toBe("argon2id");
     });
   });
 
@@ -1047,7 +1108,7 @@ describe("POST /api/auth/password", () => {
     const app = passwordApp({
       updatePasswordHash: async (/** @type {PasswordHashWrite} */ args) => {
         updates.push(args);
-        return true;
+        return { passwordChangedAt: null };
       }
     });
     const cookie = await signUpAndGetCookie(app);
@@ -1094,7 +1155,7 @@ describe("POST /api/auth/password", () => {
     // 200 "Password changed." having changed nothing -- and worse, it had
     // already destroyed the caller's session and minted a replacement for an
     // account that no longer existed.
-    const app = passwordApp({ updatePasswordHash: async () => false });
+    const app = passwordApp({ updatePasswordHash: async () => null });
     const cookie = await signUpAndGetCookie(app);
     const before = sessions.length;
 
@@ -1105,6 +1166,55 @@ describe("POST /api/auth/password", () => {
 
     expect(response.status).toBe(401);
     expect(sessions.length).toBe(before);
+  });
+
+  test("refuses the second of two changes made with the same old password", async () => {
+    const app = passwordApp({
+      verifyPassword: async (
+        /** @type {string} */ password,
+        /** @type {Parameters<AuthDeps["verifyPassword"]>[1]} */ user
+      ) => {
+        const correct = await deps.verifyPassword(password, user);
+        Object.assign(rows[0], {
+          hash: "the-first-change",
+          passwordChangedAt: "2026-12-24T10:00:00.000Z"
+        });
+        return correct;
+      }
+    });
+    const cookie = await signUpAndGetCookie(app);
+
+    const response = await request(app)
+      .post("/api/auth/password")
+      .set("Cookie", cookie)
+      .send({ currentPassword: signupBody().password, newPassword: "BrandNewPass456!" });
+
+    expect(response.status).toBe(401);
+    expect(response.body.error).toBe("Your account has changed. Sign in again.");
+    expect(rows[0].hash).toBe("the-first-change");
+  });
+
+  // Another device's sign-in replaces a legacy hash without changing the password.
+  test("goes through when the hash is only rehashed during the check", async () => {
+    const app = passwordApp({
+      verifyPassword: async (
+        /** @type {string} */ password,
+        /** @type {Parameters<AuthDeps["verifyPassword"]>[1]} */ user
+      ) => {
+        const correct = await deps.verifyPassword(password, user);
+        rows[0].hash = "the-same-password-rehashed";
+        return correct;
+      }
+    });
+    const cookie = await signUpAndGetCookie(app);
+
+    await request(app)
+      .post("/api/auth/password")
+      .set("Cookie", cookie)
+      .send({ currentPassword: signupBody().password, newPassword: "BrandNewPass456!" })
+      .expect(200);
+
+    expect(await deps.verifyPassword("BrandNewPass456!", rows[0])).toBe(true);
   });
 
   // The account's email is what the email-name rule reads, here the one on
@@ -1184,7 +1294,11 @@ describe("POST /api/auth/password", () => {
         .send({ currentPassword: signupBody().password, newPassword: "BrandNewPass456!" })
         .expect(200);
 
-      expect(deps.createSession).toHaveBeenLastCalledWith(rows[0].userId, rememberMe);
+      expect(deps.createSession).toHaveBeenLastCalledWith(
+        rows[0].userId,
+        rememberMe,
+        rows[0].passwordChangedAt
+      );
       expect(cookieCalls.session[1].rememberMe).toBe(rememberMe);
     }
   );
