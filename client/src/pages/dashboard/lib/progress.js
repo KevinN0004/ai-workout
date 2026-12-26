@@ -77,22 +77,24 @@ const listOf = (value) => (Array.isArray(value) ? value : []);
  * A "YYYY-MM-DD" date as a whole day count, NaN when it is not one.
  * @param {unknown} key
  */
-const dayOf = (key) => {
+export const dayOf = (key) => {
   const [year, month, day] = String(key).split("-").map(Number);
   return Date.UTC(year, month - 1, day) / DAY_MS;
 };
 
-// Day 0, 1 January 1970, was a Thursday, so a day's weekday counted from
-// Monday is (day - 4) mod 7.
-/** @param {number} day */
-const weekStartOf = (day) => day - ((((day - 4) % 7) + 7) % 7);
+/**
+ * The day count of the Monday on or before `day`. Day 0, 1 January 1970, was a
+ * Thursday, so a day's weekday counted from Monday is (day - 4) mod 7.
+ * @param {number} day
+ */
+export const weekStartOf = (day) => day - ((((day - 4) % 7) + 7) % 7);
 
 /**
  * The sessions that have a date, in date order and then save order.
  * @param {unknown} sessions
  * @returns {{ session: any, day: number }[]}
  */
-const inOrder = (sessions) =>
+export const inOrder = (sessions) =>
   listOf(sessions)
     .map((session) => ({ session, day: dayOf(session.date) }))
     .filter(({ day }) => Number.isFinite(day))
@@ -106,7 +108,7 @@ const inOrder = (sessions) =>
  * load are both bodyweight work.
  * @param {{ loadKg?: unknown }} set
  */
-const loadOf = (set) => {
+export const loadOf = (set) => {
   const kg = toNumberOrNull(set.loadKg);
   return kg !== null && kg > 0 ? kg : null;
 };
@@ -116,9 +118,26 @@ const loadOf = (set) => {
  * reach no record.
  * @param {{ reps?: unknown }} set
  */
-const repsOf = (set) => {
+export const repsOf = (set) => {
   const count = toNumberOrNull(set.reps);
   return count !== null && count >= 1 ? count : null;
+};
+
+/**
+ * A session's lifts by key, each with its spelling and sets. A lift is its name
+ * ignoring case and surrounding space; two cards of one lift are one.
+ * @param {any} session
+ */
+export const liftsIn = (session) => {
+  /** @type {Map<string, { name: string, sets: any[] }>} */
+  const trained = new Map();
+  for (const exercise of listOf(session.exerciseSets)) {
+    const name = String(exercise.name).trim();
+    const entry = trained.get(name.toLowerCase()) ?? { name, sets: [] };
+    entry.sets.push(...listOf(exercise.sets));
+    trained.set(name.toLowerCase(), entry);
+  }
+  return trained;
 };
 
 /**
@@ -184,8 +203,11 @@ export const weeklySets = (sessions, today) => {
  * @property {string} repsDate
  */
 
-/** @returns {Bests} */
-const noBests = () => ({
+/**
+ * A lift with no record yet.
+ * @returns {Bests}
+ */
+export const noBests = () => ({
   e1rm: null,
   e1rmDate: "",
   heaviestKg: null,
@@ -216,7 +238,7 @@ const noBests = () => ({
  * @param {string} date
  * @returns {PrMark["record"][]}
  */
-const raise = (bests, sets, date) => {
+export const raise = (bests, sets, date) => {
   /** @type {Set<PrMark["record"]>} */
   const beaten = new Set();
   for (const set of sets) {
@@ -251,8 +273,7 @@ const raise = (bests, sets, date) => {
 
 /**
  * Walks the sessions in order, keeping each lift's records, and its records as
- * of `cutoffDay`, and every record a session beat. A lift is its name ignoring
- * case and surrounding space; two cards of one lift in a session are one.
+ * of `cutoffDay`, and every record a session beat.
  * @param {unknown} sessions
  * @param {number} cutoffDay
  */
@@ -262,15 +283,7 @@ const walk = (sessions, cutoffDay) => {
   /** @type {{ id: string, key: string, name: string, record: PrMark["record"] }[]} */
   const marks = [];
   inOrder(sessions).forEach(({ session, day }, index) => {
-    /** @type {Map<string, { name: string, sets: any[] }>} */
-    const trained = new Map();
-    for (const exercise of listOf(session.exerciseSets)) {
-      const name = String(exercise.name).trim();
-      const entry = trained.get(name.toLowerCase()) ?? { name, sets: [] };
-      entry.sets.push(...listOf(exercise.sets));
-      trained.set(name.toLowerCase(), entry);
-    }
-    for (const [key, { name, sets }] of trained) {
+    for (const [key, { name, sets }] of liftsIn(session)) {
       const lift = lifts.get(key) ?? {
         name,
         lastDate: "",
