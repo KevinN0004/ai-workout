@@ -7,9 +7,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { readJsonCache, writeJsonCache } from "../lib/cache";
 import { fetchWithTimeout, readJson } from "../lib/network";
 import { fromBodyWeightLb, getPreferredMeasurementSystem } from "../lib/units";
+import { fetchWeatherRecommendation } from "../lib/weather";
 
-// The coordinates go to the server as query parameters, which request logs and
-// proxies keep, so no more precision leaves the browser than the readings use.
+// The coordinates leave the browser as query parameters, to Open-Meteo for the
+// weather and to the server for the air quality, so no more precision goes than the
+// readings use.
 // Two decimal places is about 1.1 km: Open-Meteo answers the rounded point from
 // the same forecast grid cell, with temperatures moved only by its elevation
 // adjustment (a tenth of a degree), and the shift is a small fraction of the
@@ -22,7 +24,7 @@ const roundCoordinate = (value) => Math.round(value * 100) / 100;
  * @template T
  * @typedef {import("../lib/network.js").Wire<T>} Wire
  */
-/** @typedef {import("../../../server/src/routes/external/registerWeatherRoutes.js").WeatherRecommendationResponse} WeatherRecommendationResponse */
+/** @typedef {import("../lib/weather.js").WeatherRecommendation} WeatherRecommendation */
 /** @typedef {import("../../../server/src/routes/external/registerAirQualityRoutes.js").AirQualityResponse} AirQualityResponse */
 /** @typedef {import("../../../server/src/routes/dashboard/registerDashboardReadRoutes.js").DashboardResponse} DashboardResponse */
 /** @typedef {(form: import("../lib/requestBodies.js").GoalsForm) => void} SetGoalForm */
@@ -94,7 +96,7 @@ export default function useDashboardData({
   // Raised by reloadDashboard; the load effect depends on it, so it runs again.
   const [reloadCount, setReloadCount] = useState(0);
   const [weatherData, setWeatherData] = useState(
-    /** @type {Wire<WeatherRecommendationResponse> | null} */ (null)
+    /** @type {WeatherRecommendation | null} */ (null)
   );
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState("");
@@ -115,7 +117,7 @@ export default function useDashboardData({
     /** @type {number | null} */ (null)
   );
 
-  const weatherDataRef = useRef(/** @type {Wire<WeatherRecommendationResponse> | null} */ (null));
+  const weatherDataRef = useRef(/** @type {WeatherRecommendation | null} */ (null));
   const airQualityDataRef = useRef(/** @type {Wire<AirQualityResponse> | null} */ (null));
   const dashboardRequestRef = useRef(0);
   // The dashboards read back from the cache, which the write-through below
@@ -176,26 +178,15 @@ export default function useDashboardData({
     try {
       // Locate the visitor, fetch for that spot, and cache the reading with
       // the time it arrived.
-      const { latitude, longitude } = await getCurrentCoordinates();
+      const position = await getCurrentCoordinates();
       located = true;
-      const query = new URLSearchParams({
-        latitude: String(latitude),
-        longitude: String(longitude)
-      });
-      const res = await fetchWithTimeout(
-        `/api/weather/recommendation?${query.toString()}`,
-        { credentials: "include" },
-        12000
-      );
-      const data = /** @type {Wire<WeatherRecommendationResponse>} */ (
-        await readJson(res, "Unable to load weather recommendation.")
-      );
+      const data = await fetchWeatherRecommendation(position);
       if (weatherRequestRef.current !== requestId) return;
-      setWeatherData(data || null);
+      setWeatherData(data);
       const now = Date.now();
       setWeatherLastUpdatedAt(now);
       writeJsonCache(weatherCacheKey, {
-        data: data || null,
+        data,
         updatedAt: now
       });
     } catch (/** @type {any} */ err) {

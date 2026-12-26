@@ -205,6 +205,12 @@
   margin-top: 0;
 }
 
+/* Open-Meteo's credit. The browser's own link blue is too faint on the card. */
+.summary-view .weather-credit a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .summary-view .weather-forecast {
   display: grid;
   gap: 6px;
