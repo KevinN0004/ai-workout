@@ -1,12 +1,13 @@
 /**
  * Logs' Progress panel (roadmap B2): this week's hard sets per muscle group
- * against the four weeks before, and each lift's records, from progress.js;
- * and the PR tag a workout row shows for a session that set a record.
+ * against the four before and each lift's records (progress.js), the lifts worth
+ * a look (trends.js), and a workout row's PR tag for a session that set a record.
  */
 import { useId, useMemo, useState } from "react";
 import { fromLoadKg } from "../../../lib/exerciseSets";
 import { weightUnit } from "../../../lib/units";
 import { liftRecords, weeklySets } from "../lib/progress";
+import { trendsOf } from "../lib/trends";
 
 const RECORDS_SHOWN = 8;
 
@@ -46,6 +47,16 @@ const recordLine = ({ name, e1rm, heaviest, mostReps }, system) => {
 };
 
 /**
+ * One flag's line, its load in the region's unit.
+ * @param {import("../lib/trends.js").Trend} trend
+ * @param {"metric" | "imperial"} system
+ */
+const trendLine = (trend, system) =>
+  trend.flag === "stalled"
+    ? `${trend.name}: no new best in the last 2 weeks`
+    : `${trend.name}: felt harder at ${fromLoadKg(trend.loadKg, system)} ${weightUnit(system)} three sessions running`;
+
+/**
  * The records a session set, in words: "Squat, best e1RM and heaviest set;
  * Pull-up, most reps".
  */
@@ -83,10 +94,14 @@ export default function ProgressPanel({ sessions, today, measurementSystem }) {
   const headingId = useId();
   const setsId = useId();
   const recordsId = useId();
+  const trendsId = useId();
   const listId = useId();
   const [showAll, setShowAll] = useState(false);
   const weekRows = useMemo(() => weeklySets(sessions, today), [sessions, today]);
   const records = useMemo(() => liftRecords(sessions, today), [sessions, today]);
+  const trends = useMemo(() => trendsOf(sessions, today), [sessions, today]);
+  // Two flags on one lift are one lift struggling, not two.
+  const flaggedLifts = new Set(trends.map((trend) => trend.name)).size;
   const shownRecords = showAll ? records : records.slice(0, RECORDS_SHOWN);
 
   return (
@@ -118,6 +133,23 @@ export default function ProgressPanel({ sessions, today, measurementSystem }) {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* ---- Worth a look ---- */}
+      {!!trends.length && (
+        <div className="progress-block">
+          <h4 id={trendsId}>Worth a look</h4>
+          <ul className="progress-records" aria-labelledby={trendsId}>
+            {trends.map((trend) => (
+              <li key={`${trend.flag}-${trend.name.toLowerCase()}`}>
+                {trendLine(trend, measurementSystem)}
+              </li>
+            ))}
+          </ul>
+          {flaggedLifts > 1 && (
+            <p className="muted progress-note">If this goes on, take an easier week.</p>
+          )}
         </div>
       )}
 

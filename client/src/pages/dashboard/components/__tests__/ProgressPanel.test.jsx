@@ -244,6 +244,59 @@ describe("the panel", () => {
   });
 });
 
+/**
+ * One lift at 100 kg for 5 on three dates, with an RPE for each or none.
+ * @param {string} name
+ * @param {string[]} dates
+ * @param {(number | null)[]} [rpes]
+ */
+const sameLoad = (name, dates, rpes = []) =>
+  dates.map((date, index) =>
+    session(date, [exercise(name, "squat", [{ ...reps(5, 100), rpe: rpes[index] ?? null }])])
+  );
+// A stall needs an earlier session; effort alone has all three within two weeks.
+const stalledBench = () => sameLoad("Bench press", ["2026-10-12", "2026-10-26", "2026-11-02"]);
+const harderSquat = () => sameLoad("Squat", ["2026-10-26", "2026-10-28", "2026-11-03"], [7, 8, 9]);
+
+const trendLines = () =>
+  within(screen.getByRole("list", { name: "Worth a look" }))
+    .getAllByRole("listitem")
+    .map((item) => item.textContent);
+const EASIER_WEEK = "If this goes on, take an easier week.";
+
+describe("worth a look", () => {
+  test("names each flag, the lift trained last first, and suggests an easier week", () => {
+    renderPanel([...stalledBench(), ...harderSquat()]);
+
+    expect(trendLines()).toEqual([
+      "Squat: felt harder at 100 kg three sessions running",
+      "Bench press: no new best in the last 2 weeks"
+    ]);
+    expect(screen.getByText(EASIER_WEEK)).toBeInTheDocument();
+  });
+
+  test("shows the load in pounds under an imperial region", () => {
+    renderPanel(harderSquat(), "imperial");
+
+    expect(trendLines()).toEqual(["Squat: felt harder at 220.5 lb three sessions running"]);
+    expect(screen.queryByText(EASIER_WEEK)).toBeNull();
+  });
+
+  test("counts a lift with both flags once", () => {
+    renderPanel(sameLoad("Squat", ["2026-10-12", "2026-10-26", "2026-11-02"], [7, 8, 9]));
+
+    expect(trendLines()).toHaveLength(2);
+    expect(screen.queryByText(EASIER_WEEK)).toBeNull();
+  });
+
+  test("is left out when nothing is flagged", () => {
+    renderPanel(liftsOnDays(3));
+
+    expect(screen.queryByRole("heading", { name: "Worth a look" })).toBeNull();
+    expect(screen.queryByText(EASIER_WEEK)).toBeNull();
+  });
+});
+
 describe("PrTag", () => {
   test("shows PR, and is read aloud as the records the session set", () => {
     render(
