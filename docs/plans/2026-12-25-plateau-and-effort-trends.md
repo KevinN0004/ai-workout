@@ -717,27 +717,23 @@ const flaggedLifts = new Set(trends.map((trend) => trend.name)).size;
 
 Between the "This week's sets" block and the `{/* ---- Records ---- */}` comment add:
 
-```jsx
-{
-  /* ---- Worth a look ---- */
-}
-{
-  !!trends.length && (
-    <div className="progress-block">
-      <h4 id={trendsId}>Worth a look</h4>
-      <ul className="progress-records" aria-labelledby={trendsId}>
-        {trends.map((trend) => (
-          <li key={`${trend.flag}-${trend.name.toLowerCase()}`}>
-            {trendLine(trend, measurementSystem)}
-          </li>
-        ))}
-      </ul>
-      {flaggedLifts > 1 && (
-        <p className="muted progress-note">If this goes on, take an easier week.</p>
+```text
+      {/* ---- Worth a look ---- */}
+      {!!trends.length && (
+        <div className="progress-block">
+          <h4 id={trendsId}>Worth a look</h4>
+          <ul className="progress-records" aria-labelledby={trendsId}>
+            {trends.map((trend) => (
+              <li key={`${trend.flag}-${trend.name.toLowerCase()}`}>
+                {trendLine(trend, measurementSystem)}
+              </li>
+            ))}
+          </ul>
+          {flaggedLifts > 1 && (
+            <p className="muted progress-note">If this goes on, take an easier week.</p>
+          )}
+        </div>
       )}
-    </div>
-  );
-}
 ```
 
 The block reuses the records' classes, so no stylesheet changes.
