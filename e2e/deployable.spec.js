@@ -217,3 +217,72 @@ test.describe("the installable shell", () => {
     }
   });
 });
+
+// The dashboard's weather is the one request the browser makes to another origin's API
+// (docs/specs/2026-12-26-browser-direct-weather-design.md), and only this project sends the
+// policy that has to allow it. Open-Meteo itself is stubbed.
+test.describe("the dashboard's weather", () => {
+  test.use({
+    // So page.route sees the request.
+    serviceWorkers: "block",
+    permissions: ["geolocation"],
+    geolocation: { latitude: 51.5074, longitude: -0.1278 }
+  });
+
+  test("asks Open-Meteo from the browser, which the policy allows", async ({ page }) => {
+    const { consoleViolations, blockedRequests } = watchForCspViolations(page);
+    /** @type {URL[]} */
+    const asked = [];
+    await page.route("https://api.open-meteo.com/**", (route) => {
+      asked.push(new URL(route.request().url()));
+      return route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: { current: { temperature_2m: 12.5, weather_code: 0 } }
+      });
+    });
+    // Air quality stays on the server, whose upstream this suite keeps off.
+    await page.route("**/api/air-quality/**", (route) => route.fulfill({ json: {} }));
+
+    const password = "weather-password-123";
+    const csrfHeader = async () => {
+      const cookie = (await page.context().cookies()).find(({ name }) => name === "csrfToken");
+      return { "x-csrf-token": decodeURIComponent(cookie?.value || "") };
+    };
+    await page.request.get("/api/csrf-token");
+    const signup = await page.request.post("/api/auth/signup", {
+      headers: await csrfHeader(),
+      data: {
+        email: `weather-${Date.now()}@example.test`,
+        password,
+        rememberMe: false,
+        profile: {
+          firstName: "Jordan",
+          lastName: "Lee",
+          age: 28,
+          heightCm: 175,
+          weightKg: 72,
+          sex: "Female"
+        }
+      }
+    });
+    expect(signup.ok()).toBe(true);
+
+    try {
+      await page.goto("/dashboard");
+
+      await expect(page.getByText("Outdoor session is recommended today.")).toBeVisible();
+      await expect(page.getByText("12.5 C, Clear sky")).toBeVisible();
+      // Two decimals, about 1 km, is all that leaves the browser.
+      expect(asked[0].searchParams.get("latitude")).toBe("51.51");
+      expect(asked[0].searchParams.get("longitude")).toBe("-0.13");
+      expect(consoleViolations).toEqual([]);
+      expect(blockedRequests).toEqual([]);
+    } finally {
+      const deleted = await page.request.delete("/api/auth/me", {
+        headers: await csrfHeader(),
+        data: { password }
+      });
+      expect(deleted.ok()).toBe(true);
+    }
+  });
+});

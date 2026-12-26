@@ -242,7 +242,7 @@ before touching it ([0005](docs/adr/0005-testing-across-the-wire.md) has the his
   service worker; the worker's specs run in `deployable`.
 - **Do not set `NODE_ENV=test` for the server it starts.** The process then loads,
   exports, and exits 0 with no output at all — which reads exactly like a crash.
-- **Geolocation is left denied**, so the dashboard never reaches the live weather and
+- **Geolocation is left denied** (the weather test, which stubs both readings, aside), so the dashboard never reaches the live weather and
   air-quality upstreams. Plan generation needs no key, and the config sets
   `GEMINI_API_KEY` empty so the notes are always the rule-written ones.
 - **Each run creates an account and deletes it** before the file ends. A run that fails

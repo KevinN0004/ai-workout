@@ -262,7 +262,12 @@ app.use(
           "https://placehold.co",
           "https://www.themealdb.com"
         ],
-        "connect-src": ["'self'", ...(sentryIngestOrigin ? [sentryIngestOrigin] : [])],
+        // The browser asks Open-Meteo for the weather itself (client/src/lib/weather.js).
+        "connect-src": [
+          "'self'",
+          "https://api.open-meteo.com",
+          ...(sentryIngestOrigin ? [sentryIngestOrigin] : [])
+        ],
         // Session Replay compresses in a worker it starts from a blob: URL.
         // Only needed, so only allowed, when the client reports at all.
         ...(sentryIngestOrigin ? { "worker-src": ["'self'", "blob:"] } : {}),
