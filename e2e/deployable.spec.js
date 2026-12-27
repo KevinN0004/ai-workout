@@ -270,8 +270,10 @@ test.describe("the dashboard's weather", () => {
     try {
       await page.goto("/dashboard");
 
-      await expect(page.getByText("Outdoor session is recommended today.")).toBeVisible();
-      await expect(page.getByText("12.5 C, Clear sky")).toBeVisible();
+      // The weather card alone: "Today at a glance" repeats its summary.
+      const card = page.locator("article", { has: page.locator(".weather-credit") });
+      await expect(card.getByText("Outdoor session is recommended today.")).toBeVisible();
+      await expect(card.getByText("12.5 C, Clear sky")).toBeVisible();
       // Two decimals, about 1 km, is all that leaves the browser.
       expect(asked[0].searchParams.get("latitude")).toBe("51.51");
       expect(asked[0].searchParams.get("longitude")).toBe("-0.13");
