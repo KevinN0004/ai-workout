@@ -9,7 +9,6 @@ import { prisma } from "../db/prisma.js";
 /** @typedef {import("../routes/generateRoutes.js").GenerateResponse} GenerateResponse */
 /** @typedef {import("../routes/authRoutes.js").AuthMeResponse} AuthMeResponse */
 /** @typedef {import("../routes/dashboard/write/registerWorkoutAndGoalRoutes.js").WorkoutSessionSavedResponse} WorkoutSessionSavedResponse */
-/** @typedef {{ fallback?: boolean, service: string, cache: string }} CurrentWeatherBody */
 
 const {
   buildDashboard,
@@ -24,8 +23,7 @@ const {
   parseEnvBoolean,
   parseRedisPort,
   serializeCacheKeyPart,
-  toNullableNumber,
-  weatherCodeToText
+  toNullableNumber
 } = __testables;
 
 /** @type {import("node:http").Server} */
@@ -43,52 +41,10 @@ const extractCookieFromHeader = (headerValue, cookieName) => {
   return `${cookieName}=${match[1]}`;
 };
 
-/**
- * @param {string | URL | Request} input
- */
-const toRequestUrl = (input) => {
-  if (typeof input === "string") return input;
-  if (input instanceof URL) return input.toString();
-  return String(input?.url || "");
-};
-
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
-
-/**
- * Signs up a fresh account and answers with its session cookie, which the
- * routes that call an outside service require.
- */
-const signUpForSession = async () => {
-  const csrfResponse = await fetch(`${baseUrl}/api/csrf-token`);
-  const csrfPayload = /** @type {CsrfTokenResponse} */ (await csrfResponse.json());
-  const csrfCookie = extractCookieFromHeader(csrfResponse.headers.get("set-cookie"), "csrfToken");
-  const response = await fetch(`${baseUrl}/api/auth/signup`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-CSRF-Token": String(csrfPayload?.csrfToken || ""),
-      Cookie: csrfCookie
-    },
-    body: JSON.stringify({
-      email: `session-${crypto.randomUUID()}@example.com`,
-      password: "StrongPass123!",
-      profile: {
-        firstName: "Taylor",
-        lastName: "Nguyen",
-        age: 30,
-        heightCm: 172,
-        weightKg: 70,
-        sex: "Male",
-        activity: "Moderate"
-      }
-    })
-  });
-  expect(response.status).toBe(200);
-  return extractCookieFromHeader(response.headers.get("set-cookie"), "sid");
-};
 
 const clearPostgresTestData = async () => {
   await prisma.appUser.deleteMany({});
@@ -242,12 +198,6 @@ describe("server utilities", () => {
     expect(mergeCacheStatuses("miss", "hit")).toBe("miss");
     expect(mergeCacheStatuses("hit", "stale", "miss")).toBe("stale");
   });
-
-  test("weatherCodeToText maps known weather codes", () => {
-    expect(weatherCodeToText(0)).toBe("Clear sky");
-    expect(weatherCodeToText(63)).toBe("Rain");
-    expect(weatherCodeToText(99)).toBe("Thunderstorm");
-  });
 });
 
 describe("server routes", () => {
@@ -267,17 +217,6 @@ describe("server routes", () => {
 
     expect(response.status).toBe(401);
     expect(body.error).toMatch(/not signed in/i);
-  });
-
-  test("GET /api/weather/current validates coordinates", async () => {
-    const sid = await signUpForSession();
-    const response = await fetch(`${baseUrl}/api/weather/current?latitude=200&longitude=10`, {
-      headers: { Cookie: sid }
-    });
-    const body = /** @type {ErrorBody} */ (await response.json());
-
-    expect(response.status).toBe(400);
-    expect(body.error).toMatch(/latitude and longitude/i);
   });
 
   test("POST /api/auth/logout rejects request with missing CSRF token", async () => {
@@ -492,100 +431,6 @@ describe("server routes", () => {
     expect(workoutBody.dashboard.workoutSessions.length).toBeGreaterThan(0);
   });
 
-  test("weather current returns fallback payload on upstream failure", async () => {
-    const sid = await signUpForSession();
-    const realFetch = global.fetch;
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input, init) => {
-        const url = toRequestUrl(input);
-        if (url.startsWith(baseUrl)) {
-          return realFetch(input, init);
-        }
-        return {
-          ok: false,
-          status: 503,
-          json: async () => ({ reason: "simulated outage" })
-        };
-      })
-    );
-
-    const response = await fetch(
-      `${baseUrl}/api/weather/current?latitude=38.1111&longitude=-122.5555`,
-      { headers: { Cookie: sid } }
-    );
-    const body = /** @type {CurrentWeatherBody} */ (await response.json());
-
-    expect(response.status).toBe(200);
-    expect(body.fallback).toBe(true);
-    expect(body.service).toBe("open-meteo");
-  });
-
-  test("weather current serves stale cached payload when upstream fails after cache expiry", async () => {
-    const sid = await signUpForSession();
-    const realFetch = global.fetch;
-    let upstreamCallCount = 0;
-    const initialNow = Date.now();
-    let nowOffset = 0;
-    vi.spyOn(Date, "now").mockImplementation(() => initialNow + nowOffset);
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input, init) => {
-        const url = toRequestUrl(input);
-        if (url.startsWith(baseUrl)) {
-          return realFetch(input, init);
-        }
-
-        upstreamCallCount += 1;
-        if (upstreamCallCount === 1) {
-          return {
-            ok: true,
-            status: 200,
-            json: async () => ({
-              latitude: 37.7749,
-              longitude: -122.4194,
-              timezone: "UTC",
-              current: {
-                time: "2026-03-02T00:00",
-                temperature_2m: 18,
-                apparent_temperature: 18,
-                precipitation: 0,
-                weather_code: 1,
-                wind_speed_10m: 8,
-                relative_humidity_2m: 55,
-                is_day: 1
-              }
-            })
-          };
-        }
-
-        return {
-          ok: false,
-          status: 404,
-          json: async () => ({ reason: "upstream unavailable" })
-        };
-      })
-    );
-
-    const firstResponse = await fetch(
-      `${baseUrl}/api/weather/current?latitude=37.7749&longitude=-122.4194`,
-      { headers: { Cookie: sid } }
-    );
-    const firstBody = /** @type {CurrentWeatherBody} */ (await firstResponse.json());
-    expect(firstResponse.status).toBe(200);
-    expect(firstBody.cache).toBe("miss");
-
-    nowOffset = 301000;
-    const staleResponse = await fetch(
-      `${baseUrl}/api/weather/current?latitude=37.7749&longitude=-122.4194`,
-      { headers: { Cookie: sid } }
-    );
-    const staleBody = /** @type {CurrentWeatherBody} */ (await staleResponse.json());
-    expect(staleResponse.status).toBe(200);
-    expect(staleBody.cache).toBe("stale");
-    expect(staleBody.fallback).not.toBe(true);
-  });
-
   test("generate endpoint is rate-limited after repeated requests", async () => {
     const previousApiKey = process.env.GEMINI_API_KEY;
     process.env.GEMINI_API_KEY = "";
@@ -637,6 +482,6 @@ describe("server routes", () => {
     expect(body.requestLatencyMs.byRoute).toBeTruthy();
     expect(body.externalCache).toHaveProperty("hitRatio");
     expect(body.externalApiLatencyMs).toBeTruthy();
-    expect(body.externalApiLatencyMs).toHaveProperty("openMeteo");
+    expect(body.externalApiLatencyMs).toHaveProperty("openAq");
   });
 });

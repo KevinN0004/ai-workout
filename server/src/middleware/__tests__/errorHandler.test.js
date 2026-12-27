@@ -254,12 +254,12 @@ describe("createErrorHandler", () => {
     test("records the path without its query string, in the log and the report", () => {
       handle(errorWith("boom", 500), {
         req: buildReq({
-          originalUrl: "/api/weather/recommendation?latitude=40.712776&longitude=-74.005974"
+          originalUrl: "/api/air-quality/current?latitude=40.712776&longitude=-74.005974"
         })
       });
 
-      expect(logEntry().path).toBe("/api/weather/recommendation");
-      expect(captureException.mock.calls[0][1].path).toBe("/api/weather/recommendation");
+      expect(logEntry().path).toBe("/api/air-quality/current");
+      expect(captureException.mock.calls[0][1].path).toBe("/api/air-quality/current");
     });
 
     test("prefers originalUrl but falls back to url", () => {

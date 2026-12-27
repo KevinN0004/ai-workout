@@ -13,7 +13,7 @@ import { cleanText, toNullableNumber } from "../../dashboard/dashboardDataBuilde
 // because the air-quality route tests stub that function as their network
 // boundary -- so the thing being stubbed was never itself exercised. It is the
 // request layer for the surface where the null-pm2.5-as-AQI-0 bug shipped.
-// externalRetry.test.js drives fetchOpenMeteo's happy and retry paths; its
+// externalRetry.test.js drives openAqRequest's happy and retry paths; its
 // guard and timeout paths are covered here.
 
 /** @typedef {import("../externalDataService.js").ExternalDataDeps} ExternalDataDeps */
@@ -47,9 +47,6 @@ const buildRequesters = (overrides = {}) =>
       mealDbBaseUrl: "https://mealdb.example/api/1/",
       mealDbTimeoutMs: 50,
       mealDbCacheTtlSec: 60,
-      openMeteoBaseUrl: "https://openmeteo.example/v1/forecast",
-      openMeteoTimeoutMs: 50,
-      openMeteoCacheTtlSec: 60,
       openAqBaseUrl: "https://openaq.example/v3/",
       openAqApiKey: "test-key",
       openAqTimeoutMs: 50,
@@ -609,64 +606,6 @@ describe("openAqRequest", () => {
         status: 504,
         message: "OpenAQ request timed out."
       });
-    });
-  });
-});
-
-// externalRetry.test.js drives fetchOpenMeteo's happy path, its retry budget and
-// its query building. What is left are the ways it refuses before or instead of
-// returning a body.
-describe("fetchOpenMeteo", () => {
-  test("reports a runtime without fetch as a 500", async () => {
-    vi.stubGlobal("fetch", undefined);
-
-    await expect(buildRequesters().fetchOpenMeteo({ latitude: 40 })).rejects.toMatchObject({
-      status: 500
-    });
-  });
-
-  test("turns an abort into a 504", async () => {
-    vi.stubGlobal("fetch", abortingFetch());
-
-    await expect(buildRequesters().fetchOpenMeteo({ latitude: 40 })).rejects.toMatchObject({
-      status: 504,
-      message: "Open-Meteo request timed out."
-    });
-  });
-
-  // The body is read with `.json().catch(() => ({}))`, so a refusal that is not
-  // JSON must still produce the wrapper's own message rather than a parse error.
-  test("treats an unparseable error body as empty and uses its own message", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => ({
-        ok: false,
-        status: 400,
-        json: async () => {
-          throw new SyntaxError("not json");
-        }
-      }))
-    );
-
-    await expect(buildRequesters().fetchOpenMeteo({ latitude: 40 })).rejects.toMatchObject({
-      status: 400,
-      message: "Open-Meteo request failed."
-    });
-  });
-
-  test("reports the upstream reason when it gives one", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => ({
-        ok: false,
-        status: 500,
-        json: async () => ({ reason: "latitude out of range" })
-      }))
-    );
-
-    await expect(buildRequesters().fetchOpenMeteo({ latitude: 999 })).rejects.toMatchObject({
-      status: 502,
-      message: "latitude out of range"
     });
   });
 });

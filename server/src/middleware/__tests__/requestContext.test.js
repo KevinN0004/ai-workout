@@ -160,7 +160,7 @@ describe("requestContext middleware", () => {
   // parameters, and this line is written for every request, so logging the
   // query would keep a location history per visitor. Driven through real
   // express so `originalUrl` is the one Express builds, not a hand-made one.
-  test("logs a weather request's path without its query string", async () => {
+  test("logs an air-quality request's path without its query string", async () => {
     const metrics = /** @type {import("../../services/platform/metricsService.js").Metrics} */ ({
       requestsTotal: 0,
       requestLatencyMs: {},
@@ -176,13 +176,13 @@ describe("requestContext middleware", () => {
         toShortText: () => ""
       })
     );
-    app.get("/api/weather/recommendation", (_req, res) => res.json({ ok: true }));
+    app.get("/api/air-quality/current", (_req, res) => res.json({ ok: true }));
 
-    await request(app).get("/api/weather/recommendation?latitude=40.712776&longitude=-74.005974");
+    await request(app).get("/api/air-quality/current?latitude=40.712776&longitude=-74.005974");
 
     expect(info).toHaveBeenCalledTimes(1);
     const entry = info.mock.calls[0][0];
-    expect(entry).toMatchObject({ event: "http_request", path: "/api/weather/recommendation" });
+    expect(entry).toMatchObject({ event: "http_request", path: "/api/air-quality/current" });
     expect(JSON.stringify(entry)).not.toMatch(/latitude|longitude|40\.71|74\.00/);
   });
 });

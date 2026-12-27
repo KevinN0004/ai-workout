@@ -425,7 +425,6 @@ const externalCacheDefaultStaleTtlSec = toPositiveInt(
   process.env.EXTERNAL_CACHE_STALE_TTL_SEC,
   60 * 60 * 6
 );
-const openMeteoCacheTtlSec = toPositiveInt(process.env.OPEN_METEO_CACHE_TTL_SEC, 300);
 const openAqCacheTtlSec = toPositiveInt(process.env.OPENAQ_CACHE_TTL_SEC, 180);
 const wgerCacheTtlSec = toPositiveInt(process.env.WGER_CACHE_TTL_SEC, 900);
 const mealDbCacheTtlSec = toPositiveInt(process.env.MEALDB_CACHE_TTL_SEC, 900);
@@ -437,11 +436,6 @@ const argon2MemoryCost = toPositiveInt(process.env.ARGON2_MEMORY_COST, 19456);
 const argon2Parallelism = toPositiveInt(process.env.ARGON2_PARALLELISM, 1);
 const argon2HashLength = toPositiveInt(process.env.ARGON2_HASH_LENGTH, 32);
 
-const openMeteoBaseUrl = cleanText(
-  process.env.OPEN_METEO_BASE_URL || "https://api.open-meteo.com/v1/forecast",
-  240
-);
-const openMeteoTimeoutMs = 10000;
 const openAqBaseUrl = cleanText(process.env.OPENAQ_BASE_URL || "https://api.openaq.org/v3", 240);
 const openAqApiKey = cleanText(process.env.OPENAQ_API_KEY || "", 240);
 const openAqTimeoutMs = 12000;
@@ -533,9 +527,6 @@ const externalDataService = createExternalDataService({
   recordExternalApiLatency,
   externalApiRetries,
   externalApiRetryBaseDelayMs,
-  openMeteoBaseUrl,
-  openMeteoTimeoutMs,
-  openMeteoCacheTtlSec,
   openAqBaseUrl,
   openAqApiKey,
   openAqTimeoutMs,
@@ -551,11 +542,6 @@ const externalDataService = createExternalDataService({
 });
 const {
   toFiniteNumber,
-  weatherCodeToText,
-  isSevereWeatherCode,
-  isOutdoorFriendlyNow,
-  buildWorkoutRecommendation,
-  fetchOpenMeteo,
   openAqRequest,
   openAqParameterLabel,
   extractOpenAqMeasurement,
@@ -894,7 +880,7 @@ const writeAccountLimiter = rateLimit({
 });
 
 // The routes that call Open-Meteo, OpenAQ, wger or TheMealDB for a request.
-const upstreamPaths = ["/api/weather", "/api/air-quality", "/api/wger", "/api/mealdb"];
+const upstreamPaths = ["/api/air-quality", "/api/wger", "/api/mealdb"];
 
 // Keyed on the address, as apiLimiter is, so fresh sign-ups share one budget,
 // and with no RateLimit headers, which would overwrite apiLimiter's.
@@ -1064,11 +1050,8 @@ registerApiRoutes(app, {
   isProduction: process.env.NODE_ENV === "production",
   isUpstreamFailureStatus,
   toNullableNumber,
-  fetchOpenMeteo,
   toFiniteNumber,
   cleanText,
-  weatherCodeToText,
-  buildWorkoutRecommendation,
   openAqRequest,
   extractOpenAqMeasurement,
   pm25ToUsAqi,
@@ -1306,10 +1289,6 @@ export const __testables = {
   buildProfile,
   isCompleteSignupProfile,
   toFiniteNumber,
-  weatherCodeToText,
-  isSevereWeatherCode,
-  isOutdoorFriendlyNow,
-  buildWorkoutRecommendation,
   normalizePlainText,
   serializeCacheKeyPart,
   buildExternalCacheKey,

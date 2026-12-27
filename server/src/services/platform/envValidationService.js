@@ -58,7 +58,6 @@ const NUMERIC_VARS = [
   { name: "EXTERNAL_API_RETRY_BASE_DELAY_MS", min: 1 },
   { name: "EXTERNAL_CACHE_MAX_ENTRIES", min: 1 },
   { name: "EXTERNAL_CACHE_STALE_TTL_SEC", min: 1 },
-  { name: "OPEN_METEO_CACHE_TTL_SEC", min: 1 },
   { name: "OPENAQ_CACHE_TTL_SEC", min: 1 },
   { name: "WGER_CACHE_TTL_SEC", min: 1 },
   { name: "MEALDB_CACHE_TTL_SEC", min: 1 },
@@ -71,13 +70,7 @@ const NUMERIC_VARS = [
 // Only HTTP endpoints are parsed. Postgres and Redis connection strings are
 // checked for presence alone -- passwords routinely contain characters that
 // make new URL() throw on a perfectly valid DSN.
-const URL_VARS = [
-  "OPEN_METEO_BASE_URL",
-  "OPENAQ_BASE_URL",
-  "WGER_BASE_URL",
-  "MEALDB_BASE_URL",
-  "STRAVA_BASE_URL"
-];
+const URL_VARS = ["OPENAQ_BASE_URL", "WGER_BASE_URL", "MEALDB_BASE_URL", "STRAVA_BASE_URL"];
 
 // Strava runs on all three or none (readStravaConfig): a server given only some
 // would show Connect and then fail every exchange.

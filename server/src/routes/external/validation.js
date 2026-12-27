@@ -1,5 +1,5 @@
 /**
- * Query and params schemas for the external-data routes (weather, air quality,
+ * Query and params schemas for the external-data routes (air quality,
  * wger and TheMealDB). requestValidationService.js validates a request against
  * them.
  */
