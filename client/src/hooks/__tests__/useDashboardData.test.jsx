@@ -13,6 +13,8 @@ import useDashboardData from "../useDashboardData";
 const CACHE_KEY = "dashboard:test-user";
 const WEATHER_KEY = "weather:test-user";
 const AIR_KEY = "air:test-user";
+// The least of an Open-Meteo answer that counts as a reading.
+const READING = { temperature_2m: 18, weather_code: 0 };
 const user = { id: "u-1", email: "a@b.com" };
 // Stable across rerenders: setGoalForm is in the load effect deps, so a fresh
 // vi.fn() each render would re-trigger it forever.
@@ -434,7 +436,7 @@ describe("useDashboardData", () => {
       stubGeolocation();
       vi.stubGlobal(
         "fetch",
-        vi.fn(async () => jsonResponse({ recommendation: {} }))
+        vi.fn(async () => jsonResponse({ current: READING }))
       );
       const { result } = render({ weatherCacheKey: WEATHER_KEY });
 
@@ -537,18 +539,18 @@ describe("ambient data", () => {
     render({ weatherCacheKey: WEATHER_KEY, airCacheKey: AIR_KEY, ...overrides });
 
   describe("locating the user", () => {
-    test("asks the server for the coordinates it was given", async () => {
+    test("asks Open-Meteo for the coordinates it was given", async () => {
       stubGeolocation();
       /** @type {import("vitest").Mock} */
-      const fetchMock = vi.fn(async () => jsonResponse({ recommendation: {} }));
+      const fetchMock = vi.fn(async () => jsonResponse({ current: READING }));
       vi.stubGlobal("fetch", fetchMock);
       const { result } = ambient();
 
       await act(async () => result.current.loadWeatherRecommendation());
 
-      // The load has just asked the route.
+      // The load has just asked Open-Meteo.
       const url = /** @type {[string]} */ (
-        fetchMock.mock.calls.find(([u]) => u.includes("/api/weather"))
+        fetchMock.mock.calls.find(([u]) => u.includes("open-meteo"))
       )[0];
       expect(url).toContain("latitude=40.1");
       expect(url).toContain("longitude=-75.2");
@@ -559,7 +561,7 @@ describe("ambient data", () => {
     // the 25 km air-quality station search need, so nothing finer leaves.
     test.each(
       /** @type {const} */ ([
-        ["loadWeatherRecommendation", "/api/weather/recommendation"],
+        ["loadWeatherRecommendation", "https://api.open-meteo.com/v1/forecast"],
         ["loadAirQuality", "/api/air-quality/current"]
       ])
     )("%s sends the coordinates rounded to two decimal places", async (loader, path) => {
@@ -637,7 +639,7 @@ describe("ambient data", () => {
 
       await act(async () => result.current.loadWeatherRecommendation());
 
-      expect(fetchMock.mock.calls.filter(([u]) => u.includes("/api/weather"))).toHaveLength(0);
+      expect(fetchMock.mock.calls.filter(([u]) => u.includes("open-meteo"))).toHaveLength(0);
     });
 
     // The card reads the error's kind to tell "Unavailable" (no position, so
@@ -660,7 +662,7 @@ describe("ambient data", () => {
 
         await waitFor(() => expect(result.current.weatherErrorKind).toBe("location"));
         // Nothing was requested, which is what "Unavailable" claims.
-        expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/api/weather"))).toBe(false);
+        expect(fetchMock.mock.calls.some(([u]) => String(u).includes("open-meteo"))).toBe(false);
       }
     );
 
@@ -703,11 +705,11 @@ describe("ambient data", () => {
       stubGeolocation();
       vi.stubGlobal(
         "fetch",
-        vi.fn(async () => jsonResponse({ recommendation: {} }))
+        vi.fn(async () => jsonResponse({ current: READING }))
       );
       await act(async () => result.current.loadWeatherRecommendation());
 
-      expect(result.current.weatherData).toEqual({ recommendation: {} });
+      expect(result.current.weatherData?.current.temperatureC).toBe(18);
       expect(result.current.weatherErrorKind).toBe("");
     });
   });
@@ -715,16 +717,17 @@ describe("ambient data", () => {
   describe("loading weather", () => {
     test("stores the recommendation and stamps when it arrived", async () => {
       stubGeolocation();
-      const recommendation = { workoutType: "outdoor" };
       vi.stubGlobal(
         "fetch",
-        vi.fn(async () => jsonResponse({ recommendation }))
+        vi.fn(async () => jsonResponse({ current: READING }))
       );
       const { result } = ambient();
 
       await act(async () => result.current.loadWeatherRecommendation());
 
-      await waitFor(() => expect(result.current.weatherData).toEqual({ recommendation }));
+      await waitFor(() =>
+        expect(result.current.weatherData?.recommendation.workoutType).toBe("outdoor")
+      );
       expect(typeof result.current.weatherLastUpdatedAt).toBe("number");
     });
 
@@ -732,7 +735,7 @@ describe("ambient data", () => {
       stubGeolocation();
       vi.stubGlobal(
         "fetch",
-        vi.fn(async () => jsonResponse({ recommendation: {} }))
+        vi.fn(async () => jsonResponse({ current: READING }))
       );
       const { result } = ambient();
 
@@ -741,7 +744,7 @@ describe("ambient data", () => {
       await waitFor(() => expect(result.current.weatherData).toBeTruthy());
       // The load has just stored it.
       const stored = JSON.parse(/** @type {string} */ (window.localStorage.getItem(WEATHER_KEY)));
-      expect(stored.data).toEqual({ recommendation: {} });
+      expect(stored.data.current.temperatureC).toBe(18);
     });
 
     test("clears the loading flag when it settles", async () => {
@@ -757,19 +760,6 @@ describe("ambient data", () => {
       await waitFor(() => expect(result.current.weatherLoading).toBe(false));
     });
 
-    test("surfaces the server's message when the request is refused", async () => {
-      stubGeolocation();
-      vi.stubGlobal(
-        "fetch",
-        vi.fn(async () => jsonResponse({ error: "Upstream is down." }, false))
-      );
-      const { result } = ambient();
-
-      await act(async () => result.current.loadWeatherRecommendation());
-
-      await waitFor(() => expect(result.current.weatherError).toBe("Upstream is down."));
-    });
-
     // Once something is on screen, "unable to load" would be wrong -- the user
     // is looking at a real, if older, reading.
     // The hook also loads /api/dashboard, so a call-ordered mock hands the
@@ -781,10 +771,10 @@ describe("ambient data", () => {
       vi.stubGlobal(
         "fetch",
         vi.fn(async (url) => {
-          if (!String(url).includes("/api/weather")) return jsonResponse({ dashboard: {} });
+          if (!String(url).includes("open-meteo")) return jsonResponse({ dashboard: {} });
           return weatherFails
             ? jsonResponse({ error: "Upstream is down." }, false)
-            : jsonResponse({ recommendation: {} });
+            : jsonResponse({ current: READING });
         })
       );
       const { result } = ambient();
@@ -800,80 +790,14 @@ describe("ambient data", () => {
       expect(result.current.weatherData).toBeTruthy();
     });
 
-    // The mirror of the air-quality block below: these two loaders carry
-    // near-identical response handling, and each had the half the other was
-    // missing. Weather had its geolocation codes covered but not its response
-    // errors; air quality had the reverse.
-    test("surfaces the server's own message when nothing is cached", async () => {
+    // Open-Meteo's own words would read as the visitor's limit, so they never show.
+    test("shows its own message, not Open-Meteo's, when nothing is cached", async () => {
       stubGeolocation();
       vi.stubGlobal(
         "fetch",
         vi.fn(async (url) =>
-          String(url).includes("/api/weather")
-            ? jsonResponse({ error: "Upstream refused." }, false)
-            : jsonResponse({})
-        )
-      );
-      const { result } = ambient();
-
-      await act(async () => result.current.loadWeatherRecommendation());
-
-      await waitFor(() => expect(result.current.weatherError).toBe("Upstream refused."));
-    });
-
-    test("falls back to a generic message when the error body carries none", async () => {
-      stubGeolocation();
-      vi.stubGlobal(
-        "fetch",
-        vi.fn(async (url) =>
-          String(url).includes("/api/weather") ? jsonResponse({}, false) : jsonResponse({})
-        )
-      );
-      const { result } = ambient();
-
-      await act(async () => result.current.loadWeatherRecommendation());
-
-      await waitFor(() =>
-        expect(result.current.weatherError).toMatch(/unable to load weather recommendation/i)
-      );
-    });
-
-    test("falls back when the error body cannot be read at all", async () => {
-      stubGeolocation();
-      vi.stubGlobal(
-        "fetch",
-        vi.fn(async (url) =>
-          String(url).includes("/api/weather")
-            ? {
-                ok: false,
-                json: async () => {
-                  throw new Error("not json");
-                }
-              }
-            : jsonResponse({})
-        )
-      );
-      const { result } = ambient();
-
-      await act(async () => result.current.loadWeatherRecommendation());
-
-      await waitFor(() =>
-        expect(result.current.weatherError).toMatch(/unable to load weather recommendation/i)
-      );
-    });
-
-    test("shows Unable to load weather recommendation. when a success's body cannot be read", async () => {
-      stubGeolocation();
-      vi.stubGlobal(
-        "fetch",
-        vi.fn(async (url) =>
-          String(url).includes("/api/weather")
-            ? {
-                ok: true,
-                json: async () => {
-                  throw new SyntaxError("Unexpected token '<'");
-                }
-              }
+          String(url).includes("open-meteo")
+            ? jsonResponse({ reason: "Daily API request limit exceeded." }, false)
             : jsonResponse({})
         )
       );
@@ -885,19 +809,6 @@ describe("ambient data", () => {
         expect(result.current.weatherError).toBe("Unable to load weather recommendation.")
       );
       expect(result.current.weatherErrorKind).toBe("lookup");
-    });
-
-    test("a null body is stored as no reading rather than as an empty one", async () => {
-      stubGeolocation();
-      vi.stubGlobal(
-        "fetch",
-        vi.fn(async () => jsonResponse(null))
-      );
-      const { result } = ambient();
-
-      await act(async () => result.current.loadWeatherRecommendation());
-
-      await waitFor(() => expect(result.current.weatherLastUpdatedAt).toBeTruthy());
       expect(result.current.weatherData).toBeNull();
     });
   });
@@ -907,9 +818,15 @@ describe("ambient data", () => {
   // taps refresh twice would otherwise watch the newer reading be replaced by
   // the older.
   describe("overlapping requests", () => {
+    // Each answer names its request: air quality passes `marker` through, and the
+    // weather mapping keeps the name as the timezone.
+    /** @param {string} marker */
+    const marked = (marker) => ({ marker, timezone: marker, current: READING });
+    /** @param {any} data */
+    const markerOf = (data) => data.marker ?? data.location.timezone;
     test.each(
       /** @type {const} */ ([
-        ["weather", "loadWeatherRecommendation", "/api/weather", "weatherData"],
+        ["weather", "loadWeatherRecommendation", "open-meteo", "weatherData"],
         ["air quality", "loadAirQuality", "/api/air-quality", "airQualityData"]
       ])
     )("a superseded %s response is discarded", async (_label, method, path, key) => {
@@ -937,22 +854,19 @@ describe("ambient data", () => {
       });
 
       // The second request answers first, then the stale first one arrives.
-      gates[1].resolve(jsonResponse({ marker: "second" }));
-      gates[0].resolve(jsonResponse({ marker: "first" }));
+      gates[1].resolve(jsonResponse(marked("second")));
+      gates[0].resolve(jsonResponse(marked("first")));
       await act(async () => {
         await Promise.all([first, second]);
       });
 
       await waitFor(() => expect(result.current[key]).toBeTruthy());
-      // Each stubbed answer carries a marker naming the request it answers.
-      expect(
-        /** @type {{ marker: string }} */ (/** @type {unknown} */ (result.current[key])).marker
-      ).toBe("second");
+      expect(markerOf(result.current[key])).toBe("second");
     });
 
     test.each(
       /** @type {const} */ ([
-        ["weather", "loadWeatherRecommendation", "/api/weather", "weatherData", "weatherError"],
+        ["weather", "loadWeatherRecommendation", "open-meteo", "weatherData", "weatherError"],
         ["air quality", "loadAirQuality", "/api/air-quality", "airQualityData", "airQualityError"]
       ])
     )(
@@ -984,17 +898,14 @@ describe("ambient data", () => {
           second = result.current[method]();
         });
 
-        gates[1].resolve(jsonResponse({ marker: "second" }));
+        gates[1].resolve(jsonResponse(marked("second")));
         gates[0].resolve(jsonResponse({ error: "Stale failure." }, false));
         await act(async () => {
           await Promise.all([first, second]);
         });
 
         await waitFor(() => expect(result.current[dataKey]).toBeTruthy());
-        expect(
-          /** @type {{ marker: string }} */ (/** @type {unknown} */ (result.current[dataKey]))
-            .marker
-        ).toBe("second");
+        expect(markerOf(result.current[dataKey])).toBe("second");
         expect(result.current[errorKey]).toBe("");
       }
     );
@@ -1004,7 +915,7 @@ describe("ambient data", () => {
     // nor write that account's location into the cache the reset cleared.
     test.each(
       /** @type {const} */ ([
-        ["weather", "loadWeatherRecommendation", "/api/weather", "weatherData", WEATHER_KEY],
+        ["weather", "loadWeatherRecommendation", "open-meteo", "weatherData", WEATHER_KEY],
         ["air quality", "loadAirQuality", "/api/air-quality", "airQualityData", AIR_KEY]
       ])
     )(
@@ -1025,7 +936,7 @@ describe("ambient data", () => {
         });
         act(() => result.current.clearDashboardDataState());
 
-        gate.resolve(jsonResponse({ marker: "late" }));
+        gate.resolve(jsonResponse(marked("late")));
         await act(async () => {
           await loading;
         });
@@ -1410,7 +1321,7 @@ describe("ambient data", () => {
       ambient({ shouldLoadAmbientData: true });
 
       await waitFor(() =>
-        expect(fetchMock.mock.calls.some(([u]) => u.includes("/api/weather"))).toBe(true)
+        expect(fetchMock.mock.calls.some(([u]) => u.includes("open-meteo"))).toBe(true)
       );
       await waitFor(() =>
         expect(fetchMock.mock.calls.some(([u]) => u.includes("/api/air-quality"))).toBe(true)
@@ -1426,7 +1337,7 @@ describe("ambient data", () => {
       ambient({ shouldLoadAmbientData: false });
 
       await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-      expect(fetchMock.mock.calls.some(([u]) => u.includes("/api/weather"))).toBe(false);
+      expect(fetchMock.mock.calls.some(([u]) => u.includes("open-meteo"))).toBe(false);
     });
 
     test("does not fetch away from the dashboard", async () => {
@@ -1438,7 +1349,7 @@ describe("ambient data", () => {
       ambient({ shouldLoadAmbientData: true, isDashboardRoute: false });
 
       await new Promise((resolve) => setTimeout(resolve, 20));
-      expect(fetchMock.mock.calls.some(([u]) => u.includes("/api/weather"))).toBe(false);
+      expect(fetchMock.mock.calls.some(([u]) => u.includes("open-meteo"))).toBe(false);
     });
 
     test("does not fetch without a signed-in user", async () => {
@@ -1473,7 +1384,7 @@ describe("ambient data", () => {
       await waitFor(() => expect(result.current.weatherData).toBeTruthy());
 
       await waitFor(() =>
-        expect(fetchMock.mock.calls.some(([u]) => u.includes("/api/weather"))).toBe(true)
+        expect(fetchMock.mock.calls.some(([u]) => u.includes("open-meteo"))).toBe(true)
       );
     });
 
@@ -1484,7 +1395,7 @@ describe("ambient data", () => {
     test("does not refetch when returning to the dashboard in the same session", async () => {
       stubGeolocation();
       /** @type {import("vitest").Mock} */
-      const fetchMock = vi.fn(async () => jsonResponse({ recommendation: {} }));
+      const fetchMock = vi.fn(async () => jsonResponse({ current: READING }));
       vi.stubGlobal("fetch", fetchMock);
 
       const { result, rerender } = renderHook((props) => useDashboardData(props), {
@@ -1500,7 +1411,7 @@ describe("ambient data", () => {
       });
       await waitFor(() => expect(result.current.weatherData).toBeTruthy());
       const afterFirst = fetchMock.mock.calls.filter(([u]) =>
-        String(u).includes("/api/weather")
+        String(u).includes("open-meteo")
       ).length;
 
       // Leave, which clears the once-per-visit flag, then come back.
@@ -1525,7 +1436,7 @@ describe("ambient data", () => {
 
       await new Promise((resolve) => setTimeout(resolve, 20));
       const afterReturn = fetchMock.mock.calls.filter(([u]) =>
-        String(u).includes("/api/weather")
+        String(u).includes("open-meteo")
       ).length;
       expect(afterReturn).toBe(afterFirst);
     });

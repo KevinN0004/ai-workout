@@ -67,6 +67,10 @@ describe("the content security policy", () => {
     expect(directive(await getCsp(), "connect-src")).toContain("'self'");
   });
 
+  test("allows the browser to ask Open-Meteo for the weather, and nothing else", async () => {
+    expect(directive(await getCsp(), "connect-src")).toBe("'self' https://api.open-meteo.com");
+  });
+
   test("allows the app's own web app manifest", async () => {
     // manifest-src falls back to default-src when absent, so without it the
     // browser refuses manifest.webmanifest and the app cannot be installed.
@@ -178,7 +182,9 @@ describe("the policy's Sentry allowances", () => {
 
     // Exactly that origin: not a sentry.io wildcard, which would let an
     // injected script report into any project, and not the key or the path.
-    expect(directive(policy, "connect-src")).toBe("'self' https://o123.ingest.us.sentry.io");
+    expect(directive(policy, "connect-src")).toBe(
+      "'self' https://api.open-meteo.com https://o123.ingest.us.sentry.io"
+    );
     expect(policy).not.toContain("publickey");
     // Replay's compression worker is started from a blob: URL.
     expect(directive(policy, "worker-src")).toBe("'self' blob:");
@@ -193,7 +199,7 @@ describe("the policy's Sentry allowances", () => {
   ])("add nothing when the DSN is %s", async (_label, value) => {
     const policy = await cspWithClientDsn(value);
 
-    expect(directive(policy, "connect-src")).toBe("'self'");
+    expect(directive(policy, "connect-src")).toBe("'self' https://api.open-meteo.com");
     expect(directive(policy, "worker-src")).toBe("");
   });
 });

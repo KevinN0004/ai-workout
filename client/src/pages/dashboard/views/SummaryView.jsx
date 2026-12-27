@@ -375,6 +375,13 @@ export default function SummaryView({
                 ) : (
                   <p className="muted">No weather recommendation loaded yet.</p>
                 )}
+                <p className="muted weather-credit">
+                  Weather data by{" "}
+                  <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+                    Open-Meteo
+                  </a>
+                  . Your approximate location is sent to it.
+                </p>
               </div>
             </article>
             <article className="hub-card card-shell">
