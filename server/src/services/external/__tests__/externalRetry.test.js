@@ -6,7 +6,7 @@ import { createExternalDataService } from "../externalDataService.js";
 // covered elsewhere; this is the part that decides how many times a failing
 // upstream gets hit and how long a user waits for the answer.
 //
-// Driven through fetchOpenMeteo rather than by reaching for the internal
+// Driven through openAqRequest rather than by reaching for the internal
 // helper, so the tests exercise the surface the routes actually call. The cache
 // wrapper is a pass-through so the request runs on every call, answering
 // { data, cache } as the real readThroughExternalCache does.
@@ -41,9 +41,10 @@ const buildService = (overrides = {}) => {
       recordExternalApiLatency,
       externalApiRetries: 2,
       externalApiRetryBaseDelayMs: 1,
-      openMeteoBaseUrl: "https://example.invalid/forecast",
-      openMeteoTimeoutMs: 50,
-      openMeteoCacheTtlSec: 60,
+      openAqBaseUrl: "https://example.invalid/v3",
+      openAqApiKey: "test-key",
+      openAqTimeoutMs: 50,
+      openAqCacheTtlSec: 60,
       ...overrides
     })
   );
@@ -51,12 +52,22 @@ const buildService = (overrides = {}) => {
 };
 
 /** @param {unknown} body */
-const okResponse = (body) => ({ ok: true, status: 200, json: async () => body });
+const okResponse = (body) => ({
+  ok: true,
+  status: 200,
+  text: async () => JSON.stringify(body),
+  json: async () => body
+});
 /**
  * @param {number} status
  * @param {unknown} [body]
  */
-const failResponse = (status, body = {}) => ({ ok: false, status, json: async () => body });
+const failResponse = (status, body = {}) => ({
+  ok: false,
+  status,
+  text: async () => JSON.stringify(body),
+  json: async () => body
+});
 
 beforeEach(() => {
   vi.useRealTimers();
@@ -73,10 +84,10 @@ describe("external request retry", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { service, metrics } = buildService();
 
-    const result = await service.fetchOpenMeteo({ latitude: 1, longitude: 2 });
+    const result = await service.openAqRequest("locations", { latitude: 1, longitude: 2 });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(metrics.externalApiRetries.openMeteo).toBeUndefined();
+    expect(metrics.externalApiRetries.openAq).toBeUndefined();
     expect(result.data).toBeTruthy();
   });
 
@@ -85,11 +96,13 @@ describe("external request retry", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { service, metrics } = buildService();
 
-    await expect(service.fetchOpenMeteo({ latitude: 1, longitude: 2 })).rejects.toThrow();
+    await expect(
+      service.openAqRequest("locations", { latitude: 1, longitude: 2 })
+    ).rejects.toThrow();
 
     // 1 initial attempt + 2 retries.
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(metrics.externalApiRetries.openMeteo).toBe(2);
+    expect(metrics.externalApiRetries.openAq).toBe(2);
   });
 
   // Retrying a 4xx burns quota and delays an error the caller cannot fix.
@@ -98,10 +111,10 @@ describe("external request retry", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { service, metrics } = buildService();
 
-    await expect(service.fetchOpenMeteo({ latitude: 999 })).rejects.toThrow();
+    await expect(service.openAqRequest("locations", { latitude: 999 })).rejects.toThrow();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(metrics.externalApiRetries.openMeteo).toBeUndefined();
+    expect(metrics.externalApiRetries.openAq).toBeUndefined();
   });
 
   test("succeeds on a retry after a transient failure", async () => {
@@ -112,10 +125,10 @@ describe("external request retry", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { service, metrics } = buildService();
 
-    const result = await service.fetchOpenMeteo({ latitude: 1, longitude: 2 });
+    const result = await service.openAqRequest("locations", { latitude: 1, longitude: 2 });
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(metrics.externalApiRetries.openMeteo).toBe(1);
+    expect(metrics.externalApiRetries.openAq).toBe(1);
     expect(result.data).toBeTruthy();
   });
 
@@ -124,7 +137,7 @@ describe("external request retry", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { service } = buildService({ externalApiRetries: 0 });
 
-    await expect(service.fetchOpenMeteo({ latitude: 1 })).rejects.toThrow();
+    await expect(service.openAqRequest("locations", { latitude: 1 })).rejects.toThrow();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -136,10 +149,12 @@ describe("external request retry", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { service, metrics } = buildService();
 
-    await expect(service.fetchOpenMeteo({ latitude: 1 })).rejects.toThrow("socket hang up");
+    await expect(service.openAqRequest("locations", { latitude: 1 })).rejects.toThrow(
+      "socket hang up"
+    );
 
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(metrics.externalApiRetries.openMeteo).toBe(2);
+    expect(metrics.externalApiRetries.openAq).toBe(2);
   });
 
   test("records latency for every attempt, not just the last", async () => {
@@ -149,10 +164,10 @@ describe("external request retry", () => {
     );
     const { service, recordExternalApiLatency } = buildService();
 
-    await expect(service.fetchOpenMeteo({ latitude: 1 })).rejects.toThrow();
+    await expect(service.openAqRequest("locations", { latitude: 1 })).rejects.toThrow();
 
     expect(recordExternalApiLatency).toHaveBeenCalledTimes(3);
-    expect(recordExternalApiLatency.mock.calls.every(([name]) => name === "openMeteo")).toBe(true);
+    expect(recordExternalApiLatency.mock.calls.every(([name]) => name === "openAq")).toBe(true);
   });
 
   test("logs each retry with the service and attempt number", async () => {
@@ -162,7 +177,7 @@ describe("external request retry", () => {
     );
     const { service, logger } = buildService();
 
-    await expect(service.fetchOpenMeteo({ latitude: 1 })).rejects.toThrow();
+    await expect(service.openAqRequest("locations", { latitude: 1 })).rejects.toThrow();
 
     // buildService spies on its logger's warn.
     const retryLogs = /** @type {import("vitest").MockInstance} */ (
@@ -170,7 +185,7 @@ describe("external request retry", () => {
     ).mock.calls.filter(([entry]) => entry?.event === "external_api_retry");
     expect(retryLogs).toHaveLength(2);
     expect(retryLogs.map(([entry]) => entry.attempt)).toEqual([1, 2]);
-    expect(retryLogs.every(([entry]) => entry.service === "openMeteo")).toBe(true);
+    expect(retryLogs.every(([entry]) => entry.service === "openAq")).toBe(true);
   });
 
   // base * 2^attempt, so with base 1 the waits are 1ms then 2ms.
@@ -181,7 +196,7 @@ describe("external request retry", () => {
     );
     const { service, logger } = buildService({ externalApiRetryBaseDelayMs: 10 });
 
-    await expect(service.fetchOpenMeteo({ latitude: 1 })).rejects.toThrow();
+    await expect(service.openAqRequest("locations", { latitude: 1 })).rejects.toThrow();
 
     // buildService spies on its logger's warn.
     const waits = /** @type {import("vitest").MockInstance} */ (
@@ -197,7 +212,12 @@ describe("external request retry", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { service } = buildService();
 
-    await service.fetchOpenMeteo({ latitude: 1, longitude: null, extra: "", keep: "yes" });
+    await service.openAqRequest("locations", {
+      latitude: 1,
+      longitude: null,
+      extra: "",
+      keep: "yes"
+    });
 
     // The stub takes fetch's arguments, though its own signature names none.
     const url = new URL(String(/** @type {import("vitest").Mock} */ (fetchMock).mock.calls[0][0]));
@@ -205,8 +225,6 @@ describe("external request retry", () => {
     expect(url.searchParams.has("longitude")).toBe(false);
     expect(url.searchParams.has("extra")).toBe(false);
     expect(url.searchParams.get("keep")).toBe("yes");
-    // Always requested so upstream timestamps come back in the caller's zone.
-    expect(url.searchParams.get("timezone")).toBe("auto");
   });
 });
 

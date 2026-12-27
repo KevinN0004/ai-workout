@@ -12,10 +12,10 @@ import { requestLogPath } from "../requestLogPath.js";
 describe("requestLogPath", () => {
   test("drops the query string, where the visitor's coordinates travel", () => {
     const req = /** @type {Request} */ ({
-      originalUrl: "/api/weather/recommendation?latitude=40.712776&longitude=-74.005974"
+      originalUrl: "/api/air-quality/current?latitude=40.712776&longitude=-74.005974"
     });
 
-    expect(requestLogPath(req)).toBe("/api/weather/recommendation");
+    expect(requestLogPath(req)).toBe("/api/air-quality/current");
   });
 
   test("keeps a path that has no query string as it is", () => {

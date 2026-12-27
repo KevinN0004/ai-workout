@@ -94,7 +94,7 @@ AI Workout is a full-stack fitness planning app using **npm workspaces** (`clien
 - **Server**: Express 5 on `http://localhost:5000`, Postgres via Prisma Client
 - **Sessions**: in Redis when `REDIS_URL` (or `REDIS_HOST` and `REDIS_PORT`) is set and Redis connects at startup, otherwise in memory. The store is chosen once: while Redis is the store, a failed session command answers 503 and never falls back to memory; a command Redis accepts and never answers fails at a 2 s deadline, the same 503 (`services/auth/sessionService.js`)
 - **Plans**: built by rules (`services/planning/`); Gemini (`GEMINI_API_KEY`, optional) writes the coach notes
-- **Integrations**: cached fitness, meal, weather, and air-quality APIs; Strava import (C2,
+- **Integrations**: cached fitness, meal and air-quality APIs (the browser asks Open-Meteo for the weather); Strava import (C2,
   `services/integrations/`), live only when the server has the `STRAVA_*` settings
 - **Tests**: Vitest on both sides
 
@@ -145,8 +145,8 @@ blank string — and **`Number(null)`, `Number("")` and `Number(" ")` are all `0
 numeric coercion that converts before testing turns missing data into a real-looking
 measurement.
 
-**Guard absent input before `Number()`, never after.** `toFiniteNumber` and
-`weatherCodeToText` in `externalDataService.js`, and `toNumberOrNull` in
+**Guard absent input before `Number()`, never after.** `toFiniteNumber` in
+`externalDataService.js`, `toDayFlag` in `client/src/lib/weather.js`, and `toNumberOrNull` in
 `repositories/rowValues.js`, all do this; copy that shape rather than writing a fresh
 coercion. On the client, `toNumberOrNull` in `lib/units.js` is that shape: import it.
 

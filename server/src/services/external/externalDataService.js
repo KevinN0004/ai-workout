@@ -1,5 +1,5 @@
 /**
- * The four upstream APIs -- Open-Meteo, OpenAQ, wger and TheMealDB -- each behind
+ * The three upstream APIs -- OpenAQ, wger and TheMealDB -- each behind
  * one cached, retrying request, plus the helpers that turn their payloads into
  * this API's readings and advice. Built once in index.js.
  */
@@ -43,9 +43,6 @@ import { cleanHttpUrl } from "../dashboard/dashboardDataBuildersService.js";
  * @property {(serviceName: string, durationMs: number) => void} recordExternalApiLatency
  * @property {number} externalApiRetries
  * @property {number} externalApiRetryBaseDelayMs
- * @property {string} openMeteoBaseUrl
- * @property {number} openMeteoTimeoutMs
- * @property {number} openMeteoCacheTtlSec
  * @property {string} openAqBaseUrl
  * @property {string} openAqApiKey
  * @property {number} openAqTimeoutMs
@@ -86,15 +83,6 @@ import { cleanHttpUrl } from "../dashboard/dashboardDataBuildersService.js";
  * @property {unknown} [message]
  * @property {unknown} [detail]
  * @property {unknown} [error]
- */
-
-/**
- * Open-Meteo's `current` block, in its default units: degrees C, km/h and mm.
- * @typedef {object} OpenMeteoCurrent
- * @property {unknown} [temperature_2m]
- * @property {unknown} [wind_speed_10m]
- * @property {unknown} [precipitation]
- * @property {unknown} [weather_code]
  */
 
 /**
@@ -269,9 +257,6 @@ export const createExternalDataService = ({
   recordExternalApiLatency,
   externalApiRetries,
   externalApiRetryBaseDelayMs,
-  openMeteoBaseUrl,
-  openMeteoTimeoutMs,
-  openMeteoCacheTtlSec,
   openAqBaseUrl,
   openAqApiKey,
   openAqTimeoutMs,
@@ -286,95 +271,14 @@ export const createExternalDataService = ({
   mealDbCacheTtlSec
 }) => {
   // Absent input is rejected before conversion, because Number(null) and
-  // Number("") are both 0. Callers read null as "no reading" --
-  // isOutdoorFriendlyNow gates every check on `!== null`, and
-  // buildWorkoutRecommendation maps null to "Unknown" -- so converting an
-  // absent value to 0 would make those guards unreachable for the input they
-  // are written for: a null weather code would read as code 0, "Clear sky", and
-  // a null temperature as 0C, too cold to train outdoors.
+  // Number("") are both 0. Callers read null as "no reading", so converting an
+  // absent value to 0 would publish a measurement nobody took.
   /** @param {unknown} value */
   const toFiniteNumber = (value) => {
     if (value === null || value === undefined) return null;
     if (typeof value === "string" && value.trim() === "") return null;
     const num = Number(value);
     return Number.isFinite(num) ? num : null;
-  };
-
-  // Absent input is rejected before Number(), for the same reason toFiniteNumber
-  // does it: Number(null) and Number("") are both 0, and 0 is "Clear sky". The
-  // weather routes build weatherCode with toFiniteNumber but pass the raw
-  // upstream value here for weatherText, so without this guard a response could
-  // carry weatherCode null beside weatherText "Clear sky" -- and the text is the
-  // half a user reads. A real code 0 is still a clear sky.
-  /** @param {unknown} code */
-  const weatherCodeToText = (code) => {
-    if (code === null || code === undefined) return "Unknown";
-    if (typeof code === "string" && code.trim() === "") return "Unknown";
-    const value = Number(code);
-    if (value === 0) return "Clear sky";
-    if ([1, 2, 3].includes(value)) return "Partly cloudy";
-    if ([45, 48].includes(value)) return "Fog";
-    if ([51, 53, 55, 56, 57].includes(value)) return "Drizzle";
-    if ([61, 63, 65, 66, 67, 80, 81, 82].includes(value)) return "Rain";
-    if ([71, 73, 75, 77, 85, 86].includes(value)) return "Snow";
-    if ([95, 96, 99].includes(value)) return "Thunderstorm";
-    return "Unknown";
-  };
-
-  /** @param {unknown} code */
-  const isSevereWeatherCode = (code) => [95, 96, 99].includes(Number(code));
-
-  // The thresholds here and in buildWorkoutRecommendation are in Open-Meteo's
-  // default units, which the requests keep: degrees C, km/h and mm.
-  /** @param {OpenMeteoCurrent} [current] */
-  const isOutdoorFriendlyNow = (current = {}) => {
-    const temperature = toFiniteNumber(current.temperature_2m);
-    const wind = toFiniteNumber(current.wind_speed_10m);
-    const precipitation = toFiniteNumber(current.precipitation);
-    const weatherCode = toFiniteNumber(current.weather_code);
-
-    if (weatherCode !== null && isSevereWeatherCode(weatherCode)) return false;
-    if (temperature !== null && (temperature < 3 || temperature > 34)) return false;
-    if (wind !== null && wind > 32) return false;
-    if (precipitation !== null && precipitation >= 1.0) return false;
-    return true;
-  };
-
-  /** @param {OpenMeteoCurrent} [current] */
-  const buildWorkoutRecommendation = (current = {}) => {
-    /** @type {string[]} */
-    const reasons = [];
-    const weatherCode = toFiniteNumber(current.weather_code);
-    const weatherText = weatherCode === null ? "Unknown" : weatherCodeToText(weatherCode);
-    const temperature = toFiniteNumber(current.temperature_2m);
-    const wind = toFiniteNumber(current.wind_speed_10m);
-    const precipitation = toFiniteNumber(current.precipitation);
-    const outdoorFriendly = isOutdoorFriendlyNow(current);
-
-    if (temperature !== null && (temperature < 8 || temperature > 30)) {
-      reasons.push("Temperature is outside a comfortable outdoor training range.");
-    }
-    if (wind !== null && wind > 25) {
-      reasons.push("Wind is high, which can make runs and cycling harder.");
-    }
-    if (precipitation !== null && precipitation >= 0.5) {
-      reasons.push("Precipitation is present.");
-    }
-    if (weatherCode !== null && isSevereWeatherCode(weatherCode)) {
-      reasons.push("Storm conditions detected.");
-    }
-    if (!reasons.length) {
-      reasons.push("Weather looks suitable for outdoor training.");
-    }
-
-    return {
-      workoutType: outdoorFriendly ? "outdoor" : "indoor",
-      summary: outdoorFriendly
-        ? "Outdoor session is recommended today."
-        : "Indoor session is recommended today.",
-      reasons,
-      weatherText
-    };
   };
 
   /** @param {number} ms */
@@ -430,64 +334,6 @@ export const createExternalDataService = ({
     }
     metrics.externalApiFailures[serviceName] = (metrics.externalApiFailures[serviceName] || 0) + 1;
     throw lastError || new Error("External request failed.");
-  };
-
-  /** @param {Record<string, unknown>} [query] */
-  const fetchOpenMeteo = async (query) => {
-    const cacheKey = buildExternalCacheKey("openMeteo", {
-      baseUrl: openMeteoBaseUrl,
-      query
-    });
-    return readThroughExternalCache({
-      serviceName: "openMeteo",
-      cacheKey,
-      ttlSec: openMeteoCacheTtlSec,
-      requestFn: async () =>
-        runExternalRequestWithRetry("openMeteo", async () => {
-          if (typeof fetch !== "function") {
-            /** @type {StatusError} */
-            const err = new Error("This Node runtime does not support fetch.");
-            err.status = 500;
-            throw err;
-          }
-
-          // Build the URL. Absent query values are left off, and times come back
-          // in the location's own timezone.
-          const url = new URL(openMeteoBaseUrl);
-          for (const [key, value] of Object.entries(query || {})) {
-            if (value === undefined || value === null || value === "") continue;
-            url.searchParams.set(key, String(value));
-          }
-          url.searchParams.set("timezone", "auto");
-
-          // Fetch, aborting at the timeout. An upstream 4xx keeps its status, with
-          // Open-Meteo's `reason` as the message; a 5xx becomes 502 and a
-          // timeout 504.
-          const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), openMeteoTimeoutMs);
-          try {
-            const response = await fetch(url, { signal: controller.signal });
-            const data = /** @type {UpstreamBody} */ (await response.json().catch(() => ({})));
-            if (!response.ok) {
-              /** @type {StatusError} */
-              const err = new Error(cleanText(data?.reason || "Open-Meteo request failed.", 200));
-              err.status = response.status >= 500 ? 502 : response.status;
-              throw err;
-            }
-            return data;
-          } catch (err) {
-            if (/** @type {Thrown} */ (err)?.name === "AbortError") {
-              /** @type {StatusError} */
-              const timeoutErr = new Error("Open-Meteo request timed out.");
-              timeoutErr.status = 504;
-              throw timeoutErr;
-            }
-            throw err;
-          } finally {
-            clearTimeout(timeout);
-          }
-        })
-    });
   };
 
   // `project`, when given, maps the parsed body before it is returned and
@@ -1367,11 +1213,6 @@ export const createExternalDataService = ({
 
   return {
     toFiniteNumber,
-    weatherCodeToText,
-    isSevereWeatherCode,
-    isOutdoorFriendlyNow,
-    buildWorkoutRecommendation,
-    fetchOpenMeteo,
     openAqRequest,
     openAqParameterLabel,
     extractOpenAqMeasurement,

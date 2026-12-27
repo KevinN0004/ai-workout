@@ -1,6 +1,6 @@
 # AI Workout
 
-AI Workout is a full-stack fitness planning app. The client guides a user through profile setup, body visualization, workout plan generation, and dashboard views. The server provides authentication, dashboard persistence, rule-based workout plans with optional Gemini-written coach notes, Strava import, and cached integrations with fitness, meal, weather, and air-quality APIs.
+AI Workout is a full-stack fitness planning app. The client guides a user through profile setup, body visualization, workout plan generation, and dashboard views. The server provides authentication, dashboard persistence, rule-based workout plans with optional Gemini-written coach notes, Strava import, and cached integrations with fitness, meal and air-quality APIs. The dashboard's weather comes straight from Open-Meteo to the browser.
 
 ## Tech Stack
 
@@ -216,7 +216,7 @@ Rate limiting. Each bucket is separate; a request can be counted by more than on
 | `GENERATE_DAILY_LIMIT`                                                          | Gemini-written coach notes per 24 hours across all callers together, which bounds the Gemini bill. Counts every `POST /api/generate` past the CSRF check, failed ones included; past it, plans still generate, with the rule-written notes | `200`                     |
 | `WRITE_ACCOUNT_RATE_LIMIT_WINDOW_MS` / `WRITE_ACCOUNT_RATE_LIMIT_MAX`           | Saves that add a row (a workout, a calorie entry, a meal, a metric or a saved exercise) for one account, from any IP; a save the route refuses is not counted. Bounds how much one account can store                                       | `86400000` (24h) / `200`  |
 | `WRITE_IP_RATE_LIMIT_WINDOW_MS` / `WRITE_IP_RATE_LIMIT_MAX`                     | The same saves from one IP, for any account, so fresh sign-ups cannot escape the account limit                                                                                                                                             | `86400000` (24h) / `1000` |
-| `UPSTREAM_IP_RATE_LIMIT_WINDOW_MS` / `UPSTREAM_IP_RATE_LIMIT_MAX`               | Signed-in requests from one IP to the routes that call an outside service (weather, air quality, wger and TheMealDB), whose quotas the whole app shares. Those routes need a session                                                       | `3600000` (1h) / `60`     |
+| `UPSTREAM_IP_RATE_LIMIT_WINDOW_MS` / `UPSTREAM_IP_RATE_LIMIT_MAX`               | Signed-in requests from one IP to the routes that call an outside service (air quality, wger and TheMealDB), whose quotas the whole app shares. Those routes need a session                                                                | `3600000` (1h) / `60`     |
 | `SPA_RATE_LIMIT_WINDOW_MS` / `SPA_RATE_LIMIT_MAX`                               | Limit on page requests the SPA fallback answers with `index.html`; built assets are not counted. Keep it above the `/api` limit, which every page load also uses                                                                           | `900000` (15m) / `600`    |
 
 Password hashing. These are Argon2id cost parameters — raising them makes login slower
@@ -239,7 +239,6 @@ Dashboard pagination and external-API behaviour.
 | `EXTERNAL_API_RETRY_BASE_DELAY_MS`   | Base backoff between retries                                                                           | `250`        |
 | `EXTERNAL_CACHE_MAX_ENTRIES`         | Entries held in the in-memory fallback cache; with `REDIS_URL` set the cache is bounded by TTL instead | `500`        |
 | `EXTERNAL_CACHE_STALE_TTL_SEC`       | How long a stale entry may still be served                                                             | `21600` (6h) |
-| `OPEN_METEO_CACHE_TTL_SEC`           | Fresh-cache window for weather                                                                         | `300`        |
 | `OPENAQ_CACHE_TTL_SEC`               | Fresh-cache window for air quality, for each of its OpenAQ calls                                       | `180`        |
 | `WGER_CACHE_TTL_SEC`                 | Fresh-cache window for exercise data                                                                   | `900`        |
 | `MEALDB_CACHE_TTL_SEC`               | Fresh-cache window for meal search                                                                     | `900`        |
@@ -254,15 +253,14 @@ its own and multiplies upstream load accordingly.
 
 External API variables:
 
-| Variable                | Purpose                                                        | Default                 |
-| ----------------------- | -------------------------------------------------------------- | ----------------------- |
-| `OPEN_METEO_BASE_URL`   | Weather API base URL                                           | Open-Meteo forecast API |
-| `OPENAQ_BASE_URL`       | Air quality API base URL                                       | OpenAQ v3               |
-| `OPENAQ_API_KEY`        | OpenAQ key; without it air quality always reads as unavailable | unset                   |
-| `WGER_BASE_URL`         | Exercise API base URL                                          | wger API                |
-| `WGER_API_TOKEN`        | Optional wger token                                            | unset                   |
-| `WGER_DEFAULT_LANGUAGE` | wger language ID                                               | `2`                     |
-| `MEALDB_BASE_URL`       | Meal search API base URL                                       | TheMealDB v1            |
+| Variable                | Purpose                                                        | Default      |
+| ----------------------- | -------------------------------------------------------------- | ------------ |
+| `OPENAQ_BASE_URL`       | Air quality API base URL                                       | OpenAQ v3    |
+| `OPENAQ_API_KEY`        | OpenAQ key; without it air quality always reads as unavailable | unset        |
+| `WGER_BASE_URL`         | Exercise API base URL                                          | wger API     |
+| `WGER_API_TOKEN`        | Optional wger token                                            | unset        |
+| `WGER_DEFAULT_LANGUAGE` | wger language ID                                               | `2`          |
+| `MEALDB_BASE_URL`       | Meal search API base URL                                       | TheMealDB v1 |
 
 ## API Overview
 
@@ -275,7 +273,7 @@ The server exposes:
 - Plan swaps: `GET /api/dashboard/plans/:planId/swaps?exercise=&area=` (an exercise's alternatives under the plan's rules), `POST` on the same path to swap it, and `POST /api/dashboard/plans/:planId/swaps/undo`
 - Strava, live only with the `STRAVA_*` settings: `GET` and `DELETE /api/integrations/strava`, `POST /api/integrations/strava/connect`, `GET /api/integrations/strava/callback`, `POST /api/integrations/strava/sync`, `DELETE /api/dashboard/workouts/:id` (an import, which stays deleted), and Strava's webhook at `GET`/`POST /webhooks/strava`, outside `/api`
 - Generation: `POST /api/generate`
-- External data: weather, air quality, wger exercise data, and MealDB meal search under `/api`
+- External data: air quality, wger exercise data, and MealDB meal search under `/api`
 
 Unsafe API methods require a CSRF token. The frontend obtains it from `/api/csrf-token`, stores the cookie, and sends it in the `X-CSRF-Token` header.
 

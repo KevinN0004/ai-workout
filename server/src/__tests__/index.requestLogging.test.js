@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 
-// What the app's real logger writes for a weather request that carries the
+// What the app's real logger writes for an air-quality request that carries the
 // visitor's coordinates: the request line from requestContext.js and the
 // rate-limit line from index.js, through the app index.js builds. pino is the
 // real one, wrapped only so it writes to an array instead of stdout.
 //
 // The request has no session, so it is answered 401 before the route runs and
-// never reaches Open-Meteo; the log lines are written either way.
+// never reaches OpenAQ; the log lines are written either way.
 
 // The lines start empty, so the list is cast to the parsed lines pushed into it.
 const { lines } = vi.hoisted(() => ({ lines: /** @type {Array<Record<string, unknown>>} */ ([]) }));
@@ -25,8 +25,8 @@ vi.mock("pino", async (importOriginal) => {
   return { ...actual, default: capturing };
 });
 
-const WEATHER_PATH = "/api/weather/recommendation";
-const WEATHER_URL = `${WEATHER_PATH}?latitude=140.712776&longitude=-74.005974`;
+const AIR_PATH = "/api/air-quality/current";
+const AIR_URL = `${AIR_PATH}?latitude=140.712776&longitude=-74.005974`;
 
 // Assigned, never deleted, before the import: index.js calls dotenv.config()
 // at module scope, and dotenv fills in a key that is absent.
@@ -65,17 +65,17 @@ afterAll(async () => {
 });
 
 describe("request logging in index.js", () => {
-  test("no log line keeps the coordinates a weather request carries", async () => {
-    const first = await fetch(`${baseUrl}${WEATHER_URL}`);
-    const limited = await fetch(`${baseUrl}${WEATHER_URL}`);
+  test("no log line keeps the coordinates an air-quality request carries", async () => {
+    const first = await fetch(`${baseUrl}${AIR_URL}`);
+    const limited = await fetch(`${baseUrl}${AIR_URL}`);
 
     expect(first.status).toBe(401);
     expect(limited.status).toBe(429);
 
     const requestLines = lines.filter((line) => line.event === "http_request");
     const limitLines = lines.filter((line) => line.event === "rate_limited");
-    expect(requestLines.map((line) => line.path)).toEqual([WEATHER_PATH, WEATHER_PATH]);
-    expect(limitLines.map((line) => line.path)).toEqual([WEATHER_PATH]);
+    expect(requestLines.map((line) => line.path)).toEqual([AIR_PATH, AIR_PATH]);
+    expect(limitLines.map((line) => line.path)).toEqual([AIR_PATH]);
     for (const line of lines) {
       expect(JSON.stringify(line)).not.toMatch(/latitude|longitude|140\.71|74\.00/);
     }

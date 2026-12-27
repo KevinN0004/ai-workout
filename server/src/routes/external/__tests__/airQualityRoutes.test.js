@@ -16,7 +16,7 @@ import {
 } from "../../../services/dashboard/dashboardDataBuildersService.js";
 
 // GET /api/air-quality/current had no test, while its sibling
-// /api/weather/current did. The AQI maths are covered in airQuality.test.js;
+// the weather routes did. The AQI maths are covered in airQuality.test.js;
 // this covers the route around them -- validation, the three upstream calls,
 // how readings are joined to sensors, which hours the NowCast is scored from,
 // and what a user gets when OpenAQ is down.

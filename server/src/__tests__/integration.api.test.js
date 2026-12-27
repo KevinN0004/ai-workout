@@ -5,15 +5,6 @@ import { prisma } from "../db/prisma.js";
 import { getCsrf } from "./csrf.js";
 
 /**
- * @param {string | URL | Request} input
- */
-const toRequestUrl = (input) => {
-  if (typeof input === "string") return input;
-  if (input instanceof URL) return input.toString();
-  return String(input?.url || "");
-};
-
-/**
  * A supertest agent signed up as a fresh account, which keeps the session
  * cookie for the requests after.
  * @param {string} email
@@ -109,9 +100,9 @@ describe("api integration", () => {
   test("query/path schema validation rejects invalid values", async () => {
     const agent = await signedInAgent("validation-check@example.com");
 
-    const weatherBad = await agent.get("/api/weather/current?latitude=200&longitude=10");
-    expect(weatherBad.status).toBe(400);
-    expect(String(weatherBad.body?.error || "")).toMatch(/latitude and longitude/i);
+    const airBad = await agent.get("/api/air-quality/current?latitude=200&longitude=10");
+    expect(airBad.status).toBe(400);
+    expect(String(airBad.body?.error || "")).toMatch(/latitude and longitude/i);
 
     const wgerBadId = await agent.get("/api/wger/exercises/not-a-number");
     expect(wgerBadId.status).toBe(400);
@@ -120,67 +111,5 @@ describe("api integration", () => {
     const invalidPagination = await agent.get("/api/dashboard/workout-sessions?limit=100000");
     expect(invalidPagination.status).toBe(400);
     expect(String(invalidPagination.body?.error || "")).toMatch(/limit/i);
-  });
-
-  test("weather endpoint serves stale cached result when upstream fails after ttl", async () => {
-    const agent = await signedInAgent("stale-weather@example.com");
-    const originalFetch = global.fetch;
-    const baseNow = Date.now();
-    let nowOffset = 0;
-    let callCount = 0;
-    const latitude = 12.34567;
-    const longitude = -98.76543;
-
-    vi.spyOn(Date, "now").mockImplementation(() => baseNow + nowOffset);
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input, init) => {
-        const url = toRequestUrl(input);
-        if (url.includes("/v1/forecast")) {
-          callCount += 1;
-          if (callCount === 1) {
-            return {
-              ok: true,
-              status: 200,
-              json: async () => ({
-                latitude,
-                longitude,
-                timezone: "UTC",
-                current: {
-                  time: "2026-03-02T00:00",
-                  temperature_2m: 19,
-                  apparent_temperature: 19,
-                  precipitation: 0,
-                  weather_code: 1,
-                  wind_speed_10m: 8,
-                  relative_humidity_2m: 55,
-                  is_day: 1
-                }
-              })
-            };
-          }
-          return {
-            ok: false,
-            status: 500,
-            json: async () => ({ reason: "forced upstream failure" })
-          };
-        }
-        return originalFetch(input, init);
-      })
-    );
-
-    const first = await agent.get(
-      `/api/weather/current?latitude=${latitude}&longitude=${longitude}`
-    );
-    expect(first.status).toBe(200);
-    expect(first.body?.cache).toBe("miss");
-
-    nowOffset = 301000;
-    const second = await agent.get(
-      `/api/weather/current?latitude=${latitude}&longitude=${longitude}`
-    );
-    expect(second.status).toBe(200);
-    expect(second.body?.cache).toBe("stale");
-    expect(second.body?.fallback).not.toBe(true);
   });
 });

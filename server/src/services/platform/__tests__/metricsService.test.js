@@ -76,12 +76,7 @@ describe("createMetrics", () => {
   test("seeds the four upstreams so /api/metrics reports them from boot", () => {
     const metrics = createMetrics();
 
-    expect(Object.keys(metrics.externalApiLatencyMs).sort()).toEqual([
-      "mealDb",
-      "openAq",
-      "openMeteo",
-      "wger"
-    ]);
+    expect(Object.keys(metrics.externalApiLatencyMs).sort()).toEqual(["mealDb", "openAq", "wger"]);
   });
 
   test("starts the Postgres pool's error count at zero", () => {
@@ -94,7 +89,7 @@ describe("createMetrics", () => {
     recordLatencyStats(metrics.externalApiLatencyMs.wger, 12);
 
     expect(metrics.externalApiLatencyMs.wger.count).toBe(1);
-    expect(metrics.externalApiLatencyMs.openMeteo.count).toBe(0);
+    expect(metrics.externalApiLatencyMs.openAq.count).toBe(0);
     expect(metrics.requestLatencyMs.count).toBe(0);
   });
 
@@ -117,9 +112,9 @@ describe("createExternalApiLatencyRecorder", () => {
   test("folds a latency into the named upstream's bucket", () => {
     const { metrics, record } = build();
 
-    record("openMeteo", 25);
+    record("openAq", 25);
 
-    expect(metrics.externalApiLatencyMs.openMeteo).toEqual({
+    expect(metrics.externalApiLatencyMs.openAq).toEqual({
       count: 1,
       totalMs: 25,
       maxMs: 25,
@@ -152,7 +147,7 @@ describe("createExternalApiLatencyRecorder", () => {
 
     expect(metrics.externalApiLatencyMs.somethingNew.count).toBe(1);
     expect(metrics.requestLatencyMs.count).toBe(0);
-    expect(metrics.externalApiLatencyMs.openMeteo.count).toBe(0);
+    expect(metrics.externalApiLatencyMs.openAq.count).toBe(0);
   });
 
   // The key set must stay bounded. If a caller could push an arbitrary or empty
@@ -177,17 +172,17 @@ describe("createExternalApiLatencyRecorder", () => {
   test("trims a padded service name rather than keying on the padding", () => {
     const { metrics, record } = build();
 
-    record("  openMeteo  ", 25);
+    record("  openAq  ", 25);
 
-    expect(metrics.externalApiLatencyMs.openMeteo.count).toBe(1);
-    expect(metrics.externalApiLatencyMs["  openMeteo  "]).toBeUndefined();
+    expect(metrics.externalApiLatencyMs.openAq.count).toBe(1);
+    expect(metrics.externalApiLatencyMs["  openAq  "]).toBeUndefined();
   });
 
   test("passes a bad duration through to the same guard", () => {
     const { metrics, record } = build();
 
-    record("openMeteo", -5);
+    record("openAq", -5);
 
-    expect(metrics.externalApiLatencyMs.openMeteo.count).toBe(0);
+    expect(metrics.externalApiLatencyMs.openAq.count).toBe(0);
   });
 });

@@ -60,19 +60,16 @@ export const createMetrics = () => ({
     evictions: 0
   },
   externalApiFailures: /** @type {Record<string, number>} */ ({
-    openMeteo: 0,
     openAq: 0,
     wger: 0,
     mealDb: 0
   }),
   externalApiRetries: /** @type {Record<string, number>} */ ({
-    openMeteo: 0,
     openAq: 0,
     wger: 0,
     mealDb: 0
   }),
   externalApiLatencyMs: /** @type {Record<string, LatencyStats>} */ ({
-    openMeteo: initLatencyStats(),
     openAq: initLatencyStats(),
     wger: initLatencyStats(),
     mealDb: initLatencyStats()

@@ -12,7 +12,7 @@ The server is an Express API for AI Workout. It handles authentication, sessions
 - Postgres persistence through Prisma Client
 - Rule-based workout plan generation (`services/planning/`), with Google Gemini, optionally, writing the coach notes
 - Adaptive progression, exercise swaps, and Strava import (`services/integrations/`), live only with the `STRAVA_*` settings
-- Cached integrations for weather, air quality, exercise metadata, and meal search
+- Cached integrations for air quality, exercise metadata, and meal search
 - Health, readiness, metrics, logging, and optional Sentry error tracking
 - Graceful shutdown on `SIGTERM`/`SIGINT`: stops accepting connections, drains, then
   releases the session store, Prisma, Postgres and the error tracker before exiting
@@ -228,8 +228,6 @@ Strava, live only with the `STRAVA_*` settings:
 Generation and external data:
 
 - `POST /api/generate`
-- `GET /api/weather/current`
-- `GET /api/weather/recommendation`
 - `GET /api/air-quality/current`
 - `GET /api/wger/meta`
 - `GET /api/wger/exercises`
@@ -365,7 +363,7 @@ that answer comes quickly. Once written, a command is no longer bounded by it, s
   (`id: null`, `name: ""`) and echoes the coordinates asked for. An empty station list is
   still the 404 "No nearby air quality station found."
 - **Every external route answers `200` on an upstream outage, not an error.** Air quality,
-  both weather routes, all three wger routes and the mealdb search each return
+  all three wger routes and the mealdb search each return
   `fallback: true` with empty or null readings, so the panel degrades instead of failing.
   A thrown network error carries no status, defaults to 500, and takes the same path.
   Only a non-upstream status (a real 4xx) is returned as an error — so **a 200 from these

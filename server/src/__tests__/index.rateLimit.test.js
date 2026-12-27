@@ -1287,14 +1287,12 @@ describe("the daily limit on saves per IP", () => {
   });
 });
 
-// The routes that call an outside service (Open-Meteo, OpenAQ, wger and
+// The routes that call an outside service (OpenAQ, wger and
 // TheMealDB) spend quotas the whole app shares, so they need a session and are
 // capped per IP each hour. A count lasts the hour, so each case sends from
 // addresses of its own. Every request below is refused before any upstream is
 // asked: for no session, by the limit, or by the route for its query.
 const UPSTREAM_PATHS = [
-  "/api/weather/current?latitude=40.1&longitude=-75.2",
-  "/api/weather/recommendation?latitude=40.1&longitude=-75.2",
   "/api/air-quality/current?latitude=40.1&longitude=-75.2",
   "/api/wger/meta",
   "/api/wger/exercises",
@@ -1338,8 +1336,8 @@ const getAs = (baseUrl, path, sid, localAddress) =>
     req.end();
   });
 
-// No coordinates, so the route answers 400 without asking Open-Meteo.
-const REFUSED_WEATHER = "/api/weather/current";
+// No coordinates, so the route answers 400 without asking OpenAQ.
+const REFUSED_UPSTREAM = "/api/air-quality/current";
 
 describe("the routes that call an outside service", () => {
   test.each(UPSTREAM_PATHS)("ask a caller with no session to sign in: %s", async (path) => {
@@ -1360,7 +1358,7 @@ describe("the hourly limit per IP on the routes that call an outside service", (
     const second = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
 
     try {
-      const refused = await getAs(baseUrl, REFUSED_WEATHER, first.sid, localAddress);
+      const refused = await getAs(baseUrl, REFUSED_UPSTREAM, first.sid, localAddress);
       const before = /** @type {MetricsRead} */ (
         await (await fetch(`${baseUrl}/api/metrics`)).json()
       );
@@ -1384,7 +1382,7 @@ describe("the hourly limit per IP on the routes that call an outside service", (
     const created = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
 
     try {
-      await getAs(baseUrl, REFUSED_WEATHER, created.sid, localAddress);
+      await getAs(baseUrl, REFUSED_UPSTREAM, created.sid, localAddress);
       const limited = await getAs(baseUrl, path, created.sid, localAddress);
 
       expect(limited.status).toBe(429);
@@ -1401,7 +1399,7 @@ describe("the hourly limit per IP on the routes that call an outside service", (
     const created = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
 
     try {
-      const refused = await getAs(baseUrl, REFUSED_WEATHER, created.sid, localAddress);
+      const refused = await getAs(baseUrl, REFUSED_UPSTREAM, created.sid, localAddress);
 
       expect(refused.headers["ratelimit-limit"]).toBe(OUT_OF_THE_WAY);
     } finally {
@@ -1415,8 +1413,8 @@ describe("the hourly limit per IP on the routes that call an outside service", (
     const created = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress });
 
     try {
-      const anonymous = await getAs(baseUrl, REFUSED_WEATHER, "", localAddress);
-      const signedIn = await getAs(baseUrl, REFUSED_WEATHER, created.sid, localAddress);
+      const anonymous = await getAs(baseUrl, REFUSED_UPSTREAM, "", localAddress);
+      const signedIn = await getAs(baseUrl, REFUSED_UPSTREAM, created.sid, localAddress);
 
       expect(anonymous.status).toBe(401);
       expect(signedIn.status).toBe(400);
@@ -1431,8 +1429,8 @@ describe("the hourly limit per IP on the routes that call an outside service", (
     const created = await postSignup(baseUrl, { email: freshSignupEmail(), localAddress: here });
 
     try {
-      await getAs(baseUrl, REFUSED_WEATHER, created.sid, here);
-      const elsewhere = await getAs(baseUrl, REFUSED_WEATHER, created.sid, there);
+      await getAs(baseUrl, REFUSED_UPSTREAM, created.sid, here);
+      const elsewhere = await getAs(baseUrl, REFUSED_UPSTREAM, created.sid, there);
 
       expect(elsewhere.status).toBe(400);
     } finally {
