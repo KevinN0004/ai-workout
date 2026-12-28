@@ -23,6 +23,8 @@ blob-report
 # ---- Byte-sensitive or tool-owned files -------------------------------------
 # npm writes the lockfile itself.
 package-lock.json
+# Capacitor generates the Android project, and `cap sync` rewrites parts of it.
+mobile/android
 # A no-op today, since Prettier has no SQL parser, but migration files are
 # byte-sensitive and this records the intent.
 server/db/**/*.sql

@@ -72,6 +72,8 @@
   (Vitest, ESLint, coverage, knip) finds tests by the `*.test.*` name, not the folder,
   so a new `__tests__/` needs no config change. `e2e/` is the exception: it is already
   a test-only folder
+- `mobile/` — the Android app, a Capacitor shell that loads the live site. Its own lockfile,
+  not a workspace; its versions match the client's, and `mobile-shell.test.mjs` checks that.
 - `docs/plans` — implementation plans, one file per effort, named `YYYY-MM-DD-name.md`
 - `docs/specs` — design specs, named to match the plan they belong to
 - `docs/adr` — decision records, one file per decision, named `NNNN-name.md` and listed in

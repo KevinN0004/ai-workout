@@ -1,0 +1,14 @@
+/* HealthCard, the Android app's readings table in Summary. Imported by the card;
+   the panel and card layout come from SummaryView.css and theme.css. */
+
+.health-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.health-table th,
+.health-table td {
+  padding: 6px 4px;
+  text-align: left;
+}
