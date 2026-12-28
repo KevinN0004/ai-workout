@@ -74,6 +74,22 @@ Other root dotfiles (`.gitignore`, `.gitattributes`, `.npmrc`, `.nvmrc`, `.docke
 `.prettierignore`, `.git-blame-ignore-revs`) stay at the root because that is where git,
 npm, nvm, Docker, Prettier and GitHub look for them.
 
+## Android app
+
+`mobile/` is a Capacitor shell that loads the live site on Android. Inside it, the
+dashboard's Summary shows the last 7 days of steps, heart rate and sleep from Health
+Connect. The readings stay on the phone, and a browser never shows the card.
+
+It is not an npm workspace. Building it needs Node 24 and Android Studio 2026.1.4 or later
+with SDK 37:
+
+```bash
+cd mobile
+npm ci
+npm run sync
+npm run open
+```
+
 ## Prerequisites
 
 - Node.js `^22.22.2 || ^24.15.0 || >=26` (see `.nvmrc`; development is on Node 24). Node 25 is not supported: vitest 5 and jsdom 30 both reject it, and `.npmrc` sets `engine-strict`, so `npm ci` fails on it

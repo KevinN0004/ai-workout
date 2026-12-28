@@ -53,7 +53,11 @@ export default defineConfig({
           "**/jspdf.es.min-*.js",
           "**/html2canvas-*.js",
           "**/purify.es-*.js",
-          "**/index.es-*.js"
+          "**/index.es-*.js",
+          // The Android app's health card and the plugin's web stand-in, which
+          // a browser never asks for.
+          "**/HealthCard-*",
+          "**/web-*.js"
         ],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api(\/|$)/],

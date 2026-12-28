@@ -1,0 +1,9 @@
+{
+  "appId": "app.path.fitness",
+  "appName": "PATH",
+  "webDir": "www",
+  "loggingBehavior": "none",
+  "server": {
+    "url": "https://ai-workout-o7w6.onrender.com"
+  }
+}

@@ -85,6 +85,9 @@ export default [
       "**/dist/**",
       ".claude/**",
       ".githooks/**",
+      // The Android shell: a generated project with no source of ours to lint.
+      // `cap sync` puts Capacitor's own scripts in its assets.
+      "mobile/**",
       "client/dist/**",
       // Generated v8 coverage reports. Gitignored and prettier-ignored, but
       // this list is separate -- and the reports carry their own

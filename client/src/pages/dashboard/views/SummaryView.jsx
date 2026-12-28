@@ -6,6 +6,8 @@
  */
 import { useMemo, useState } from "react";
 import { fromBodyWeightLb, getPreferredMeasurementSystem, weightUnit } from "../../../lib/units";
+import HealthSection from "../components/HealthSection";
+import RefreshButton from "../components/RefreshButton";
 import "./SummaryView.css";
 
 /** @typedef {import("../DashboardPage.jsx").DashboardPageProps} DashboardPageProps */
@@ -307,32 +309,11 @@ export default function SummaryView({
             <article className="hub-card card-shell">
               <div className="card-section-head weather-card-header">
                 <h3>Weather mode</h3>
-                <button
-                  type="button"
-                  className="ghost icon-button"
+                <RefreshButton
+                  what="weather"
+                  busy={weatherLoading}
                   onClick={refreshWeatherRecommendation}
-                  aria-label={weatherLoading ? "Retrying weather" : "Refresh weather"}
-                  title={weatherLoading ? "Retrying..." : "Refresh weather"}
-                  disabled={weatherLoading}
-                >
-                  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-                    <path
-                      d="M21 12a9 9 0 1 1-2.64-6.36"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M21 3v6h-6"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </button>
+                />
               </div>
               <div className="card-section-body">
                 {weatherLoading && !weatherRecommendation ? (
@@ -387,32 +368,11 @@ export default function SummaryView({
             <article className="hub-card card-shell">
               <div className="card-section-head weather-card-header">
                 <h3>Air quality</h3>
-                <button
-                  type="button"
-                  className="ghost icon-button"
+                <RefreshButton
+                  what="air quality"
+                  busy={airQualityLoading}
                   onClick={refreshAirQuality}
-                  aria-label={airQualityLoading ? "Retrying air quality" : "Refresh air quality"}
-                  title={airQualityLoading ? "Retrying..." : "Refresh air quality"}
-                  disabled={airQualityLoading}
-                >
-                  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-                    <path
-                      d="M21 12a9 9 0 1 1-2.64-6.36"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M21 3v6h-6"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </button>
+                />
               </div>
               <div className="card-section-body">
                 {airQualityLoading && !airSummary ? (
@@ -554,6 +514,9 @@ export default function SummaryView({
             </div>
           ) : null}
         </section>
+
+        {/* ---- Health Connect, in the Android app only ---- */}
+        <HealthSection />
 
         {/* ---- Recent workouts ---- */}
         <section className="panel summary-card">

@@ -12,6 +12,8 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
   },
   "dependencies": {
+    "@capacitor/core": "9.2.0",
+    "@capgo/capacitor-health": "9.0.1",
     "@sentry/react": "^11.27.0",
     "animejs": "^4.5.0",
     "jspdf": "^4.2.1",

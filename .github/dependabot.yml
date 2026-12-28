@@ -15,6 +15,10 @@ updates:
       # Majors change APIs; take them deliberately, not on a schedule.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # The Android shell in mobile/ pins the same versions, and Dependabot does
+      # not read it: bump both by hand.
+      - dependency-name: "@capacitor/*"
+      - dependency-name: "@capgo/*"
 
   # Majors are deliberately NOT ignored here, unlike npm above. GitHub
   # deprecates old action majors and eventually forces the migration, and
