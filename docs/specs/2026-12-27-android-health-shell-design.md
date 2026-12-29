@@ -38,6 +38,9 @@ should not install it.
   records. The app is left out of device backups, which would copy the signed-in session.
 - The permissions are `READ_STEPS`, `READ_HEART_RATE` and `READ_SLEEP`. The plugin's manifest
   also declares many others, writes among them, and each is removed in the app's manifest.
+- The app also asks for approximate location, which the site's weather and air quality
+  cards need. Android asks the user when the site does. Precise and background location are
+  not declared, and on Android 11 and older the cards get no location in the app.
 - Delivery is a debug build installed over USB. No signing key and no store.
 
 The plugin is `@capgo/capacitor-health` (MPL-2.0, published on public npm), with Capacitor 9.

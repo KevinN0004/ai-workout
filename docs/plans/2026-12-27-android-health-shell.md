@@ -26,6 +26,15 @@
 emulator, and Tasks 3 to 5 were built first, on the same branch, uncommitted. If the bridge
 fails in Task 2, the card may need rework or be dropped.
 
+**Task 2 run on an emulator, 2026-12-28:** Android 15 (API 35), Android System WebView
+124 and, after it updated itself mid-run, 159. The bridge answered on first load and again
+under the service worker. The permission sheet listed steps, heart rate and sleep and no
+write. Allowing, refusing (by revoking), the settings button, the privacy page and refresh
+worked. No reading was tested: the emulator holds no health data. Built from the command
+line (JDK 21, SDK 37), not Android Studio. The run found that the app declared no location
+permission, so the weather and air quality cards could not get a position; approximate
+location was added.
+
 **Card changed, 2026-12-27:** after seeing it, the owner asked for it to connect by itself,
 with no Disconnect, and for the same refresh button as the other Summary cards
 (`RefreshButton.jsx`). The card and hook code in Tasks 4 and 5 is the earlier version; the

@@ -40,6 +40,10 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- For the dashboard's weather and air quality. Approximate is enough. Capacitor
+         grants it alone on Android 12 and later; older versions go without. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
     <!-- Health Connect: read three things. The plugin's manifest declares many
          more, and each is removed from the merged app. -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
