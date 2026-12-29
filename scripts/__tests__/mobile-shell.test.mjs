@@ -33,6 +33,11 @@ describe("the Android shell", () => {
     expect(removed).toContain("READ_EXERCISE");
   });
 
+  test("asks for approximate location, never precise or background", () => {
+    const asked = [...manifest().matchAll(/android\.permission\.(ACCESS_[A-Z_]*LOCATION)"/g)];
+    expect(asked.map(([, name]) => name)).toEqual(["ACCESS_COARSE_LOCATION"]);
+  });
+
   test("keeps the signed-in session out of device backups", () => {
     expect(manifest()).toContain('android:allowBackup="false"');
   });
