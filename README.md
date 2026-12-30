@@ -431,9 +431,10 @@ session store and sign every user out.
    passes in production, where Render routes by `Host`; outside production only a
    loopback one does, so a page that rebinds its own name to a developer's
    127.0.0.1 (DNS rebinding) cannot pass as same-origin.
-4. **GitHub** — add three repository secrets: `PRODUCTION_DATABASE_URL` (the same
-   Neon URL), `RENDER_DEPLOY_HOOK_URL` (Render → the service → Settings → Deploy
-   Hook) and `RENDER_SERVICE_URL`.
+4. **GitHub** — create an environment named `production`, limit its deployment
+   branches to `main`, and add three environment secrets to it:
+   `PRODUCTION_DATABASE_URL` (the same Neon URL), `RENDER_DEPLOY_HOOK_URL` (Render →
+   the service → Settings → Deploy Hook) and `RENDER_SERVICE_URL`.
 
 **Deploys are triggered by CI, not by pushing.** `render.yaml` sets
 `autoDeployTrigger: "off"` and `.github/workflows/deploy.yml` applies migrations
