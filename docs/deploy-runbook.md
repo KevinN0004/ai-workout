@@ -173,8 +173,10 @@ GitHub workflow in step 5 does. If Render offers to deploy on push, decline.
 
 ## Step 4 — GitHub secrets
 
-Repository → **Settings → Secrets and variables → Actions → New repository
-secret**. Add three:
+Repository → **Settings → Environments → New environment**, named `production`. Under
+**Deployment branches and tags**, choose **Selected branches and tags** and add `main`.
+Then add three **environment secrets** on the same page. Do not add them as repository
+secrets, which a workflow on any branch can read.
 
 | Secret                    | Value                                                         |
 | ------------------------- | ------------------------------------------------------------- |

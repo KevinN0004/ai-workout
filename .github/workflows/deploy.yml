@@ -8,7 +8,8 @@ name: Deploy
 # every authenticated request, not just the new routes. render.yaml sets
 # autoDeployTrigger: off so nothing can start before this has run.
 #
-# Requires three repository secrets:
+# Requires three secrets in the `production` environment, not repository secrets, and
+# that environment limited to `main`, so a workflow on another branch cannot read them:
 #   PRODUCTION_DATABASE_URL  Neon pooled connection string, with ?sslmode=verify-full
 #                            (docs/deploy-runbook.md, Step 1 says why not `require`)
 #   RENDER_DEPLOY_HOOK_URL   Render dashboard -> the service -> Settings -> Deploy Hook
