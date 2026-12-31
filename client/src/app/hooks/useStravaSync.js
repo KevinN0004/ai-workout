@@ -21,8 +21,8 @@ import { syncChangedWorkouts, syncStrava } from "../../lib/strava";
  * imported, updated or removed a workout. `accountKey` is App's account-scoped
  * dashboard cache key, empty while signed out, so a profile save, which
  * replaces the user, does not sync again. Offline it waits for the connection.
- * A refused or failed sync is dropped without a word: without Strava on the
- * server it is expected, and the server records its own failures.
+ * A refused or failed sync is dropped without a word: the server records its own
+ * failures, and answers `skipped` without Strava.
  * @param {StravaSyncOptions} options
  */
 export default function useStravaSync({ accountKey, isDashboardRoute, apiFetch, reloadDashboard }) {

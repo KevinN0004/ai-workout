@@ -335,7 +335,7 @@ export default function DashboardPage({
 
   const weatherRecommendation = weatherData?.recommendation || null;
   const airSummary = airQualityData?.summary || null;
-  const caloriesGap = Math.round(calorieGoal - avgCalories);
+  const caloriesGap = avgCalories === null ? null : Math.round(calorieGoal - avgCalories);
   /** @param {number | null} timestamp */
   const formatRelativeUpdatedAt = (timestamp) => {
     if (!timestamp) return "Not updated yet";

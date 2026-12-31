@@ -386,6 +386,17 @@ describe("editing a tab", () => {
     expect(screen.getByRole("button", { name: "Edit" })).toHaveClass("ghost");
   });
 
+  test("the privacy tab claims nothing the app does not do", () => {
+    renderEditable();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Privacy/ }));
+
+    expect(screen.getByText("Profile visibility")).toBeInTheDocument();
+    for (const claim of ["Data sharing", "Personalized analytics", "Data export"]) {
+      expect(screen.queryByText(claim)).toBeNull();
+    }
+  });
+
   test("offers no Edit on a placeholder tab", () => {
     renderEditable();
 

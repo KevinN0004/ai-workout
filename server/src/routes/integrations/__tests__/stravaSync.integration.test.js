@@ -257,8 +257,12 @@ describe("deleting an import", () => {
 });
 
 describe("without Strava's settings", () => {
-  test("the sync answers 404", async () => {
+  test("the sync is skipped", async () => {
     for (const name of NAMES) process.env[name] = "";
-    await agent.post("/api/integrations/strava/sync").set("X-CSRF-Token", csrfToken).expect(404);
+    const response = await agent
+      .post("/api/integrations/strava/sync")
+      .set("X-CSRF-Token", csrfToken)
+      .expect(200);
+    expect(response.body).toEqual({ skipped: true });
   });
 });

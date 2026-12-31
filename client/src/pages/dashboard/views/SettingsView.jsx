@@ -169,12 +169,7 @@ export default function SettingsView({
         id: "privacy",
         label: "Privacy",
         description: "Data visibility and account privacy.",
-        rows: [
-          { label: "Profile visibility", value: "Private" },
-          { label: "Data sharing", value: "Disabled" },
-          { label: "Personalized analytics", value: "Enabled" },
-          { label: "Data export", value: "Available" }
-        ]
+        rows: [{ label: "Profile visibility", value: "Private" }]
       },
       {
         id: "notifications",

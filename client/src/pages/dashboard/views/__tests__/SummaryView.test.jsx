@@ -778,6 +778,28 @@ describe("SummaryView", () => {
     });
   });
 
+  test("with nothing logged, shows dashes instead of zero calories and a score", () => {
+    const week = {
+      activeDays: 0,
+      avgCalories: null,
+      avgRecovery: null,
+      caloriesSeries: [0],
+      workoutSeries: [0],
+      recoverySeries: []
+    };
+    renderView(
+      /** @type {Partial<SummaryViewProps>} */ (
+        /** @type {unknown} */ ({ avgCalories: null, trendRanges: { week, month: week } })
+      )
+    );
+
+    expect(screen.getByText("Recovery score").nextElementSibling).toHaveTextContent("--");
+    for (const label of screen.getAllByText("Avg calories")) {
+      expect(label.nextElementSibling).toHaveTextContent("--");
+    }
+    expect(screen.getByText("Calories (--/2200)")).toBeInTheDocument();
+  });
+
   describe("the trend range toggle", () => {
     const ranges = {
       week: { activeDays: 3, avgCalories: 2100, avgRecovery: 72, calories: [1], workouts: [1] },

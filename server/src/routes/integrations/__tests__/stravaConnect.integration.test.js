@@ -241,7 +241,7 @@ describe("deleting the account", () => {
 });
 
 describe("without Strava's settings", () => {
-  test("the state says not available, and the other routes answer 404", async () => {
+  test("the state says not available, a sync is skipped, and the rest answer 404", async () => {
     for (const name of NAMES) process.env[name] = "";
     const agent = request.agent(app);
     const csrfToken = await signUp(agent, EMAILS[0], PROFILE);
@@ -258,5 +258,11 @@ describe("without Strava's settings", () => {
     await agent.post("/api/integrations/strava/connect").set("X-CSRF-Token", csrfToken).expect(404);
     await agent.get("/api/integrations/strava/callback?code=x&state=y").expect(404);
     await agent.delete("/api/integrations/strava").set("X-CSRF-Token", csrfToken).expect(404);
+    // The dashboard asks for this on every visit, so it is not an error.
+    const sync = await agent
+      .post("/api/integrations/strava/sync")
+      .set("X-CSRF-Token", csrfToken)
+      .expect(200);
+    expect(sync.body).toEqual({ skipped: true });
   });
 });

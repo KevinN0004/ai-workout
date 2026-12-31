@@ -254,16 +254,18 @@ export default function useDashboardMetrics({
 
     // The average of this week's and of last week's calorie entries, and
     // progress toward the goals.
-    const avgCalories =
-      last7Calories.reduce((sum, item) => sum + toMetricNumber(item?.calories), 0) /
-      (last7Calories.length || 1);
-    const previousAvgCalories =
-      previous7Calories.reduce((sum, item) => sum + toMetricNumber(item?.calories), 0) /
-      (previous7Calories.length || 1);
+    // A week with no entry has no average: null, not 0.
+    /** @param {typeof calories} entries */
+    const averageCalories = (entries) =>
+      entries.length
+        ? entries.reduce((sum, item) => sum + toMetricNumber(item?.calories), 0) / entries.length
+        : null;
+    const avgCalories = averageCalories(last7Calories);
+    const previousAvgCalories = averageCalories(previous7Calories);
     const weeklyGoal = Math.max(Number(goals.weeklyWorkouts || 3), 1);
     const workoutProgress = Math.min(100, Math.round((last7Workouts.length / weeklyGoal) * 100));
     const calorieGoal = Math.max(Number(goals.targetCalories || 2200), 1);
-    const calorieProgress = Math.min(100, Math.round((avgCalories / calorieGoal) * 100));
+    const calorieProgress = Math.min(100, Math.round(((avgCalories ?? 0) / calorieGoal) * 100));
 
     // Trend series for the week and month charts, one point per day.
     /** @param {number} days */
@@ -285,7 +287,7 @@ export default function useDashboardMetrics({
     // A heuristic score with no outside source, not a measurement: a day's
     // distance from the calorie goal and its training minutes each cost points,
     // each up to a cap; a rest day earns a few; and the result is clamped. A day
-    // with no calorie entry counts as on goal.
+    // with no calorie entry counts as on goal, in a range with something logged.
     /** @param {string} key */
     const buildRecoveryScore = (key) => {
       const dailyCalories = caloriesByDate[key] || calorieGoal;
@@ -303,7 +305,10 @@ export default function useDashboardMetrics({
     const buildTrendSet = (keys) => {
       const caloriesSeries = keys.map((key) => caloriesByDate[key] || 0);
       const workoutSeries = keys.map((key) => workoutsByDate[key] || 0);
-      const recoverySeries = keys.map((key) => buildRecoveryScore(key));
+      // With nothing logged in the range there is nothing to estimate from.
+      const hasCalories = keys.some((key) => key in caloriesByDate);
+      const hasLogs = hasCalories || keys.some((key) => key in workoutsByDate);
+      const recoverySeries = hasLogs ? keys.map((key) => buildRecoveryScore(key)) : [];
       return {
         keys,
         caloriesSeries,
@@ -312,8 +317,12 @@ export default function useDashboardMetrics({
         startLabel: formatRangeLabel(keys[0]),
         endLabel: formatRangeLabel(keys[keys.length - 1]),
         activeDays: workoutSeries.filter((value) => value > 0).length,
-        avgCalories: caloriesSeries.reduce((sum, value) => sum + value, 0) / (keys.length || 1),
-        avgRecovery: recoverySeries.reduce((sum, value) => sum + value, 0) / (keys.length || 1)
+        avgCalories: hasCalories
+          ? caloriesSeries.reduce((sum, value) => sum + value, 0) / (keys.length || 1)
+          : null,
+        avgRecovery: hasLogs
+          ? recoverySeries.reduce((sum, value) => sum + value, 0) / (keys.length || 1)
+          : null
       };
     };
 
@@ -342,9 +351,12 @@ export default function useDashboardMetrics({
         : avgDailyWorkouts > 0
           ? `At this pace, ${daysToGoal} day${daysToGoal === 1 ? "" : "s"} to reach ${weeklyGoal} workouts.`
           : "Log a workout to start your pace estimate.";
-    const calorieDelta = Math.round(avgCalories - calorieGoal);
+    const calorieDelta = avgCalories === null ? null : Math.round(avgCalories - calorieGoal);
     const workoutDeltaVsLastWeek = last7Workouts.length - previous7Workouts.length;
-    const calorieDeltaVsLastWeek = Math.round(avgCalories - previousAvgCalories);
+    const calorieDeltaVsLastWeek =
+      avgCalories === null || previousAvgCalories === null
+        ? null
+        : Math.round(avgCalories - previousAvgCalories);
 
     // The latest weight by date, and its change since the one before. A metric
     // logged without a weight carries null or "", which toNumberOrNull reads as
