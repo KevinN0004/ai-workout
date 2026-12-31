@@ -1,5 +1,7 @@
 # Android app that reads health data (roadmap C3) design
 
+Status: **applied** 2026-12-29, in #605 (`40221fb`) and #609 (`79ade5c`).
+
 ## Goal
 
 On the owner's Android phone, an installed app shows the live site and, in Logs' Summary, the

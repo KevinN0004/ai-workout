@@ -37,16 +37,17 @@ AI Workout is a full-stack fitness planning app. The client guides a user throug
 |-- server/                   # Express 5 API (npm workspace)
 |   |-- db/postgres/          # SQL migrations, applied in order
 |   |-- prisma/               # Prisma schema
-|   |-- scripts/              # local Postgres, migration runner, db push guard
+|   |-- scripts/              # local Postgres, migration runner, Strava webhook, db push guard
 |   `-- src/
 |       |-- index.js          # app bootstrap, with corsPolicy, shutdown, staticClient
 |       |-- db/               # Postgres pool, Prisma client, migration runner
-|       |-- middleware/       # request context, error handler
+|       |-- middleware/       # request context, request text checks, error handler
 |       |-- repositories/     # all Prisma data access
 |       |-- routes/           # auth, dashboard, external APIs, generate, integrations, system
 |       `-- services/         # auth, dashboard, external, http, integrations, planning, platform
 |-- e2e/                      # Playwright suites: smoke, a11y, deployable, plan, session,
 |                             #   offline, strava (against a fake Strava)
+|-- mobile/                   # Capacitor Android shell that loads the live site
 |-- scripts/                  # repo tooling and Claude Code hook targets
 |-- security/                 # audit-ci allowlist, advisory reviews, gitleaks config
 |-- docs/                     # deploy runbook, decision records, plans, specs
@@ -352,9 +353,10 @@ npm run prisma:validate -w server
 not a preference, and deploying the bundle to a static host separate from the API
 does not work:
 
-- every request the client makes is a relative path — each `/api/...` call in
-  `client/src` is a literal, with no base-URL constant — so a bundle served from
-  another host sends `/api/auth/me` to that host, and CORS is never reached
+- every request the client makes to this server is a relative path — each `/api/...`
+  call in `client/src` is a literal, with no base-URL constant — so a bundle served
+  from another host sends `/api/auth/me` to that host, and CORS is never reached
+  (only the weather goes elsewhere, straight to Open-Meteo)
 - both the session and CSRF cookies are `SameSite=Lax`, so even with an absolute
   URL the session would not be attached to a cross-site request
 
