@@ -6,11 +6,7 @@ import { registerGenerateRoutes } from "../generateRoutes.js";
 import { buildPlanPayload } from "../../services/planning/planPayloadService.js";
 import { NOTES_INSTRUCTION } from "../../services/planning/planPromptService.js";
 import { generatePlanBodySchema, validateBody } from "../../services/http/apiSchemaService.js";
-import {
-  cleanText,
-  toCleanArray,
-  toNullableNumber
-} from "../../services/dashboard/dashboardDataBuildersService.js";
+import { cleanText, toCleanArray, toNullableNumber } from "../../services/http/inputCoercion.js";
 import { generatePlan } from "../../services/planning/generatePlan.js";
 import {
   GENERAL_NOTICE,

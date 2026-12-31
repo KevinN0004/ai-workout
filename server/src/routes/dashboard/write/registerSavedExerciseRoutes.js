@@ -19,7 +19,7 @@ import { sendErrorResponse } from "../../../services/http/errorResponseService.j
  * @property {ReturnType<typeof import("../../../services/dashboard/dashboardCollectionService.js").createDashboardCollectionService>["buildDashboardResponse"]} buildDashboardResponse
  * @property {typeof import("../../../services/http/apiSchemaService.js").savedExerciseBodySchema} savedExerciseBodySchema
  * @property {typeof import("../../../services/dashboard/dashboardDataBuildersService.js").buildSavedExerciseEntry} buildSavedExerciseEntry
- * @property {typeof import("../../../services/dashboard/dashboardDataBuildersService.js").cleanText} cleanText
+ * @property {typeof import("../../../services/http/inputCoercion.js").cleanText} cleanText
  * @property {ReturnType<typeof import("../../../repositories/savedExerciseRepository.js").createSavedExerciseRepository>["saveExercise"]} saveExercise
  * @property {ReturnType<typeof import("../../../repositories/savedExerciseRepository.js").createSavedExerciseRepository>["removeExercise"]} removeExercise
  */

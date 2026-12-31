@@ -69,16 +69,18 @@ import {
   buildProgressMetricEntry,
   buildSavedExerciseEntry,
   buildWorkoutSessionEntry,
-  cleanText,
   defaultDashboard,
   defaultGoals,
   defaultProfile,
-  isCompleteSignupProfile,
+  isCompleteSignupProfile
+} from "./services/dashboard/dashboardDataBuildersService.js";
+import {
+  cleanText,
   toCleanArray,
   toCleanNameArray,
   toNullableNumber,
   toPositiveInt
-} from "./services/dashboard/dashboardDataBuildersService.js";
+} from "./services/http/inputCoercion.js";
 import {
   createSessionService,
   parseCookies,

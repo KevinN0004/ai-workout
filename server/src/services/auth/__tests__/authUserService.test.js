@@ -3,7 +3,7 @@ import crypto from "crypto";
 import { promisify } from "util";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createAuthUserService } from "../authUserService.js";
-import { cleanText } from "../../dashboard/dashboardDataBuildersService.js";
+import { cleanText } from "../../http/inputCoercion.js";
 
 const pbkdf2Async = promisify(crypto.pbkdf2);
 

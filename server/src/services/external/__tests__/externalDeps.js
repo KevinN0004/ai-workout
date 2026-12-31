@@ -2,11 +2,7 @@
 // test: the app's own text and number helpers, fresh metrics, a silent logger and
 // an in-memory cache with no Redis. No test calls the upstream hosts named here.
 import pino from "pino";
-import {
-  cleanText,
-  toNullableNumber,
-  toPositiveInt
-} from "../../dashboard/dashboardDataBuildersService.js";
+import { cleanText, toNullableNumber, toPositiveInt } from "../../http/inputCoercion.js";
 import { createExternalApiLatencyRecorder, createMetrics } from "../../platform/metricsService.js";
 import { createHttpCacheService } from "../httpCacheService.js";
 

@@ -10,7 +10,7 @@ import {
   httpCacheDeps
 } from "../../../services/external/__tests__/externalDeps.js";
 import { isUpstreamFailureStatus } from "../../../services/platform/platformHealthService.js";
-import { cleanText } from "../../../services/dashboard/dashboardDataBuildersService.js";
+import { cleanText } from "../../../services/http/inputCoercion.js";
 
 // The two read-only proxies, at 13% and 15% and the largest untested files
 // left on the server. They forward public reference data, so the risk is lower

@@ -23,10 +23,10 @@ const MAX_LATEST_ATTEMPTS = 3;
 /**
  * What index.js hands the air-quality route; one property per member they read.
  * @typedef {object} AirQualityDeps
- * @property {typeof import("../../services/dashboard/dashboardDataBuildersService.js").toNullableNumber} toNullableNumber
+ * @property {typeof import("../../services/http/inputCoercion.js").toNullableNumber} toNullableNumber
  * @property {ExternalDataService["openAqRequest"]} openAqRequest
  * @property {ExternalDataService["toFiniteNumber"]} toFiniteNumber
- * @property {typeof import("../../services/dashboard/dashboardDataBuildersService.js").cleanText} cleanText
+ * @property {typeof import("../../services/http/inputCoercion.js").cleanText} cleanText
  * @property {import("pino").Logger} logger
  * @property {ExternalDataService["extractOpenAqMeasurement"]} extractOpenAqMeasurement
  * @property {ExternalDataService["pm25ToUsAqi"]} pm25ToUsAqi
