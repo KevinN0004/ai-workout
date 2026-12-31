@@ -4,6 +4,7 @@ import { NO_PLAN_LINK } from "../plans";
 import { newCard } from "../exerciseSets";
 import { defaultAuthForm, defaultSignupProfileForm } from "../constants";
 import { toCmFromFeetInches, toFeetInchesFromCm, toKg } from "../units";
+import { jsonResponse, submitEvent } from "../../test/helpers";
 
 // jspdf is loaded on demand so it stays out of the initial bundle, which means
 // the export path has a failure mode the static import did not: the chunk
@@ -41,13 +42,6 @@ vi.mock("jspdf", () => ({
 /** @typedef {import("../events.js").AppEventDeps} AppEventDeps */
 /** @typedef {Omit<import("vitest").Mocked<AppEventDeps>, "apiFetch"> & { apiFetch: import("vitest").Mock }} FakeDeps */
 
-/**
- * @param {unknown} body
- * @param {boolean} [ok]
- */
-const jsonResponse = (body, ok = true) =>
-  /** @type {Response} */ (/** @type {unknown} */ ({ ok, json: async () => body }));
-
 /** @type {FakeDeps} */
 let deps;
 
@@ -55,9 +49,6 @@ let deps;
 /** @param {{ [K in keyof AppEventDeps]?: unknown }} [overrides] */
 const build = (overrides = {}) =>
   createAppEventHandlers(/** @type {AppEventDeps} */ ({ ...deps, ...overrides }));
-
-const submitEvent = () =>
-  /** @type {import("react").FormEvent} */ (/** @type {unknown} */ ({ preventDefault: vi.fn() }));
 
 // Restores the navigator locale spies a test installs.
 afterEach(() => {

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import SettingsStravaPanel from "../SettingsStravaPanel";
 import { markUnanswered } from "../../../../lib/connection";
+import { deferred, jsonResponse } from "../../../../test/helpers";
 
 // The Connected Apps tab's Strava panel (roadmap C2,
 // docs/specs/2026-11-12-strava-import-design.md, "The client"): one state per
@@ -14,12 +15,6 @@ import { markUnanswered } from "../../../../lib/connection";
 // The fake apiFetch answers whatever a route's function gives it, so it is a
 // plain mock; the one cast is the deferred resolver, which the promise sets.
 /** @typedef {Awaited<ReturnType<typeof import("../../../../lib/strava.js").fetchStravaState>>} StravaState */
-
-/**
- * @param {unknown} body
- * @param {boolean} [ok]
- */
-const respond = (body, ok = true) => ({ ok, json: async () => body });
 
 /** @type {StravaState} */
 const CONNECTED = {
@@ -44,7 +39,7 @@ const fakeApi = (routes) =>
   });
 
 /** @param {StravaState} state */
-const stateRoute = (state) => ({ "GET /api/integrations/strava": () => respond(state) });
+const stateRoute = (state) => ({ "GET /api/integrations/strava": () => jsonResponse(state) });
 
 // `onImportsChange` is App's reloadDashboard: a sync that changed workouts, or
 // a disconnect, leaves the dashboard's copy stale.
@@ -55,16 +50,6 @@ const renderPanel = (apiFetch) => {
     <SettingsStravaPanel apiFetch={apiFetch} onImportsChange={onImportsChange} />
   );
   return { ...utils, onImportsChange };
-};
-
-// A promise the test settles when it chooses.
-const deferred = () => {
-  /** @type {((value: unknown) => void) | undefined} */
-  let resolve;
-  const promise = new Promise((done) => {
-    resolve = done;
-  });
-  return { promise, resolve: /** @type {(value: unknown) => void} */ (resolve) };
 };
 
 beforeEach(() => {
@@ -84,14 +69,14 @@ describe("loading the connection", () => {
     );
 
     expect(container).toBeEmptyDOMElement();
-    await act(async () => pending.resolve(respond(NOT_CONNECTED)));
+    await act(async () => pending.resolve(jsonResponse(NOT_CONNECTED)));
     expect(screen.getByRole("heading", { name: "Strava" })).toBeInTheDocument();
   });
 
   test("shows the error when the state cannot be read", async () => {
     renderPanel(
       fakeApi({
-        "GET /api/integrations/strava": () => respond({ error: "Session expired." }, false)
+        "GET /api/integrations/strava": () => jsonResponse({ error: "Session expired." }, false)
       })
     );
 
@@ -104,7 +89,7 @@ describe("loading the connection", () => {
       fakeApi({ "GET /api/integrations/strava": () => pending.promise })
     );
 
-    await act(async () => pending.resolve(respond({ ...NOT_CONNECTED, available: false })));
+    await act(async () => pending.resolve(jsonResponse({ ...NOT_CONNECTED, available: false })));
     expect(container).toBeEmptyDOMElement();
   });
 });
@@ -125,7 +110,7 @@ describe("connecting", () => {
     await userEvent.click(button);
 
     expect(button).toBeDisabled();
-    await act(async () => connect.resolve(respond({ url: AUTHORIZE_URL })));
+    await act(async () => connect.resolve(jsonResponse({ url: AUTHORIZE_URL })));
     expect(assign).toHaveBeenCalledWith(AUTHORIZE_URL);
   });
 
@@ -134,7 +119,7 @@ describe("connecting", () => {
       fakeApi({
         ...stateRoute(NOT_CONNECTED),
         "POST /api/integrations/strava/connect": () =>
-          respond({ error: "Strava is not available." }, false)
+          jsonResponse({ error: "Strava is not available." }, false)
       })
     );
 
@@ -192,7 +177,7 @@ describe("connected", () => {
     renderPanel(
       fakeApi({
         ...stateRoute({ ...CONNECTED, needsReconnect: true, lastSyncError: "reconnect" }),
-        "POST /api/integrations/strava/connect": () => respond({ url: AUTHORIZE_URL })
+        "POST /api/integrations/strava/connect": () => jsonResponse({ url: AUTHORIZE_URL })
       })
     );
 
@@ -241,13 +226,13 @@ describe("Sync now", () => {
     let state = CONNECTED;
     const sync = deferred();
     const apiFetch = fakeApi({
-      "GET /api/integrations/strava": () => respond(state),
+      "GET /api/integrations/strava": () => jsonResponse(state),
       "POST /api/integrations/strava/sync": () => {
         state = after;
         return sync.promise;
       }
     });
-    return { apiFetch, finish: () => act(async () => sync.resolve(respond(answer))) };
+    return { apiFetch, finish: () => act(async () => sync.resolve(jsonResponse(answer))) };
   };
 
   test("runs a manual sync, disabled while it runs, then shows the counts and the new time", async () => {
@@ -325,7 +310,7 @@ describe("Sync now", () => {
       fakeApi({
         ...stateRoute(CONNECTED),
         "POST /api/integrations/strava/sync": () =>
-          respond({ error: "Strava is not available." }, false)
+          jsonResponse({ error: "Strava is not available." }, false)
       })
     );
 
@@ -341,10 +326,15 @@ describe("Sync now", () => {
       fakeApi({
         "GET /api/integrations/strava": () => {
           reads += 1;
-          return reads === 1 ? respond(CONNECTED) : respond({ error: "Busy." }, false);
+          return reads === 1 ? jsonResponse(CONNECTED) : jsonResponse({ error: "Busy." }, false);
         },
         "POST /api/integrations/strava/sync": () =>
-          respond({ imported: 1, updated: 0, removed: 0, lastSyncedAt: "2026-11-13T12:00:00Z" })
+          jsonResponse({
+            imported: 1,
+            updated: 0,
+            removed: 0,
+            lastSyncedAt: "2026-11-13T12:00:00Z"
+          })
       })
     );
 
@@ -380,7 +370,7 @@ describe("disconnecting", () => {
     let state = CONNECTED;
     const done = deferred();
     const apiFetch = fakeApi({
-      "GET /api/integrations/strava": () => respond(state),
+      "GET /api/integrations/strava": () => jsonResponse(state),
       "DELETE /api/integrations/strava": () => {
         state = NOT_CONNECTED;
         return done.promise;
@@ -393,7 +383,7 @@ describe("disconnecting", () => {
 
     expect(screen.getByRole("button", { name: "Disconnecting..." })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
-    await act(async () => done.resolve(respond({ ok: true })));
+    await act(async () => done.resolve(jsonResponse({ ok: true })));
 
     expect(screen.getByRole("status")).toHaveTextContent(
       "Strava is disconnected, and the workouts imported from it are removed."
@@ -406,7 +396,7 @@ describe("disconnecting", () => {
     const { onImportsChange } = renderPanel(
       fakeApi({
         ...stateRoute(CONNECTED),
-        "DELETE /api/integrations/strava": () => respond({ error: "Try again." }, false)
+        "DELETE /api/integrations/strava": () => jsonResponse({ error: "Try again." }, false)
       })
     );
 

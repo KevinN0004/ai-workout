@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import useOptimisticLogs from "../useOptimisticLogs";
 import { OPTIMISTIC_UNDO_WINDOW_MS } from "../../lib/constants";
 import { addToOutbox, readOutbox } from "../../lib/outbox";
+import { deferred } from "../../test/helpers";
 
 // The optimistic log layer: an entry appears on the dashboard before anything
 // is sent, and the request is held back for an undo window so the write can
@@ -498,25 +499,6 @@ describe("unmounting", () => {
     }).not.toThrow();
   });
 });
-
-// A request the test releases by hand, so a logout can be staged while it is
-// still out.
-const deferred = () => {
-  /** @type {((value: unknown) => void) | undefined} */
-  let resolve;
-  /** @type {((reason: unknown) => void) | undefined} */
-  let reject;
-  const promise = new Promise((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  // The promise runs its executor at once, so both are set by here.
-  return {
-    promise,
-    resolve: /** @type {(value: unknown) => void} */ (resolve),
-    reject: /** @type {(reason: unknown) => void} */ (reject)
-  };
-};
 
 describe("captureAccount", () => {
   test("stays true until the operations are cleared", () => {

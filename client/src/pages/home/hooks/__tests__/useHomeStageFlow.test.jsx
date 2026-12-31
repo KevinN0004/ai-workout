@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import useHomeStageFlow from "../useHomeStageFlow";
+import { stubMatchMedia } from "../../../../test/helpers";
 
 // animejs is the animation boundary, and the numbers handed to it are the
 // whole output of the morph arithmetic. Recording them turns "it did not
@@ -62,22 +63,6 @@ vi.mock("animejs", async (importOriginal) => {
 // defaults and not of the hook: layout is a boundary like any other. Stubbing
 // `getBoundingClientRect` on the panels, and recording what the hook hands to
 // animejs, puts the whole morph under test -- see "the stage morph" below.
-
-/** @param {boolean} reduced */
-const stubMatchMedia = (reduced) => {
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((query) => ({
-      matches: reduced,
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn()
-    }))
-  );
-};
 
 /** @param {Partial<Parameters<typeof useHomeStageFlow>[0]>} [overrides] */
 const render = (overrides = {}) => {

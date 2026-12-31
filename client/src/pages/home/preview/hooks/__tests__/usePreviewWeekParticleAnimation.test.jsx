@@ -8,6 +8,7 @@ import {
   PREVIEW_WEEK_PARTICLE_MAX_TOTAL,
   PREVIEW_WEEK_PARTICLE_MIN_COUNT
 } from "../../constants";
+import { stubMatchMedia } from "../../../../../test/helpers";
 
 // The hook that dissolves the week table into particles, and the one this repo
 // was most confident could not be tested, because it measures real element
@@ -56,22 +57,6 @@ const rectOf =
     y: top,
     toJSON: () => ({})
   });
-
-/** @param {boolean} reduced */
-const stubMatchMedia = (reduced) => {
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((query) => ({
-      matches: reduced,
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn()
-    }))
-  );
-};
 
 // A wrap containing a table, with a rect on every element the hook measures.
 // `cells` is a list of {tag, rect} describing what the table holds.

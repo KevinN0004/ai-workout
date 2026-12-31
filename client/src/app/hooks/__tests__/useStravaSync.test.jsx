@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import useStravaSync from "../useStravaSync";
 import { markAnswered, markUnanswered } from "../../../lib/connection";
+import { jsonResponse } from "../../../test/helpers";
 
 // The quiet Strava catch-up on entering the dashboard (roadmap C2,
 // docs/specs/2026-11-12-strava-import-design.md, "The client"): once per entry,
@@ -9,19 +10,15 @@ import { markAnswered, markUnanswered } from "../../../lib/connection";
 
 // Each answer holds only ok and json, which is all the hook reads.
 /** @typedef {import("../../../lib/network.js").ApiFetch} ApiFetch */
-/**
- * @param {unknown} body
- * @param {boolean} [ok]
- */
-const respond = (body, ok = true) =>
-  /** @type {Response} */ (/** @type {unknown} */ ({ ok, json: async () => body }));
 
 const ACCOUNT = "dashboard:a@b.c";
 
 /** @param {{ answer?: unknown, accountKey?: string, isDashboardRoute?: boolean }} [options] */
 const renderSync = ({ answer = { imported: 0, updated: 0, removed: 0 }, ...props } = {}) => {
   /** @type {import("vitest").Mock<ApiFetch>} */
-  const apiFetch = vi.fn(async () => (typeof answer === "function" ? answer() : respond(answer)));
+  const apiFetch = vi.fn(async () =>
+    typeof answer === "function" ? answer() : jsonResponse(answer)
+  );
   const reloadDashboard = vi.fn();
   const initial = { accountKey: ACCOUNT, isDashboardRoute: true, ...props };
   const hook = renderHook((current) => useStravaSync({ ...current, apiFetch, reloadDashboard }), {
@@ -135,7 +132,7 @@ describe("after it syncs", () => {
   // Without Strava on the server the route answers 404, which is expected.
   test("swallows a refused or failed request, and reloads nothing", async () => {
     const refused = renderSync({
-      answer: () => respond({ error: "Strava is not available." }, false)
+      answer: () => jsonResponse({ error: "Strava is not available." }, false)
     });
     const failed = renderSync({
       answer: () => {
