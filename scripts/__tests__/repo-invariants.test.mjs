@@ -5,6 +5,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync
 } from "node:fs";
@@ -422,6 +423,22 @@ describe("scripts/run-claude-helper.cjs", () => {
     writeFileSync(path.join(dir, "evil.cjs"), "console.log('ran');");
     const result = run(dir, ["../../evil.cjs"]);
     expect([result.status, result.stdout]).toEqual([0, ""]);
+  });
+
+  // A helper keeps its state under the folder it runs in, so one started while the
+  // shell was in client/ or server/ left a .claude-flow/ folder there.
+  test("runs the helper at the project root, wherever the shell is", () => {
+    const dir = projectWith("console.log(process.cwd());");
+    const elsewhere = path.join(dir, "client");
+    mkdirSync(elsewhere);
+    const result = spawnSync(process.execPath, [wrapper, "h.cjs"], {
+      cwd: elsewhere,
+      env: { ...process.env, CLAUDE_PROJECT_DIR: dir },
+      encoding: "utf8"
+    });
+
+    // Compared as real paths: Windows may name the temp folder the short way.
+    expect(realpathSync.native(result.stdout.trim())).toBe(realpathSync.native(dir));
   });
 });
 

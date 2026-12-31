@@ -20,6 +20,8 @@
  * stderr untouched and its exit status is passed through, or 1 when it ends
  * without one, as on a signal. This is plain node, so it behaves the same
  * under sh, cmd and PowerShell.
+ * It runs at the project root, since claude-flow's helpers keep their state
+ * under the folder they run in.
  */
 
 const { existsSync } = require("node:fs");
@@ -35,5 +37,5 @@ if (!name || name !== path.basename(name) || name.startsWith(".")) process.exit(
 const helper = path.join(root, ".claude", "helpers", name);
 if (!existsSync(helper)) process.exit(0);
 
-const result = spawnSync(process.execPath, [helper, ...args], { stdio: "inherit" });
+const result = spawnSync(process.execPath, [helper, ...args], { cwd: root, stdio: "inherit" });
 process.exit(result.status ?? 1);
