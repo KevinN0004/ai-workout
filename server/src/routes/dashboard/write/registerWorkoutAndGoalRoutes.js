@@ -21,8 +21,8 @@ import { workoutParamsSchema } from "../validation.js";
  * @property {typeof import("../../../services/http/apiSchemaService.js").caloriesBodySchema} caloriesBodySchema
  * @property {typeof import("../../../services/http/apiSchemaService.js").goalsBodySchema} goalsBodySchema
  * @property {typeof import("../../../services/dashboard/dashboardDataBuildersService.js").buildWorkoutSessionEntry} buildWorkoutSessionEntry
- * @property {typeof import("../../../services/dashboard/dashboardDataBuildersService.js").toNullableNumber} toNullableNumber
- * @property {typeof import("../../../services/dashboard/dashboardDataBuildersService.js").cleanText} cleanText
+ * @property {typeof import("../../../services/http/inputCoercion.js").toNullableNumber} toNullableNumber
+ * @property {typeof import("../../../services/http/inputCoercion.js").cleanText} cleanText
  * @property {ReturnType<typeof import("../../../repositories/workoutSessionRepository.js").createWorkoutSessionRepository>["saveWorkoutSession"]} saveWorkoutSession
  * @property {ReturnType<typeof import("../../../repositories/userRepository.js").createUserRepository>["saveCalorieEntry"]} saveCalorieEntry
  * @property {ReturnType<typeof import("../../../repositories/userRepository.js").createUserRepository>["updateGoals"]} updateGoals

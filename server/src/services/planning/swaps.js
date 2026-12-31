@@ -12,9 +12,9 @@ import { INJURY_AREAS } from "./injuryRules.js";
 /** @typedef {import("./exerciseLibrary.js").Exercise} Exercise */
 /** @typedef {import("./generatePlan.js").ChosenExercise} ChosenExercise */
 /** @typedef {ReturnType<typeof readInput>} Rules */
-/** @typedef {import("../dashboard/planPayloadService.js").PlanPayload} PlanPayload */
-/** @typedef {import("../dashboard/planPayloadService.js").PlanDay} PlanDay */
-/** @typedef {import("../dashboard/planPayloadService.js").Prescription} Prescription */
+/** @typedef {import("./planPayloadService.js").PlanPayload} PlanPayload */
+/** @typedef {import("./planPayloadService.js").PlanDay} PlanDay */
+/** @typedef {import("./planPayloadService.js").Prescription} Prescription */
 
 /**
  * A plan as mapGeneratedPlan returns it, with the fields a swap reads: its text

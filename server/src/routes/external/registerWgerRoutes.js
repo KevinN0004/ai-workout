@@ -20,7 +20,7 @@ import {
  * What index.js hands the wger routes; one property per member they read.
  * @typedef {object} WgerDeps
  * @property {ExternalDataService["wgerRequest"]} wgerRequest
- * @property {typeof import("../../services/dashboard/dashboardDataBuildersService.js").cleanText} cleanText
+ * @property {typeof import("../../services/http/inputCoercion.js").cleanText} cleanText
  * @property {ReturnType<typeof import("../../services/external/httpCacheService.js").createHttpCacheService>["mergeCacheStatuses"]} mergeCacheStatuses
  * @property {ExternalDataService["parseMultiNumberQuery"]} parseMultiNumberQuery
  * @property {ExternalDataService["mapWgerExercise"]} mapWgerExercise

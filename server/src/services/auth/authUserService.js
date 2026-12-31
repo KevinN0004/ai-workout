@@ -53,7 +53,7 @@ const pbkdf2Async = promisify(crypto.pbkdf2);
  *   userReadRepository, and `updatePasswordHash` from userRepository.
  *   `argon2Options` carries the argon2id costs index.js reads from the
  *   environment; any it leaves out takes the default below.
- * @param {typeof import("../dashboard/dashboardDataBuildersService.js").cleanText} deps.cleanText
+ * @param {typeof import("../http/inputCoercion.js").cleanText} deps.cleanText
  * @param {{ timeCost?: number, memoryCost?: number, parallelism?: number, hashLength?: number }} [deps.argon2Options]
  * @param {ReturnType<typeof import("../../repositories/userRepository.js").createUserRepository>["updatePasswordHash"]} deps.updatePasswordHash
  * @param {UserReadRepository["findUserRow"]} deps.findUserRow

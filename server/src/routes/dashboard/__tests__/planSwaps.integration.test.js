@@ -10,7 +10,7 @@ import { buildFallbackNotes, buildSafetyNotes } from "../../../services/planning
 import {
   buildPlanPayload,
   withPrescriptions
-} from "../../../services/dashboard/planPayloadService.js";
+} from "../../../services/planning/planPayloadService.js";
 import { SWAP_AREAS, rulesForPlan, swapOptions } from "../../../services/planning/swaps.js";
 
 // The exercise swaps over the wire (roadmap C4,
@@ -103,8 +103,8 @@ const optionsPath = (planId, exercise, area) =>
  */
 const mondayOf = (plan) =>
   // Every plan here is saved with its structure, whose Monday holds prescriptions.
-  /** @type {import("../../../services/dashboard/planPayloadService.js").PlanDay & { prescriptions: import("../../../services/dashboard/planPayloadService.js").Prescription[] }} */ (
-    /** @type {import("../../../services/dashboard/planPayloadService.js").PlanPayload} */ (
+  /** @type {import("../../../services/planning/planPayloadService.js").PlanDay & { prescriptions: import("../../../services/planning/planPayloadService.js").Prescription[] }} */ (
+    /** @type {import("../../../services/planning/planPayloadService.js").PlanPayload} */ (
       plan.payload
     ).days.find((day) => day.weekday === "Monday")
   );

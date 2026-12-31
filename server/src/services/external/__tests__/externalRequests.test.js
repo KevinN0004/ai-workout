@@ -1,7 +1,7 @@
 import pino from "pino";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createExternalDataService } from "../externalDataService.js";
-import { cleanText, toNullableNumber } from "../../dashboard/dashboardDataBuildersService.js";
+import { cleanText, toNullableNumber } from "../../http/inputCoercion.js";
 
 // The four HTTP wrappers in externalDataService. Driven with a pass-through
 // cache and a stubbed fetch. What is under test is the url they build, the auth

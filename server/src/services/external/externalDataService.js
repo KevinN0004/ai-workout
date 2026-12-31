@@ -3,7 +3,7 @@
  * one cached, retrying request, plus the helpers that turn their payloads into
  * this API's readings and advice. Built once in index.js.
  */
-import { cleanHttpUrl } from "../dashboard/dashboardDataBuildersService.js";
+import { cleanHttpUrl } from "../http/inputCoercion.js";
 
 /**
  * One request through readThroughExternalCache, as this service makes it.

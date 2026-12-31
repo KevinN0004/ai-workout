@@ -172,7 +172,7 @@ export const tokensMatch = (a, b) => {
  *   `cookieSecure` is "; Secure" or "", appended to every cookie.
  *   `csrfUnsafeMethods` is the set of methods `requireCsrfToken` checks, and
  *   `redisSessionKeyPrefix` namespaces the session keys in Redis.
- * @param {typeof import("../dashboard/dashboardDataBuildersService.js").cleanText} deps.cleanText
+ * @param {typeof import("../http/inputCoercion.js").cleanText} deps.cleanText
  * @param {import("pino").Logger} deps.logger
  * @param {(value: unknown, maxLen?: number) => string} deps.toShortText
  * @param {ReturnType<typeof import("./authUserService.js").createAuthUserService>["findUserById"]} deps.findUserById

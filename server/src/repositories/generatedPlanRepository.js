@@ -4,7 +4,7 @@
  * reads), the newest plan's read, and a swap's read and locked rewrite. A
  * foreign key to a plan must be ON DELETE SET NULL, so a prune never blocks.
  */
-import { toPlanPayload } from "../services/dashboard/planPayloadService.js";
+import { toPlanPayload } from "../services/planning/planPayloadService.js";
 import { toIso, toJsonArray } from "./rowValues.js";
 import { getUserPk, legacyOrIdWhere } from "./userLookup.js";
 
@@ -26,7 +26,7 @@ import { getUserPk, legacyOrIdWhere } from "./userLookup.js";
 
 /**
  * What a swap's rewrite returns to be written.
- * @typedef {{ payload: import("../services/dashboard/planPayloadService.js").PlanPayload, planText: string }} PlanRewrite
+ * @typedef {{ payload: import("../services/planning/planPayloadService.js").PlanPayload, planText: string }} PlanRewrite
  */
 
 /** How many plans each user keeps, and how many the dashboard reads. */

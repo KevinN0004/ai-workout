@@ -36,8 +36,8 @@ const emptyPage = () => ({ items: [], total: 0, limit: 0, offset: 0, source: "co
  *   requested size above `maxLimit` falls back to it; index.js reads both from
  *   the environment. `loadCollectionPage` is the repository reader,
  *   and `buildDashboard` normalises the stored dashboard.
- * @param {typeof import("./dashboardDataBuildersService.js").cleanText} deps.cleanText
- * @param {typeof import("./dashboardDataBuildersService.js").toNullableNumber} deps.toNullableNumber
+ * @param {typeof import("../http/inputCoercion.js").cleanText} deps.cleanText
+ * @param {typeof import("../http/inputCoercion.js").toNullableNumber} deps.toNullableNumber
  * @param {number} deps.defaultLimit
  * @param {number} deps.maxLimit
  * @param {ReturnType<typeof import("../../repositories/dashboardCollectionRepository.js").createDashboardCollectionRepository>["loadCollectionPage"]} deps.loadCollectionPage

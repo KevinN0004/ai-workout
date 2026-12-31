@@ -83,7 +83,7 @@ export const createMetrics = () => ({
  * caller cannot grow `externalApiLatencyMs` with an unbounded set of keys --
  * the same reasoning as the route-path sanitising in requestContext.js.
  *
- * @param {{ metrics: Metrics, cleanText: typeof import("../dashboard/dashboardDataBuildersService.js").cleanText }} deps
+ * @param {{ metrics: Metrics, cleanText: typeof import("../http/inputCoercion.js").cleanText }} deps
  */
 export const createExternalApiLatencyRecorder = ({ metrics, cleanText }) => {
   return (/** @type {string} */ serviceName, /** @type {number} */ durationMs) => {

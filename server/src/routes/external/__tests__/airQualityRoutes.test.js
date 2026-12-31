@@ -10,10 +10,7 @@ import {
   httpCacheDeps
 } from "../../../services/external/__tests__/externalDeps.js";
 import { isUpstreamFailureStatus } from "../../../services/platform/platformHealthService.js";
-import {
-  cleanText,
-  toNullableNumber
-} from "../../../services/dashboard/dashboardDataBuildersService.js";
+import { cleanText, toNullableNumber } from "../../../services/http/inputCoercion.js";
 
 // GET /api/air-quality/current had no test, while its sibling
 // the weather routes did. The AQI maths are covered in airQuality.test.js;

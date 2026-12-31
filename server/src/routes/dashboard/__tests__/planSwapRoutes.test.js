@@ -10,7 +10,7 @@ import { buildFallbackNotes, buildSafetyNotes } from "../../../services/planning
 import {
   buildPlanPayload,
   withPrescriptions
-} from "../../../services/dashboard/planPayloadService.js";
+} from "../../../services/planning/planPayloadService.js";
 import { rulesForPlan, swapOptions } from "../../../services/planning/swaps.js";
 
 // The plan swap routes' answers to what the wire cannot stage: a failure
