@@ -1,5 +1,7 @@
 # The browser asks Open-Meteo for the weather, design
 
+Status: **applied** 2026-12-27, in #603 (`e944dd9`) and #604 (`7303a0a`).
+
 ## Goal
 
 The dashboard's weather card works on the live site again.

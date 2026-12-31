@@ -13,6 +13,7 @@ import useDashboardMetrics, { parseDateValue } from "./hooks/useDashboardMetrics
 import useProgression from "./hooks/useProgression";
 import { getLocalDateKey } from "../../lib/units";
 import { NO_PLAN_LINK } from "../../lib/plans";
+import { DASHBOARD_VIEWS } from "../../lib/constants";
 import "./DashboardPage.css";
 
 /** @typedef {import("../../lib/events.js").AppEventDeps} AppEventDeps */
@@ -104,16 +105,9 @@ const SettingsView = lazy(() => import("./views/SettingsView"));
 const DashboardHomeView = lazy(() => import("./views/DashboardHomeView"));
 
 /** @type {Record<string, string>} */
-const DASH_VIEW_TO_ROUTE = {
-  summary: "/dashboard",
-  workouts: "/dashboard/workouts",
-  calories: "/dashboard/calories",
-  plans: "/dashboard/plans",
-  meal: "/dashboard/meal",
-  tips: "/dashboard/tips",
-  settings: "/dashboard/settings",
-  home: "/dashboard/home"
-};
+const DASH_VIEW_TO_ROUTE = Object.fromEntries(
+  DASHBOARD_VIEWS.map((view) => [view, view === "summary" ? "/dashboard" : `/dashboard/${view}`])
+);
 
 const DASH_DRAWER_ITEMS = [
   { key: "summary", label: "Home" },
@@ -123,18 +117,6 @@ const DASH_DRAWER_ITEMS = [
   { key: "meal", label: "Meal prep" },
   { key: "tips", label: "Guides" },
   { key: "settings", label: "Settings" }
-];
-
-// Every view the page can render, one per branch of renderActiveDashboardView.
-const DASH_VIEW_ORDER = [
-  "summary",
-  "workouts",
-  "calories",
-  "plans",
-  "meal",
-  "tips",
-  "settings",
-  "home"
 ];
 
 /**
@@ -366,7 +348,7 @@ export default function DashboardPage({
   // A name outside the list falls back to the summary. App only hands over the
   // names routing.js maps, so this guards the page rather than a path the app
   // takes.
-  const activeDashView = DASH_VIEW_ORDER.includes(dashView) ? dashView : "summary";
+  const activeDashView = DASHBOARD_VIEWS.includes(dashView) ? dashView : "summary";
   // One branch per view. The summary is imported eagerly; every other view is
   // lazy and waits behind the same Suspense fallback.
   const renderActiveDashboardView = () => {

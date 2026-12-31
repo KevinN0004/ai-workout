@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
+  DASHBOARD_ROUTE_VIEW_MAP,
+  DASHBOARD_VIEWS,
   activityOptions,
   cardioOptions,
   defaultPersonalForm,
@@ -114,5 +116,27 @@ describe("agreement with the server's allowlists", () => {
     ["goal", goalOptions, allowedGoalValues]
   ])("the %s list matches the server exactly", (_label, client, server) => {
     expect(client).toEqual(server);
+  });
+});
+
+describe("the dashboard's views", () => {
+  test("are the eight the page renders", () => {
+    expect(DASHBOARD_VIEWS).toEqual([
+      "summary",
+      "workouts",
+      "calories",
+      "plans",
+      "meal",
+      "tips",
+      "settings",
+      "home"
+    ]);
+  });
+
+  test("each is named by its own URL slug, and no slug is the summary", () => {
+    expect(DASHBOARD_ROUTE_VIEW_MAP).toEqual({
+      "": "summary",
+      ...Object.fromEntries(DASHBOARD_VIEWS.map((view) => [view, view]))
+    });
   });
 });

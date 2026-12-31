@@ -90,15 +90,15 @@ Routing is handled in `src/App.jsx` with browser history state rather than a rou
 - `/dashboard/home` - Dashboard home view
 
 Every dashboard view except the summary is `React.lazy`-loaded and ships as its own
-chunk. Adding a view means adding it to `DASH_VIEW_TO_ROUTE` in `DashboardPage.jsx` and
-to `DASHBOARD_ROUTE_VIEW_MAP` in `lib/constants.js` — the first maps view to URL, the
-second maps URL back to view.
+chunk. Adding a view means adding its name to `DASHBOARD_VIEWS` in `lib/constants.js` and
+a branch to `renderActiveDashboardView` in `DashboardPage.jsx`; both URL maps are built
+from that list.
 
 ## API Access
 
 Use `src/app/hooks/useApiClient.js` for unsafe requests. It ensures the CSRF cookie exists and sends `X-CSRF-Token` with `POST`, `PUT`, `PATCH`, and `DELETE` requests.
 
-`apiFetch` has a deadline of its own: 15 s, or the caller's `timeoutMs` (40 s for plan generation, 5 s for logout), and a request past it rejects with "Request timed out. Please try again." Both it and the dashboard's reads go through `src/lib/network.js`'s `fetchWithTimeout`.
+`apiFetch` has a deadline of its own: 15 s, or the caller's `timeoutMs` (20 s for plan generation, 5 s for logout), and a request past it rejects with "Request timed out. Please try again." Both it and the dashboard's reads go through `src/lib/network.js`'s `fetchWithTimeout`.
 
 ## Bundle Notes
 
