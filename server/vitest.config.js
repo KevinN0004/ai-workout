@@ -12,10 +12,11 @@ export default defineConfig({
     // on, which surfaced as intermittent 500s on dashboard write routes.
     // Serialize files so DB state stays owned by one suite at a time.
     fileParallelism: false,
-    // Refuses to run against a non-local database. Suites truncate app_users
-    // with no `where`, and every relation cascades, so a server/.env pointing
-    // at staging or production would lose every account.
-    // See the file for why it has no escape hatch.
+    // The suite runs in its own database, `_test` after the configured name,
+    // on a local server only: suites truncate app_users with no `where`, and
+    // every relation cascades. globalSetup creates and migrates it once, and the
+    // setup file points each worker at it (decision record 0019).
+    globalSetup: ["./vitest.database.js"],
     setupFiles: ["./vitest.setup.js"],
     coverage: {
       provider: "v8",
