@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 // The dashboard shell. Most of it is wiring, but three things in it decide
 // what a visitor is told: which session is named as their next one, how long
@@ -247,6 +247,26 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+});
+
+// React.lazy loads each view the first time the page renders it. Loading them all here
+// keeps a view from arriving late into whichever test happened to render it first.
+beforeAll(async () => {
+  for (const [dashView, testId] of [
+    ["summary", "summary-view"],
+    ["workouts", "workouts-view"],
+    ["calories", "calories-view"],
+    ["plans", "plans-view"],
+    ["meal", "meal-view"],
+    ["tips", "tips-view"],
+    ["settings", "settings-view"],
+    ["home", "home-view"]
+  ]) {
+    const { unmount } = renderPage({ dashView, workoutModalOpen: true });
+    await screen.findByTestId(testId);
+    await screen.findByTestId("workout-modal");
+    unmount();
+  }
 });
 
 describe("DashboardPage", () => {

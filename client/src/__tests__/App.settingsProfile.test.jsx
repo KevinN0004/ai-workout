@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import App from "../App";
 
 // Drives the assembled feature the way a signed-in visitor does: land on
@@ -84,6 +84,8 @@ const openSettings = async () => {
   window.history.pushState({}, "", "/dashboard/settings");
   render(<App />);
   await waitFor(() => expect(screen.queryByRole("tablist")).toBeTruthy(), { timeout: 5000 });
+  // The dashboard and readings are still on their way; let them arrive inside act.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 };
 
 // Reads the value cell beside a row label, distinguishing the label element
@@ -96,6 +98,15 @@ const rowValue = (label) => {
 
 const profilePost = () =>
   calls.find((c) => c.url.includes("/api/profile") && c.opts?.method === "POST");
+
+// The dashboard and the settings view are lazy. Loading them once here keeps them
+// from arriving late into whichever test happened to open the page first.
+beforeAll(async () => {
+  stubApi();
+  await openSettings();
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 beforeEach(() => {
   vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-GB"]);

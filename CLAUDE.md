@@ -306,6 +306,10 @@ expected symptom of switching sides, not a broken container
   `--sequence.seed=N` replays it, and the fix is a test that stands alone, never a rerun.
   Wait for anything lazy with `findBy`, and give a test that spends a shared rate-limit
   counter its own app ([0020](docs/adr/0020-tests-run-shuffled.md)).
+- **A client test that prints a console error or warning fails** (`client/src/test/setup.js`).
+  Fix it at its source, load a lazy part once in `beforeAll`, and replace the console method
+  with a spy only where a test expects the output
+  ([0021](docs/adr/0021-a-test-that-prints-fails.md)).
 - **Coverage is measured, not estimated.** Run `npm run test:coverage`, not `npm test`,
   before claiming a change is ready: CI runs `test:coverage`, and `npm test` runs no
   coverage at all. Each side's floors are in `client/vite.config.js` and

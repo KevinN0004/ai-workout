@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import HealthCard from "../HealthCard";
@@ -139,8 +139,10 @@ describe("HealthCard", () => {
     health.openHealthConnectSettings.mockRejectedValue(new Error("no settings screen"));
     render(<HealthCard />);
     fireEvent.click(await screen.findByRole("button", { name: "Open Health Connect settings" }));
-    fireEvent(document, new Event("visibilitychange"));
-    await vi.waitFor(() => expect(health.checkAuthorization).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      fireEvent(document, new Event("visibilitychange"));
+    });
+    expect(health.checkAuthorization).toHaveBeenCalledTimes(2);
     expect(health.requestAuthorization).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Connect" })).toBeTruthy();
     writing.mockRestore();

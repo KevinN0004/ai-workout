@@ -426,9 +426,9 @@ describe("useDashboardData", () => {
       const { result } = render();
       await waitFor(() => expect(result.current.dashboard).toBeTruthy());
 
-      result.current.clearDashboardDataState();
+      act(() => result.current.clearDashboardDataState());
 
-      await waitFor(() => expect(result.current.dashboard).toBeNull());
+      expect(result.current.dashboard).toBeNull();
       expect(result.current.dashError).toBe("");
     });
 
@@ -1434,7 +1434,7 @@ describe("ambient data", () => {
         setGoalForm
       });
 
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
       const afterReturn = fetchMock.mock.calls.filter(([u]) =>
         String(u).includes("open-meteo")
       ).length;

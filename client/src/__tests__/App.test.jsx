@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 // Each holder keeps the props its page was last rendered with, and is read only
 // after that page has rendered; a test that empties one sets it back to null.
@@ -135,6 +135,16 @@ const useLocale = (locale) => {
 };
 
 describe("App", () => {
+  // React.lazy loads the planner the first time the home page renders it. Loading it
+  // here keeps it from arriving late into whichever test happened to render it first.
+  beforeAll(async () => {
+    stubSession(sessionResponse({}, false));
+    const { unmount } = await renderSettled("/");
+    await screen.findByTestId("planner");
+    unmount();
+    vi.unstubAllGlobals();
+  });
+
   beforeEach(() => {
     home.props = /** @type {HomePageProps} */ (/** @type {unknown} */ (null));
     dash.props = /** @type {DashboardPageProps} */ (/** @type {unknown} */ (null));
@@ -157,18 +167,16 @@ describe("App", () => {
       ["/auth", "auth-page"],
       ["/dashboard", "dashboard-page"],
       ["/plan", "workout-result-page"]
-    ])("%s renders its page", (path, testId) => {
-      setPath(path);
-      render(<App />);
+    ])("%s renders its page", async (path, testId) => {
+      await renderSettled(path);
 
       expect(screen.getByTestId(testId)).toBeInTheDocument();
     });
 
-    test("follows the browser's back button", () => {
+    test("follows the browser's back button", async () => {
       // The route is component state, so without the popstate listener the
       // page would stay put while the URL changed underneath it.
-      setPath("/");
-      render(<App />);
+      await renderSettled("/");
       expect(screen.getByTestId("home-page")).toBeInTheDocument();
 
       act(() => {
@@ -179,22 +187,20 @@ describe("App", () => {
       expect(screen.getByTestId("auth-page")).toBeInTheDocument();
     });
 
-    test("stops listening once it is gone", () => {
+    test("stops listening once it is gone", async () => {
       // React no longer complains about setting state after unmount, so a
       // leaked listener is invisible from the outside -- the removal itself is
       // what has to be asserted.
       const removed = vi.spyOn(window, "removeEventListener");
-      setPath("/");
-      const { unmount } = render(<App />);
+      const { unmount } = await renderSettled("/");
 
       unmount();
 
       expect(removed.mock.calls.some(([type]) => type === "popstate")).toBe(true);
     });
 
-    test("a trailing slash on the dashboard is normalised away", () => {
-      setPath("/");
-      render(<App />);
+    test("a trailing slash on the dashboard is normalised away", async () => {
+      await renderSettled("/");
 
       act(() => home.props.go("/dashboard/"));
 
@@ -202,9 +208,8 @@ describe("App", () => {
       expect(screen.getByTestId("dashboard-page")).toBeInTheDocument();
     });
 
-    test("any other path is navigated to as given", () => {
-      setPath("/");
-      render(<App />);
+    test("any other path is navigated to as given", async () => {
+      await renderSettled("/");
 
       act(() => home.props.go("/auth"));
 
@@ -218,35 +223,31 @@ describe("App", () => {
       ["/dashboard/meal", "meal"],
       ["/dashboard/workouts", "workouts"],
       ["/dashboard/settings", "settings"]
-    ])("%s opens the %s view", (path, expected) => {
-      setPath(path);
-      render(<App />);
+    ])("%s opens the %s view", async (path, expected) => {
+      await renderSettled(path);
 
       expect(dash.props.dashView).toBe(expected);
     });
 
-    test("a dashboard path it does not recognise leaves the view alone", () => {
+    test("a dashboard path it does not recognise leaves the view alone", async () => {
       // The route still renders the dashboard; only the view selection is
       // skipped, so the visitor keeps whichever view they were on.
-      setPath("/dashboard/not-a-view");
-      render(<App />);
+      await renderSettled("/dashboard/not-a-view");
 
       expect(screen.getByTestId("dashboard-page")).toBeInTheDocument();
       expect(dash.props.dashView).toBe("summary");
     });
 
-    test("a slug naming an inherited member opens the summary", () => {
+    test("a slug naming an inherited member opens the summary", async () => {
       // As a view, Object itself is a function, and a function as dashView
       // turns off the summary's weather and air-quality load.
-      setPath("/dashboard/constructor");
-      render(<App />);
+      await renderSettled("/dashboard/constructor");
 
       expect(dash.props.dashView).toBe("summary");
     });
 
-    test("navigating between dashboard views follows the URL", () => {
-      setPath("/dashboard");
-      render(<App />);
+    test("navigating between dashboard views follows the URL", async () => {
+      await renderSettled("/dashboard");
       expect(dash.props.dashView).toBe("summary");
 
       act(() => dash.props.go("/dashboard/tips"));
@@ -262,9 +263,8 @@ describe("App", () => {
       vi.useRealTimers();
     });
 
-    test("the goals form starts with no target weight, 2,200 calories and 3 workouts", () => {
-      setPath("/dashboard/calories");
-      render(<App />);
+    test("the goals form starts with no target weight, 2,200 calories and 3 workouts", async () => {
+      await renderSettled("/dashboard/calories");
 
       expect(dash.props.goalForm).toEqual({
         targetWeight: "",
@@ -273,11 +273,10 @@ describe("App", () => {
       });
     });
 
-    test("the progress form starts blank, dated today", () => {
+    test("the progress form starts blank, dated today", async () => {
       vi.useFakeTimers({ toFake: ["Date"] });
       vi.setSystemTime(new Date(2026, 2, 1, 12, 0, 0));
-      setPath("/dashboard/calories");
-      render(<App />);
+      await renderSettled("/dashboard/calories");
 
       expect(dash.props.progressForm).toEqual({
         date: "2026-03-01",
@@ -1064,10 +1063,9 @@ describe("App", () => {
     test.each([
       ["an imperial visitor", "en-US", "ft", "lb"],
       ["a metric visitor", "en-GB", "cm", "kg"]
-    ])("%s starts in their own units", (_label, locale, heightUnit, weightUnit) => {
+    ])("%s starts in their own units", async (_label, locale, heightUnit, weightUnit) => {
       useLocale(locale);
-      setPath("/");
-      render(<App />);
+      await renderSettled("/");
 
       expect(home.props.heightUnit).toBe(heightUnit);
       expect(home.props.weightUnit).toBe(weightUnit);
@@ -1084,10 +1082,9 @@ describe("App", () => {
       expect(auth.props.signupWeightUnit).toBe(weightUnit);
     });
 
-    test("resetting the profile returns to those units rather than the last ones", () => {
+    test("resetting the profile returns to those units rather than the last ones", async () => {
       useLocale("en-US");
-      setPath("/");
-      render(<App />);
+      await renderSettled("/");
 
       act(() => home.props.setHeightUnit("cm"));
       act(() => home.props.setWeightUnit("kg"));
@@ -1099,10 +1096,9 @@ describe("App", () => {
       expect(home.props.weightUnit).toBe("lb");
     });
 
-    test("resetting a metric visitor returns them to metric", () => {
+    test("resetting a metric visitor returns them to metric", async () => {
       useLocale("en-GB");
-      setPath("/");
-      render(<App />);
+      await renderSettled("/");
 
       act(() => home.props.setHeightUnit("ft"));
       act(() => home.props.onResetPersonalFlow());
@@ -1111,9 +1107,8 @@ describe("App", () => {
       expect(home.props.weightUnit).toBe("kg");
     });
 
-    test("resetting clears what was typed and returns to the basic form", () => {
-      setPath("/");
-      render(<App />);
+    test("resetting clears what was typed and returns to the basic form", async () => {
+      await renderSettled("/");
       act(() =>
         home.props.onPersonalChange(
           /** @type {import("react").ChangeEvent<HTMLInputElement>} */ (
@@ -1132,9 +1127,8 @@ describe("App", () => {
   });
 
   describe("editing the profile", () => {
-    test("each field is set by its own name", () => {
-      setPath("/");
-      render(<App />);
+    test("each field is set by its own name", async () => {
+      await renderSettled("/");
 
       act(() =>
         home.props.onPersonalChange(
@@ -1155,9 +1149,8 @@ describe("App", () => {
       expect(home.props.personal.sex).toBe("female");
     });
 
-    test("setting one field leaves the others alone", () => {
-      setPath("/");
-      render(<App />);
+    test("setting one field leaves the others alone", async () => {
+      await renderSettled("/");
       act(() =>
         home.props.onPersonalChange(
           /** @type {import("react").ChangeEvent<HTMLInputElement>} */ (

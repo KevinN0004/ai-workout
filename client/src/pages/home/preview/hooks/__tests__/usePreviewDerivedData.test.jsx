@@ -1042,7 +1042,8 @@ describe("usePreviewDerivedData", () => {
     test("an environment with no working Intl assumes US rather than throwing", () => {
       vi.spyOn(navigator, "languages", "get").mockReturnValue(["en"]);
       vi.spyOn(navigator, "language", "get").mockReturnValue("en");
-      vi.spyOn(Intl, "DateTimeFormat").mockImplementation(() => {
+      // A function, not an arrow: the hook calls it with `new`.
+      vi.spyOn(Intl, "DateTimeFormat").mockImplementation(function unavailable() {
         throw new Error("Intl unavailable");
       });
 
