@@ -186,7 +186,9 @@ describe("Dashboard integration flows", () => {
     render(<DashboardHarness />);
 
     await user.click(screen.getByRole("button", { name: /add workout/i }));
-    expect(screen.getByRole("heading", { name: /log workout/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: /log workout/i }, LAZY_VIEW)
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^cancel$/i }));
 
@@ -198,7 +200,7 @@ describe("Dashboard integration flows", () => {
     render(<DashboardHarness />);
 
     await user.click(screen.getByRole("button", { name: /add workout/i }));
-    const modalTitle = screen.getByRole("heading", { name: /log workout/i });
+    const modalTitle = await screen.findByRole("heading", { name: /log workout/i }, LAZY_VIEW);
     const modal = /** @type {HTMLElement} */ (modalTitle.closest(".modal"));
     const modalQueries = within(modal);
     await user.type(modalQueries.getByLabelText(/duration \(minutes\)/i), "45");
@@ -213,7 +215,7 @@ describe("Dashboard integration flows", () => {
     render(<DashboardHarness />);
 
     await user.click(screen.getByRole("button", { name: /add workout/i }));
-    const modalTitle = screen.getByRole("heading", { name: /log workout/i });
+    const modalTitle = await screen.findByRole("heading", { name: /log workout/i }, LAZY_VIEW);
     const modal = /** @type {HTMLElement} */ (modalTitle.closest(".modal"));
     const modalQueries = within(modal);
     await user.type(modalQueries.getByLabelText(/duration \(minutes\)/i), "45");
