@@ -1,5 +1,7 @@
 # Plateau and Effort Trends Implementation Plan
 
+Status: **applied** 2026-12-26, in #601 (`1761cc9`) and #602 (`8cb59d0`).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Logs' Progress panel names the lifts that stopped improving and the lifts that feel harder at the same weight.
