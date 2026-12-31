@@ -94,6 +94,9 @@ export default defineConfig({
     setupFiles: "./src/test/setup.js",
     // Suites may use describe / test / expect without importing them.
     globals: true,
+    // A new order every run, so a test that leans on another fails. The run
+    // prints its seed; --sequence.seed=N replays it (decision record 0020).
+    sequence: { shuffle: true },
     coverage: {
       provider: "v8",
       // Everything under src is measured. Only the tests and their setup are

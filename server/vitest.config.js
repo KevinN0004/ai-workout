@@ -18,6 +18,9 @@ export default defineConfig({
     // setup file points each worker at it (decision record 0019).
     globalSetup: ["./vitest.database.js"],
     setupFiles: ["./vitest.setup.js"],
+    // A new order every run, so a test that leans on another fails. The run
+    // prints its seed; --sequence.seed=N replays it (decision record 0020).
+    sequence: { shuffle: true },
     coverage: {
       provider: "v8",
       // Everything under src is measured. Only the tests themselves, the

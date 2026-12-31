@@ -289,13 +289,16 @@ describe("without the webhook's settings", () => {
   });
 });
 
-// Last, since the limit's window outlasts the file.
+// Its own app, so the flood spends that app's 120 a minute and not the one every
+// other test here shares.
 describe("the webhook's own limit", () => {
   test("a flood is cut off at 120 requests a minute", async () => {
+    vi.resetModules();
+    const { app: floodedApp } = await import("../../../index.js");
     /** @type {import("supertest").Response | undefined} */
     let last;
     for (let count = 0; count < 121; count += 1) {
-      last = await request(app).get("/webhooks/strava?hub.verify_token=x&hub.challenge=c");
+      last = await request(floodedApp).get("/webhooks/strava?hub.verify_token=x&hub.challenge=c");
     }
     // The loop runs 121 times, so it is set.
     expect(/** @type {import("supertest").Response} */ (last).status).toBe(429);

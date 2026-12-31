@@ -308,6 +308,9 @@ npm run test -w client
 npm run test -w server
 ```
 
+Both suites run in a new order every time and print the seed they used. To replay a
+failure, add `-- --sequence.seed=N`.
+
 The server tests need a running Postgres; without one, about a hundred of them fail
 with `Can't reach database server`, which is environmental, not a regression. They run
 in their own database, the configured one with `_test` on its name, so a run never

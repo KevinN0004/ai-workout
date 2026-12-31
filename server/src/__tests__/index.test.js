@@ -242,10 +242,19 @@ describe("server routes", () => {
     expect(typeof body.dependencies.errorTracking.provider).toBe("string");
   });
 
-  // Anonymous access and the anonymous quota share one per-IP limiter bucket, so
-  // they are asserted together rather than in two order-dependent tests.
+  // Its own app, so no other test here has spent any of the free quota. Anonymous
+  // access and the quota share one per-IP limiter bucket, so they are asserted
+  // together.
   test("POST /api/generate serves anonymous callers until the free quota runs out", async () => {
-    const csrfResponse = await fetch(`${baseUrl}/api/csrf-token`);
+    vi.resetModules();
+    const { app: freshApp } = await import("../index.js");
+    const freshServer = freshApp.listen(0);
+    await new Promise((resolve) => freshServer.once("listening", resolve));
+    // A server listening on a port reports its address as an AddressInfo.
+    const { port } = /** @type {import("node:net").AddressInfo} */ (freshServer.address());
+    const freshUrl = `http://127.0.0.1:${port}`;
+
+    const csrfResponse = await fetch(`${freshUrl}/api/csrf-token`);
     const csrfPayload = /** @type {CsrfTokenResponse} */ (await csrfResponse.json());
     const csrfToken = String(csrfPayload?.csrfToken || "");
     const csrfCookie = extractCookieFromHeader(csrfResponse.headers.get("set-cookie"), "csrfToken");
@@ -254,7 +263,7 @@ describe("server routes", () => {
     process.env.GEMINI_API_KEY = "";
 
     const callGenerate = () =>
-      fetch(`${baseUrl}/api/generate`, {
+      fetch(`${freshUrl}/api/generate`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -294,6 +303,7 @@ describe("server routes", () => {
       } else {
         process.env.GEMINI_API_KEY = previousApiKey;
       }
+      await new Promise((resolve) => freshServer.close(resolve));
     }
   });
 

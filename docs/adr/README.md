@@ -37,3 +37,4 @@ wording. Only references to other places in `CLAUDE.md`, and one miscount, were 
 | [0017](0017-type-checking-through-jsdoc.md)     | Type-check JavaScript through JSDoc, one file at a time                                |
 | [0018](0018-no-edge-cache.md)                   | Put no edge cache in front of the outside-service routes                               |
 | [0019](0019-server-tests-own-database.md)       | Run the server tests in their own database                                             |
+| [0020](0020-tests-run-shuffled.md)              | Run both suites in a shuffled order                                                    |

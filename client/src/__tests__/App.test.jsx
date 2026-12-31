@@ -138,6 +138,7 @@ describe("App", () => {
   beforeEach(() => {
     home.props = /** @type {HomePageProps} */ (/** @type {unknown} */ (null));
     dash.props = /** @type {DashboardPageProps} */ (/** @type {unknown} */ (null));
+    planner.props = /** @type {PlannerSetupModalProps} */ (/** @type {unknown} */ (null));
     stubSession(sessionResponse({}, false));
     // A signed-in test keeps its user on the device; the next test starts
     // with none, or a session check with no answer would sign that user in.
@@ -1179,10 +1180,11 @@ describe("App", () => {
   });
 
   describe("opening the planner from the profile", () => {
-    test("clears whatever the last plan left behind", () => {
+    test("clears whatever the last plan left behind", async () => {
       setPath("/");
       render(<App />);
       act(() => home.props.openPlannerFromProfile());
+      await screen.findByTestId("planner");
       const original = planner.props.form.goal;
 
       act(() =>
@@ -1201,13 +1203,13 @@ describe("App", () => {
       expect(planner.props.form.goal).toBe(original);
     });
 
-    test("shows the planner", () => {
+    test("shows the planner", async () => {
       setPath("/");
       render(<App />);
 
       act(() => home.props.openPlannerFromProfile());
 
-      expect(screen.getByTestId("planner")).toBeInTheDocument();
+      expect(await screen.findByTestId("planner")).toBeInTheDocument();
     });
 
     // PlannerSetupModal offers days, duration, level and injuries -- never the
@@ -1230,10 +1232,8 @@ describe("App", () => {
       act(() => dash.props.openPlannerFromProfile());
 
       // Read from dash.props, not planner.props: the DashboardPage mock does not
-      // render props.plannerModal, so planner.props would be whatever the last
-      // HomePage-based test left behind. That stale value is the default goal,
-      // which means the fallback assertion below would pass against code that
-      // never reads the profile at all.
+      // render props.plannerModal, so the planner never renders here and
+      // planner.props stays null.
       expect(dash.props.form.goal).toBe("Recovery");
     });
 
@@ -1451,6 +1451,7 @@ describe("App", () => {
       await renderSettled("/");
 
       act(() => home.props.openPlannerFromProfile());
+      await screen.findByTestId("planner");
       await act(async () =>
         planner.props.onSubmit(
           /** @type {import("react").MouseEvent<HTMLButtonElement>} */ (
