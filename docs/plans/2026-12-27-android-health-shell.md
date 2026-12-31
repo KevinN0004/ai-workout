@@ -1,5 +1,7 @@
 # Android Health Shell Implementation Plan
 
+Status: **applied** 2026-12-29, in #605 (`40221fb`) and #609 (`79ade5c`).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** An Android app that shows the live site and, in Summary, the last 7 days of steps, heart rate and sleep from Health Connect.
