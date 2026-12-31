@@ -179,17 +179,29 @@ export const defaultPersonalForm = {
   notes: ""
 };
 
-/** @type {Record<string, string>} */
+/**
+ * Every dashboard view, by the name its URL carries: one per branch of
+ * DashboardPage's renderActiveDashboardView. "summary" is /dashboard itself.
+ */
+export const DASHBOARD_VIEWS = [
+  "summary",
+  "workouts",
+  "calories",
+  "plans",
+  "meal",
+  "tips",
+  "settings",
+  "home"
+];
+
+/**
+ * The view a "/dashboard/<slug>" URL names: each view under its own name, and no
+ * slug at all as the summary.
+ * @type {Record<string, string>}
+ */
 export const DASHBOARD_ROUTE_VIEW_MAP = {
   "": "summary",
-  summary: "summary",
-  workouts: "workouts",
-  calories: "calories",
-  plans: "plans",
-  meal: "meal",
-  tips: "tips",
-  settings: "settings",
-  home: "home"
+  ...Object.fromEntries(DASHBOARD_VIEWS.map((view) => [view, view]))
 };
 
 export const DASHBOARD_CACHE_PREFIX = "ai-workout-dashboard-cache-v1";
