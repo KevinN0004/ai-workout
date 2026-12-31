@@ -11,8 +11,8 @@
  * refreshers, the time formatter, and three shortcuts.
  * @typedef {object} DashboardAtAGlanceProps
  * @property {(import("../../../lib/dashboard.js").Dashboard["workouts"][number] & { context: string, parsedDate?: Date }) | null} nextWorkout
- * @property {number} caloriesGap
- * @property {number} avgCalories
+ * @property {number | null} caloriesGap
+ * @property {number | null} avgCalories
  * @property {number} calorieGoal
  * @property {DashboardData["weatherLoading"]} weatherLoading
  * @property {NonNullable<DashboardData["weatherData"]>["recommendation"] | null} weatherRecommendation
@@ -108,14 +108,18 @@ export default function DashboardAtAGlance({
           </div>
           <div className="card-section-body">
             <p className="dashboard-glance-value">
-              {caloriesGap === 0
-                ? "On target"
-                : caloriesGap > 0
-                  ? `${caloriesGap} under target`
-                  : `${Math.abs(caloriesGap)} over target`}
+              {caloriesGap === null
+                ? "No calories logged"
+                : caloriesGap === 0
+                  ? "On target"
+                  : caloriesGap > 0
+                    ? `${caloriesGap} under target`
+                    : `${Math.abs(caloriesGap)} over target`}
             </p>
             <p className="muted">
-              Avg {Math.round(avgCalories)} / goal {calorieGoal} kcal
+              {avgCalories === null
+                ? `Goal ${calorieGoal} kcal`
+                : `Avg ${Math.round(avgCalories)} / goal ${calorieGoal} kcal`}
             </p>
           </div>
         </article>

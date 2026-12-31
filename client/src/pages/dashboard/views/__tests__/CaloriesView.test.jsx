@@ -101,6 +101,15 @@ describe("CaloriesView", () => {
       expect(screen.getByText("2350")).toBeInTheDocument();
     });
 
+    test("with no calories logged, shows no average and no verdict", () => {
+      renderView({ avgCalories: null, calorieDelta: null });
+
+      for (const label of ["Avg (7 days)", "Delta"]) {
+        expect(screen.getByText(label).nextElementSibling).toHaveTextContent("--");
+      }
+      expect(screen.queryByText("On track")).toBeNull();
+    });
+
     test.each([
       ["over the target", 150, "+150"],
       ["on the target", 0, "On track"],

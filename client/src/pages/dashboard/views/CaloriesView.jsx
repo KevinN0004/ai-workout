@@ -87,7 +87,7 @@ export default function CaloriesView({
             <div className="goal-stat-row">
               <div>
                 <p className="muted">Avg (7 days)</p>
-                <h3>{Math.round(avgCalories)}</h3>
+                <h3>{avgCalories === null ? "--" : Math.round(avgCalories)}</h3>
               </div>
               <div>
                 <p className="muted">Target</p>
@@ -95,7 +95,13 @@ export default function CaloriesView({
               </div>
               <div>
                 <p className="muted">Delta</p>
-                <h3>{calorieDelta <= 0 ? "On track" : `+${calorieDelta}`}</h3>
+                <h3>
+                  {calorieDelta === null
+                    ? "--"
+                    : calorieDelta <= 0
+                      ? "On track"
+                      : `+${calorieDelta}`}
+                </h3>
               </div>
             </div>
             <div className="chart-card">

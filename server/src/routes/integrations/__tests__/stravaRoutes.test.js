@@ -413,10 +413,11 @@ describe("POST /api/integrations/strava/sync", () => {
     expect(response.body).toEqual({ error: "rate_limited" });
   });
 
-  test("without Strava on the server it is a 404", async () => {
-    await request(buildApp({ configured: false }).app)
-      .post(SYNC)
-      .expect(404);
+  test("without Strava on the server it is skipped", async () => {
+    const { app, service } = buildApp({ configured: false });
+    const response = await request(app).post(SYNC).expect(200);
+    expect(response.body).toEqual({ skipped: true });
+    expect(service.sync).not.toHaveBeenCalled();
   });
 
   test("needs a session", async () => {

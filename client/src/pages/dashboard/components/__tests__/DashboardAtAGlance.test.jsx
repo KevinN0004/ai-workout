@@ -121,6 +121,13 @@ describe("DashboardAtAGlance", () => {
       expect(headline("calories")).toBe(expected);
     });
 
+    test("says when nothing is logged, rather than a gap from zero", () => {
+      renderGlance({ avgCalories: null, caloriesGap: null, calorieGoal: 2200 });
+
+      expect(headline("calories")).toBe("No calories logged");
+      expect(note("calories")).toBe("Goal 2200 kcal");
+    });
+
     test("rounds the average but shows the goal as given", () => {
       renderGlance({ avgCalories: 1999.6, calorieGoal: 2200 });
 

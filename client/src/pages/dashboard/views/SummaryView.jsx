@@ -14,6 +14,10 @@ import "./SummaryView.css";
 /** @typedef {import("../DashboardPage.jsx").DashboardMetrics} DashboardMetrics */
 /** @typedef {import("../DashboardPage.jsx").DashboardProgression} DashboardProgression */
 
+// A figure with nothing logged behind it shows as "--", not as 0.
+/** @param {number | null | undefined} value */
+const roundOrDash = (value) => (value === null || value === undefined ? "--" : Math.round(value));
+
 // How each planned day of the week reads, in words and the trend badge's tone.
 // A rest day, or a training day before the plan was saved, is not listed.
 /** @type {Record<string, { text: string, tone: string }>} */
@@ -436,7 +440,7 @@ export default function SummaryView({
             <div>
               <p className="muted">Avg calories</p>
               <div className="summary-stat-main">
-                <h3>{Math.round(avgCalories)}</h3>
+                <h3>{avgCalories === null ? "--" : Math.round(avgCalories)}</h3>
                 {renderTrendBadge(weeklyTrends?.calories, {
                   suffix: "vs last week",
                   unit: "kcal"
@@ -488,7 +492,7 @@ export default function SummaryView({
           </div>
           <div className="progress-block">
             <div className="progress-label">
-              Calories ({Math.round(avgCalories)}/{calorieGoal})
+              Calories ({avgCalories === null ? "--" : Math.round(avgCalories)}/{calorieGoal})
             </div>
             <div className="progress-bar">
               <span style={{ width: `${calorieProgress}%` }} />
@@ -568,11 +572,11 @@ export default function SummaryView({
             </div>
             <div>
               <p className="muted">Avg calories</p>
-              <h3>{Math.round(activeTrend?.avgCalories || 0)}</h3>
+              <h3>{roundOrDash(activeTrend?.avgCalories)}</h3>
             </div>
             <div>
               <p className="muted">Recovery score</p>
-              <h3>{Math.round(activeTrend?.avgRecovery || 0)}</h3>
+              <h3>{roundOrDash(activeTrend?.avgRecovery)}</h3>
             </div>
           </div>
         </section>

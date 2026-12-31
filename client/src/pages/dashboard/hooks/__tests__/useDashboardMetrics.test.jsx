@@ -496,10 +496,12 @@ describe("useDashboardMetrics", () => {
       expect(metrics.calorieGoal).toBe(1800);
     });
 
-    test("an empty week averages to zero rather than dividing by no days", () => {
+    test("a week with no calories logged has no average, delta or comparison", () => {
       const metrics = render();
 
-      expect(metrics.avgCalories).toBe(0);
+      expect(metrics.avgCalories).toBeNull();
+      expect(metrics.calorieDelta).toBeNull();
+      expect(metrics.weeklyTrends.calories).toBeNull();
       expect(Number.isFinite(metrics.calorieProgress)).toBe(true);
       expect(metrics.calorieProgress).toBe(0);
     });
@@ -642,17 +644,13 @@ describe("useDashboardMetrics", () => {
       expect(metrics.trendRanges.week.activeDays).toBe(2);
     });
 
-    test("an empty week averages calories to zero rather than NaN", () => {
+    test("a range with nothing logged has no calorie average and no recovery score", () => {
+      // Absent is not zero, and it is not "on target" either.
       const metrics = render();
-      expect(metrics.trendRanges.week.avgCalories).toBe(0);
-    });
 
-    test("an untracked day scores as rested rather than as zero recovery", () => {
-      // With nothing logged the score is 78 with the 8-point rest bonus and no
-      // penalties: 86. Zero would read as a week of total exhaustion, which is
-      // the opposite of what no data means.
-      const metrics = render();
-      expect(metrics.trendRanges.week.avgRecovery).toBe(86);
+      expect(metrics.trendRanges.week.avgCalories).toBeNull();
+      expect(metrics.trendRanges.week.avgRecovery).toBeNull();
+      expect(metrics.trendRanges.week.recoverySeries).toEqual([]);
     });
 
     test("a hard training day scores lower than a rest day", () => {

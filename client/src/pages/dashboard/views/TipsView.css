@@ -149,7 +149,10 @@
 .tips-view .exercise-tile img {
   width: 100%;
   aspect-ratio: 16 / 10;
-  object-fit: cover;
+  /* Much of the art is black line drawing on a clear background, and its shape
+     varies: whole, on white. */
+  object-fit: contain;
+  background: #fff;
   display: block;
 }
 
@@ -230,7 +233,8 @@
 .exercise-modal-image {
   width: 100%;
   aspect-ratio: 4 / 3;
-  object-fit: cover;
+  object-fit: contain;
+  background: #fff;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   align-self: center;

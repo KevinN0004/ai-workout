@@ -54,8 +54,8 @@ const queryText = (value) => (typeof value === "string" ? value.trim().slice(0, 
 
 /**
  * Registers the five routes. `getStravaConfig` is read on every request, so
- * without Strava's settings each answers 404 but the state, which answers
- * `available: false`. Strava's return is a page load, not a fetch, so it always
+ * without Strava's settings the state answers `available: false`, a sync answers
+ * `skipped`, and the rest answer 404. Strava's return is a page load, not a fetch, so it always
  * redirects: to Settings with the result, or to sign-in without a session. The
  * sync answers its outcome with a 200, its error included, for Settings to show.
  *
@@ -149,7 +149,9 @@ export const registerStravaRoutes = (app, deps) => {
   });
 
   app.post(`${BASE}/sync`, requireAuth, async (req, res) => {
-    if (!getStravaConfig()) return notAvailable(res);
+    // The dashboard asks on every visit, so without Strava this is a skip, not a
+    // refusal the browser would log.
+    if (!getStravaConfig()) return res.json({ skipped: true });
     try {
       // Only a real true is Sync now; anything else is the dashboard's quiet sync.
       const manual = req.body?.manual === true;
