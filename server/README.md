@@ -21,7 +21,7 @@ The server is an Express API for AI Workout. It handles authentication, sessions
 
 ```text
 server/
-|-- scripts/                    # CLI entry points (migration runner, local Postgres)
+|-- scripts/                    # Migration runner, local Postgres, Strava webhook, db push guard
 |-- db/postgres/                # Postgres SQL migrations
 |-- prisma/schema.prisma        # Prisma model mapping for Postgres tables
 |-- src/
@@ -33,10 +33,10 @@ server/
 |   |   |-- postgres.js         # Postgres pool and readiness probe
 |   |   |-- prisma.js           # Prisma Client setup
 |   |   `-- postgresMigrations.js # Transactional SQL migration runner
-|   |-- middleware/             # Request context and error handling
+|   |-- middleware/             # Request context, request text checks and error handling
 |   |-- routes/                 # API route registration
 |   |-- repositories/           # All Prisma data access (see below)
-|   `-- services/               # Auth, sessions, validation, caching, external APIs
+|   `-- services/               # auth, dashboard, external, http, integrations, planning, platform
 `-- package.json
 ```
 
@@ -60,6 +60,8 @@ these; nothing else touches `prisma.*` directly.
 | `dashboardCollectionRepository.js` | Paginated reads for all three collections                    |
 | `userLookup.js`                    | UUID-or-legacy id resolution, for users — load-bearing       |
 | `rowValues.js`                     | Shared date, Decimal and JSON conversions                    |
+| `exerciseSetReads.js`              | Loads workouts' logged sets, up to a limit per read          |
+| `uniqueIndexRetry.js`              | Runs a save again when a concurrent one took its id          |
 
 Two conventions worth knowing before adding a write:
 
@@ -302,10 +304,10 @@ that answer comes quickly. Once written, a command is no longer bounded by it, s
   address return the same status and body, and the unknown-address path still verifies
   against a dummy hash so the two take comparable time. Returning early there would make
   the login form an oracle for which addresses are registered.
-- **Signup does not validate the shape of an email**, only that it is a non-empty string
-  of at most 254 characters (`signupBodySchema`). The address is a login identifier and
-  the app sends no mail, so this is a data-quality gap rather than a hole; adding a format
-  check would reject addresses existing rows may already hold.
+- **Signup checks the shape of an email**, lower-cased, against zod's address pattern
+  (`signupEmailSchema`), and answers its own message when it fails. Login does not, so an
+  account made before the check still signs in. The address is at most 254 characters
+  (`signupBodySchema`).
 - Request logging redacts common sensitive fields by default.
 
 ## Operational Notes

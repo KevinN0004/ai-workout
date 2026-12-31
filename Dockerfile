@@ -1,8 +1,8 @@
 # Builds one image that serves both the API and the client bundle.
 #
 # One image, not two, because the client cannot reach a cross-origin API:
-# every request it makes is a relative /api path and both cookies are
-# SameSite=Lax. See server/src/staticClient.js for the full reasoning. The
+# every request it makes to the server is a relative /api path and both cookies
+# are SameSite=Lax. See server/src/staticClient.js for the full reasoning. The
 # server serves client/dist itself, so this image is the whole deployable.
 #
 # Deliberately platform-agnostic. docker-compose.yml runs Postgres and Redis

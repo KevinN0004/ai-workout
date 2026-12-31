@@ -1,5 +1,7 @@
 # Browser-direct weather Implementation Plan
 
+Status: **applied** 2026-12-27, in #603 (`e944dd9`) and #604 (`7303a0a`).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** The dashboard's weather works on the live site, asked of Open-Meteo by the visitor's browser.

@@ -60,11 +60,11 @@ const toRate = (value, fallback = 0) => {
 // `queues: false`, which the guide's block leaves out.
 //
 // `urlQueryParams` is stricter than the guide: `false` rather than its deny
-// list. The weather and air-quality routes take the visitor's coordinates as
-// query parameters, and the server's own Open-Meteo request carries them too,
-// so with queries collected they reach the event's request URL and query
-// string and every outgoing-request breadcrumb. `false` drops the query from
-// all three, as the log lines drop it.
+// list. The air-quality route takes the visitor's coordinates as query
+// parameters, and its OpenAQ request carries them too, so with queries
+// collected they reach the event's request URL and query string and every
+// outgoing-request breadcrumb. `false` drops the query from all three, as the
+// log lines drop it.
 const PII_HEADER_DENY = ["forwarded", "-ip", "remote-", "via", "-user"];
 const DATA_COLLECTION = {
   userInfo: false,

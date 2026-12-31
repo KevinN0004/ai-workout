@@ -1,5 +1,7 @@
 # Plateau and effort trends (roadmap D3) design
 
+Status: **applied** 2026-12-26, in #601 (`1761cc9`) and #602 (`8cb59d0`).
+
 ## Goal
 
 Logs' Progress panel names the lifts that have stopped improving and the lifts that feel
