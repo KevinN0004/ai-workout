@@ -189,7 +189,7 @@ export default function useBodyModel({
   // server's (profileBodySchema), as the form's own bounds are.
   const ageValue = useMemo(() => toNumberOrNull(personal.age), [personal.age]);
   const hasValidName = Boolean(personal.name?.trim());
-  const hasValidAge = ageValue !== null && ageValue >= 10 && ageValue <= 120;
+  const hasValidAge = ageValue !== null && ageValue >= 16 && ageValue <= 120;
   const isPersonalComplete =
     hasValidName &&
     hasValidAge &&

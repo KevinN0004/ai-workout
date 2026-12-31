@@ -405,7 +405,7 @@ describe("absent and unusable inputs", () => {
 
     test.each([
       ["empty", ""],
-      ["too young", "9"],
+      ["too young", "15"],
       ["too old", "121"],
       ["unusable", "grown up"]
     ])("is incomplete with a %s age", (_label, age) => {
@@ -414,8 +414,8 @@ describe("absent and unusable inputs", () => {
       expect(base({ age }).isPersonalComplete).toBe(false);
     });
 
-    // The server's range, profileBodySchema's age (10 to 120).
-    test.each([["10"], ["120"]])("accepts an age of %s, at the boundary", (age) => {
+    // The server's range, profileBodySchema's age (16 to 120).
+    test.each([["16"], ["120"]])("accepts an age of %s, at the boundary", (age) => {
       expect(base({ age }).isPersonalComplete).toBe(true);
     });
   });

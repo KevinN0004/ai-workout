@@ -10,7 +10,7 @@ import { markUnanswered } from "../../../../lib/connection";
 /** @type {SettingsEditFormProps["fields"]} */
 const FIELDS = [
   { name: "name", label: "Name", type: "text", maxLength: 80 },
-  { name: "age", label: "Age", type: "number", bounds: [10, 120] },
+  { name: "age", label: "Age", type: "number", bounds: [16, 120] },
   { name: "sex", label: "Sex", type: "select", options: ["Female", "Male"] },
   {
     name: "heightCm",
@@ -76,7 +76,7 @@ describe("SettingsEditForm", () => {
     renderForm();
     const age = screen.getByLabelText("Age");
 
-    expect(age).toHaveAttribute("min", "10");
+    expect(age).toHaveAttribute("min", "16");
     expect(age).toHaveAttribute("max", "120");
   });
 

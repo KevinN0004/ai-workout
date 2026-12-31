@@ -404,7 +404,7 @@ export const buildProfile = (input = {}) => {
     firstName,
     lastName,
     name: fullName || rawName,
-    age: toNullableNumber(input.age, 10, 120),
+    age: toNullableNumber(input.age, 16, 120),
     heightCm: toNullableNumber(input.heightCm, 100, 260),
     weightKg: toNullableNumber(input.weightKg, 25, 400),
     sex: allowedSexes.has(input.sex) ? input.sex : "",

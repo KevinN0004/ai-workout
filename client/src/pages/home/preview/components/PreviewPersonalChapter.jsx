@@ -86,7 +86,7 @@ export default function PreviewPersonalChapter({
               name="age"
               value={getFieldValue("age")}
               type="number"
-              min="10"
+              min="16"
               max="120"
               readOnly
             />

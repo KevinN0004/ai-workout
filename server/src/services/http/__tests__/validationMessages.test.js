@@ -105,8 +105,8 @@ describe("request body messages", () => {
     [
       "a number under its floor",
       signupBodySchema,
-      signup({ profile: { ...profile, age: 5 } }),
-      "profile.age: Number must be greater than or equal to 10"
+      signup({ profile: { ...profile, age: 15 } }),
+      "profile.age: Number must be greater than or equal to 16"
     ],
     [
       "a number over its cap",
