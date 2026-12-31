@@ -98,7 +98,7 @@ from that list.
 
 Use `src/app/hooks/useApiClient.js` for unsafe requests. It ensures the CSRF cookie exists and sends `X-CSRF-Token` with `POST`, `PUT`, `PATCH`, and `DELETE` requests.
 
-`apiFetch` has a deadline of its own: 15 s, or the caller's `timeoutMs` (40 s for plan generation, 5 s for logout), and a request past it rejects with "Request timed out. Please try again." Both it and the dashboard's reads go through `src/lib/network.js`'s `fetchWithTimeout`.
+`apiFetch` has a deadline of its own: 15 s, or the caller's `timeoutMs` (20 s for plan generation, 5 s for logout), and a request past it rejects with "Request timed out. Please try again." Both it and the dashboard's reads go through `src/lib/network.js`'s `fetchWithTimeout`.
 
 ## Bundle Notes
 

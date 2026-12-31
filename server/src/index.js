@@ -380,9 +380,9 @@ const writeIpRateLimitWindowMs = toPositiveInt(
 );
 const writeIpRateLimitMax = toPositiveInt(process.env.WRITE_IP_RATE_LIMIT_MAX, 1000);
 // Requests to the routes that call an outside service, per IP, in an hour. The
-// quotas are the app's own: Open-Meteo allows its callers 10,000 a day and
-// OpenAQ 60 a minute, so the /api limit alone lets one IP spend Open-Meteo's
-// day in about eight hours. A dashboard visit takes two.
+// quotas are the app's own: OpenAQ allows its callers 60 a minute, so the /api
+// limit alone lets one IP use up that allowance for every visitor. A dashboard
+// load takes one, for the air quality.
 const upstreamIpRateLimitWindowMs = toPositiveInt(
   process.env.UPSTREAM_IP_RATE_LIMIT_WINDOW_MS,
   60 * 60 * 1000
@@ -879,7 +879,7 @@ const writeAccountLimiter = rateLimit({
   handler: saveLimitHandler("write_account")
 });
 
-// The routes that call Open-Meteo, OpenAQ, wger or TheMealDB for a request.
+// The routes that call OpenAQ, wger or TheMealDB for a request.
 const upstreamPaths = ["/api/air-quality", "/api/wger", "/api/mealdb"];
 
 // Keyed on the address, as apiLimiter is, so fresh sign-ups share one budget,
