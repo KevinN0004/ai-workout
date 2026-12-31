@@ -132,7 +132,7 @@ describe("settingsFields", () => {
       /** @type {Extract<SettingsField, { type: "number" }>} */ (
         profile.find((f) => f.name === "age")
       ).bounds
-    ).toEqual([10, 120]);
+    ).toEqual([16, 120]);
     expect(
       /** @type {Extract<SettingsField, { type: "number" }>} */ (
         profile.find((f) => f.name === "bodyFat")

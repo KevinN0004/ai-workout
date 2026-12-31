@@ -355,7 +355,7 @@ describe("HomePersonalStage", () => {
       renderStage({ isPersonalComplete: false });
 
       expect(
-        screen.getByText("Enter name, age, height, weight, and sex to continue.")
+        screen.getByText("Enter name, age (16 or older), height, weight, and sex to continue.")
       ).toBeInTheDocument();
       expect(button("Continue")).toBeDisabled();
     });

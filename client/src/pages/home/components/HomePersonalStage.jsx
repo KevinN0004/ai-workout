@@ -113,7 +113,7 @@ export default function HomePersonalStage({
             value={personal.age}
             onChange={onPersonalChange}
             type="number"
-            min="10"
+            min="16"
             max="120"
             placeholder="28"
           />
@@ -359,7 +359,7 @@ export default function HomePersonalStage({
         <div className="personal-footer full">
           {!isPersonalComplete && (
             <p className="muted personal-hint">
-              Enter name, age, height, weight, and sex to continue.
+              Enter name, age (16 or older), height, weight, and sex to continue.
             </p>
           )}
           <div className="stage-actions">

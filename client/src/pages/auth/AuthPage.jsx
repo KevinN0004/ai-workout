@@ -174,7 +174,7 @@ export default function AuthPage({
                     <input
                       name="age"
                       type="number"
-                      min="10"
+                      min="16"
                       max="120"
                       value={signupProfileForm.age}
                       onChange={onSignupProfileChange}

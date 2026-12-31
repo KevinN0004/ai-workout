@@ -142,7 +142,7 @@ const profileInputSchema = z
     firstName: optionalStringField(40),
     lastName: optionalStringField(60),
     name: optionalStringField(80),
-    age: optionalNullableNumberField(10, 120),
+    age: optionalNullableNumberField(16, 120),
     heightCm: optionalNullableNumberField(100, 260),
     weightKg: optionalNullableNumberField(25, 400),
     sex: z.union([z.enum(allowedSexValues), z.literal("")]).optional(),

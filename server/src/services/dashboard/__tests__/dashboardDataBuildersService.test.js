@@ -135,6 +135,11 @@ describe("defaultProfile", () => {
 });
 
 describe("buildProfile", () => {
+  test("keeps an age from 16 up and drops a younger one", () => {
+    expect(buildProfile({ age: 16 }).age).toBe(16);
+    expect(buildProfile({ age: 15 }).age).toBeNull();
+  });
+
   test("persists the training and lifestyle fields", () => {
     // "7 - 8 hours" has spaces around the hyphen -- that is the literal value
     // of the <option> in HomePersonalStage.jsx. An earlier version of this

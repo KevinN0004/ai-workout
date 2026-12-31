@@ -39,7 +39,7 @@ export const EDITABLE_TABS = ["profile", "training", "lifestyle"];
 const FIELDS_BY_TAB = {
   profile: [
     { name: "name", label: "Name", type: "text", maxLength: 80 },
-    { name: "age", label: "Age", type: "number", bounds: [10, 120] },
+    { name: "age", label: "Age", type: "number", bounds: [16, 120] },
     { name: "sex", label: "Sex", type: "select", options: sexOptions },
     // Bounds per unit, because the form renders in the visitor's locale units.
     // The metric ones are the server's (apiSchemaService.js), the pound range is
