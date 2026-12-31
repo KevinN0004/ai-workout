@@ -9,6 +9,7 @@ import {
   maxLoadText,
   newCard,
   newWorkoutForm,
+  rangeText,
   removeCard,
   removeSet,
   toExerciseSets,
@@ -297,5 +298,15 @@ describe("formatExerciseLine, in Logs", () => {
       "Pull-up: 0 reps | 0 kg | RPE 10"
     );
     expect(formatExerciseLine({ name: "Stretch", sets: [] }, "metric")).toBe("Stretch");
+  });
+});
+
+describe("rangeText", () => {
+  test.each([
+    [{ min: 8, max: 10 }, "8-10"],
+    [{ min: 30, max: 30 }, "30"],
+    [null, ""]
+  ])("%j reads %j", (range, text) => {
+    expect(rangeText(range)).toBe(text);
   });
 });

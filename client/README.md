@@ -90,9 +90,9 @@ Routing is handled in `src/App.jsx` with browser history state rather than a rou
 - `/dashboard/home` - Dashboard home view
 
 Every dashboard view except the summary is `React.lazy`-loaded and ships as its own
-chunk. Adding a view means adding it to `DASH_VIEW_TO_ROUTE` in `DashboardPage.jsx` and
-to `DASHBOARD_ROUTE_VIEW_MAP` in `lib/constants.js` — the first maps view to URL, the
-second maps URL back to view.
+chunk. Adding a view means adding its name to `DASHBOARD_VIEWS` in `lib/constants.js` and
+a branch to `renderActiveDashboardView` in `DashboardPage.jsx`; both URL maps are built
+from that list.
 
 ## API Access
 

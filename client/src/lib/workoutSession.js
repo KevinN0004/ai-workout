@@ -3,7 +3,7 @@
  * change to it, as pure functions of a session. Kept on the device by
  * activeSession.js, and saved at Finish through events.js's queueWorkout.
  */
-import { MAX_CARDS, MAX_LOAD_KG, MAX_SETS, fromLoadKg, toLoadKg } from "./exerciseSets";
+import { MAX_CARDS, MAX_LOAD_KG, MAX_SETS, fromLoadKg, rangeText, toLoadKg } from "./exerciseSets";
 import { getLocalDateKey, toNumberOrNull } from "./units";
 
 /**
@@ -299,14 +299,6 @@ export const goTo = (session, index) =>
   index >= 0 && index < session.exercises.length ? { ...session, current: index } : session;
 
 /**
- * A prescribed range as the cards write it: "8-10", or "30" when it is one
- * value; "" for none.
- * @param {{ min: number, max: number } | null} range
- */
-const rangeTextOf = (range) =>
-  range ? (range.min === range.max ? `${range.min}` : `${range.min}-${range.max}`) : "";
-
-/**
  * `session` with the exercise at `index` replaced by the one `prescription`
  * prescribes, after a swap in the plan (roadmap C4): its targets, sets and
  * rest, a new key, no load to suggest and no sets. An exercise with sets
@@ -326,8 +318,8 @@ export const replaceExercise = (session, index, prescription) => {
     kind: prescription.seconds ? "seconds" : "reps",
     perSide: prescription.perSide,
     targets: {
-      amount: rangeTextOf(prescription.reps ?? prescription.seconds),
-      rpe: rangeTextOf(prescription.targetRpe)
+      amount: rangeText(prescription.reps ?? prescription.seconds),
+      rpe: rangeText(prescription.targetRpe)
     },
     sets: []
   };

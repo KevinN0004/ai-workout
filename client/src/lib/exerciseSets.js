@@ -56,6 +56,14 @@ const nextKey = () => `set-log-${(lastKey += 1)}`;
 const newRow = (load = "") => ({ key: nextKey(), amount: "", load, rpe: "" });
 
 /**
+ * A prescribed range as a card writes it, in a field or its placeholder:
+ * "8-10", or "30" when it is one value; "" for none.
+ * @param {{ min: number, max: number } | null} range
+ */
+export const rangeText = (range) =>
+  range ? (range.min === range.max ? `${range.min}` : `${range.min}-${range.max}`) : "";
+
+/**
  * A card with `rows` empty rows. A plan day's card passes its name, kind,
  * per-side flag and targets; "Add exercise" passes nothing.
  * @param {Partial<Pick<ExerciseCard, "name" | "kind" | "perSide" | "targets">> & { rows?: number }} [fields]
