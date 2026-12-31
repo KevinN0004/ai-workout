@@ -1,5 +1,5 @@
 /**
- * The store behind index.js's rate limiters: counts in Redis when the session
+ * The store behind the rate limiters: counts in Redis when the session
  * store's client is ready, and in memory otherwise.
  */
 import { MemoryStore } from "express-rate-limit";
@@ -26,7 +26,7 @@ const defaultCreateRedisStore = ({ getClient, prefix }) =>
  * An express-rate-limit `Store` that counts in Redis when it is available and in
  * memory when it is not.
  *
- * The limiters in `index.js` are built at module scope, but Redis connects
+ * The limiters are built when `index.js` loads, but Redis connects
  * later inside `startServer()`, so a store cannot capture a client at
  * construction time. It resolves one per call through `getClient` instead, and
  * keeps counting in memory whenever there is none -- otherwise a Redis outage

@@ -5,10 +5,10 @@ import pino from "pino";
 import { describe, expect, test, vi } from "vitest";
 import { createRateLimitStore } from "../rateLimitStore.js";
 
-// The five limiters in index.js are built at module scope, but Redis connects
-// later inside startServer(). So the store cannot capture a client at
-// construction time -- it resolves one per call and must keep counting when
-// there is none, or a Redis outage turns every /api request into a 500.
+// The limiters are built when index.js loads, but Redis connects later inside
+// startServer(). So the store cannot capture a client at construction time --
+// it resolves one per call and must keep counting when there is none, or a
+// Redis outage turns every /api request into a 500.
 //
 // Each init is given only the window the store reads, and each fake client and
 // store holds only what the store calls.

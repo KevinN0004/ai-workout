@@ -143,8 +143,8 @@ const askForNotes = async ({ gemini, budgetSpent, fields, planText, toPositiveIn
  *
  * @param {import("express").Express} app
  * @param {GenerateDeps} deps `gemini` is the Gemini client, or null when GEMINI_API_KEY is
- *   unset. `toPositiveInt` is index.js's reader for a positive integer
- *   setting, which the two GEMINI_* limits go through.
+ *   unset. `toPositiveInt` reads a positive integer setting; the two GEMINI_*
+ *   limits go through it.
  */
 export const registerGenerateRoutes = (app, deps) => {
   const {

@@ -6,17 +6,16 @@
 import { existsSync } from "fs";
 import express from "express";
 import cors from "cors";
-import helmet from "helmet";
 import dotenv from "dotenv";
 import { GoogleGenAI } from "@google/genai";
-import { rateLimit } from "express-rate-limit";
-import { createHash } from "crypto";
 import pino from "pino";
 import { closePostgres, connectPostgres, getPostgresStatus } from "./db/postgres.js";
 import { connectPrisma, disconnectPrisma, prisma } from "./db/prisma.js";
 import { createShutdownHandler } from "./shutdown.js";
 import { createErrorHandler } from "./middleware/errorHandler.js";
 import { createRequestContextMiddleware } from "./middleware/requestContext.js";
+import { createRateLimiters } from "./middleware/rateLimiters.js";
+import { registerSecurityHeaders } from "./middleware/securityHeaders.js";
 import { reviveRequestText, refuseNulInUrl } from "./middleware/requestText.js";
 import { registerApiRoutes } from "./routes/registerApiRoutes.js";
 import { registerStravaWebhook } from "./routes/integrations/registerStravaWebhook.js";
@@ -38,7 +37,6 @@ import {
   workoutSessionBodySchema
 } from "./services/http/apiSchemaService.js";
 import { setErrorResponseTracker } from "./services/http/errorResponseService.js";
-import { requestLogPath } from "./services/http/requestLogPath.js";
 import { createExternalDataService } from "./services/external/externalDataService.js";
 import { initErrorTracking } from "./services/platform/errorTrackingService.js";
 import {
@@ -70,22 +68,19 @@ import {
   buildSavedExerciseEntry,
   buildWorkoutSessionEntry,
   defaultDashboard,
-  defaultGoals,
   defaultProfile,
   isCompleteSignupProfile
 } from "./services/dashboard/dashboardDataBuildersService.js";
 import {
   cleanText,
   toCleanArray,
-  toCleanNameArray,
   toNullableNumber,
   toPositiveInt
 } from "./services/http/inputCoercion.js";
 import {
   createSessionService,
   parseCookies,
-  parseEnvBoolean,
-  parseRedisPort
+  parseEnvBoolean
 } from "./services/auth/sessionService.js";
 import { validateEnv } from "./services/platform/envValidationService.js";
 import { createRateLimitStore } from "./services/platform/rateLimitStore.js";
@@ -203,105 +198,7 @@ app.use(
   })
 );
 
-// The client reports to Sentry when it is built with VITE_SENTRY_DSN (see
-// client/src/app/errorTracking.js). Render hands a service's variables to both
-// the Docker build and this process, so the policy derives the one ingest
-// origin from the same value instead of allowing every sentry.io host.
-// connect-src is where an injected script would exfiltrate to; a wildcard
-// would let it report into anyone's project. `.origin` also drops the key the
-// DSN carries as userinfo. Anything that does not parse as http(s) adds
-// nothing -- the client's SDK rejects the same value, so both sides stay off.
-const sentryIngestOrigin = (() => {
-  const dsn = process.env.VITE_SENTRY_DSN;
-  if (!dsn) return null;
-  try {
-    const url = new URL(dsn);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.origin : null;
-  } catch {
-    return null;
-  }
-})();
-
-// helmet does not set a Permissions-Policy. The app uses two of these
-// features, the location for the dashboard's weather and the screen wake lock
-// for in-gym mode, both for its own origin only; the rest are off. Every name
-// here must be one Chromium knows on every platform: an unknown one makes it
-// log an error, which e2e/deployable.spec.js fails on. `bluetooth` is left out
-// for that reason, since Chromium on Linux does not know it.
-const PERMISSIONS_POLICY = [
-  "camera=()",
-  "microphone=()",
-  "geolocation=(self)",
-  "screen-wake-lock=(self)",
-  "payment=()",
-  "usb=()",
-  "serial=()",
-  "hid=()",
-  "display-capture=()"
-].join(", ");
-
-app.use(
-  helmet({
-    // This process serves the SPA as well as the API, so the document needs to
-    // be able to load its own bundle. `default-src 'none'` alone blocked the
-    // script and the stylesheet and rendered a blank page.
-    contentSecurityPolicy: {
-      useDefaults: false,
-      directives: {
-        "default-src": ["'none'"],
-        "script-src": ["'self'"],
-        // The built CSS @imports Google Fonts, which then loads the font files
-        // from fonts.gstatic.com.
-        "style-src": ["'self'", "https://fonts.googleapis.com"],
-        "font-src": ["'self'", "https://fonts.gstatic.com"],
-        // wger and placehold.co serve exercise imagery, themealdb the meal
-        // thumbnails; blob:/data: are the PDF export path.
-        "img-src": [
-          "'self'",
-          "data:",
-          "blob:",
-          "https://wger.de",
-          "https://placehold.co",
-          "https://www.themealdb.com"
-        ],
-        // The browser asks Open-Meteo for the weather itself (client/src/lib/weather.js).
-        "connect-src": [
-          "'self'",
-          "https://api.open-meteo.com",
-          ...(sentryIngestOrigin ? [sentryIngestOrigin] : [])
-        ],
-        // Session Replay compresses in a worker it starts from a blob: URL.
-        // Only needed, so only allowed, when the client reports at all.
-        ...(sentryIngestOrigin ? { "worker-src": ["'self'", "blob:"] } : {}),
-        // The web app manifest (vite-plugin-pwa) is fetched under manifest-src,
-        // which falls back to default-src 'none'.
-        "manifest-src": ["'self'"],
-        "frame-ancestors": ["'none'"],
-        "base-uri": ["'self'"],
-        "form-action": ["'self'"],
-        "object-src": ["'none'"]
-      }
-    },
-    // The SPA is served from its own origin, so the default same-origin CORP
-    // would block it from reading these responses.
-    crossOriginResourcePolicy: { policy: "cross-origin" },
-    referrerPolicy: { policy: "no-referrer" },
-    hsts:
-      process.env.NODE_ENV === "production" ? { maxAge: 31536000, includeSubDomains: true } : false
-  })
-);
-// Sets the permissions policy on every response, the SPA's pages included.
-app.use((req, res, next) => {
-  res.setHeader("Permissions-Policy", PERMISSIONS_POLICY);
-  next();
-});
-// Keeps every /api answer, a limiter's or the CSRF check's included, out of the
-// browser's HTTP cache, where an account's data would outlive its sign-out.
-// The service worker caches no API answer, so nothing reads one from there.
-app.use("/api", (req, res, next) => {
-  res.setHeader("Cache-Control", "no-store");
-  next();
-});
+registerSecurityHeaders(app, process.env);
 app.use(cors(corsOptionsDelegate));
 // Postgres text cannot hold a NUL character, so one in the URL or a JSON body is
 // refused here with a 400, ahead of every route, rather than failing in a query;
@@ -330,88 +227,6 @@ const cookieSecure = process.env.NODE_ENV === "production" ? "; Secure" : "";
 
 const recordExternalApiLatency = createExternalApiLatencyRecorder({ metrics, cleanText });
 
-const apiRateLimitWindowMs = toPositiveInt(process.env.API_RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000);
-const apiRateLimitMax = toPositiveInt(process.env.API_RATE_LIMIT_MAX, 300);
-const authRateLimitWindowMs = toPositiveInt(process.env.AUTH_RATE_LIMIT_WINDOW_MS, 10 * 60 * 1000);
-const authRateLimitMax = toPositiveInt(process.env.AUTH_RATE_LIMIT_MAX, 25);
-// Failed logins for one email, from any IP. The per-IP limit above cannot stop
-// guesses at one account spread across many addresses; this can.
-const loginEmailRateLimitWindowMs = toPositiveInt(
-  process.env.LOGIN_EMAIL_RATE_LIMIT_WINDOW_MS,
-  15 * 60 * 1000
-);
-const loginEmailRateLimitMax = toPositiveInt(process.env.LOGIN_EMAIL_RATE_LIMIT_MAX, 10);
-// Sign-ups one IP is told hit an existing email. Each such 409 reveals that an
-// account exists, so this bounds how many emails one address can check.
-const signupExistingRateLimitWindowMs = toPositiveInt(
-  process.env.SIGNUP_EXISTING_RATE_LIMIT_WINDOW_MS,
-  60 * 60 * 1000
-);
-const signupExistingRateLimitMax = toPositiveInt(process.env.SIGNUP_EXISTING_RATE_LIMIT_MAX, 5);
-// Guards the two routes that re-verify a signed-in caller's own password.
-// Those requests arrive with a valid session already in hand, so the shared
-// login/signup budget above does not apply to them, and the global /api
-// limiter alone is far too loose a bound on a per-guess argon2id verify.
-const credentialRateLimitWindowMs = toPositiveInt(
-  process.env.CREDENTIAL_RATE_LIMIT_WINDOW_MS,
-  10 * 60 * 1000
-);
-const credentialRateLimitMax = toPositiveInt(process.env.CREDENTIAL_RATE_LIMIT_MAX, 10);
-// Wrong passwords on those two routes for one account, from any IP. The per-IP
-// limit above cannot stop a stolen session guessing from many addresses.
-const credentialAccountRateLimitWindowMs = toPositiveInt(
-  process.env.CREDENTIAL_ACCOUNT_RATE_LIMIT_WINDOW_MS,
-  15 * 60 * 1000
-);
-const credentialAccountRateLimitMax = toPositiveInt(
-  process.env.CREDENTIAL_ACCOUNT_RATE_LIMIT_MAX,
-  10
-);
-// Saves that add a row, per account and per IP, in a day. Each request's size is
-// capped, but nothing else bounds how much one caller stores: a largest workout
-// takes about 121 KiB on disk, so the /api limit alone lets one IP add over
-// 3 GiB a day. The IP cap stops fresh sign-ups escaping the account cap.
-const writeAccountRateLimitWindowMs = toPositiveInt(
-  process.env.WRITE_ACCOUNT_RATE_LIMIT_WINDOW_MS,
-  24 * 60 * 60 * 1000
-);
-const writeAccountRateLimitMax = toPositiveInt(process.env.WRITE_ACCOUNT_RATE_LIMIT_MAX, 200);
-const writeIpRateLimitWindowMs = toPositiveInt(
-  process.env.WRITE_IP_RATE_LIMIT_WINDOW_MS,
-  24 * 60 * 60 * 1000
-);
-const writeIpRateLimitMax = toPositiveInt(process.env.WRITE_IP_RATE_LIMIT_MAX, 1000);
-// Requests to the routes that call an outside service, per IP, in an hour. The
-// quotas are the app's own: OpenAQ allows its callers 60 a minute, so the /api
-// limit alone lets one IP use up that allowance for every visitor. A dashboard
-// load takes one, for the air quality.
-const upstreamIpRateLimitWindowMs = toPositiveInt(
-  process.env.UPSTREAM_IP_RATE_LIMIT_WINDOW_MS,
-  60 * 60 * 1000
-);
-const upstreamIpRateLimitMax = toPositiveInt(process.env.UPSTREAM_IP_RATE_LIMIT_MAX, 60);
-const generateRateLimitWindowMs = toPositiveInt(
-  process.env.GENERATE_RATE_LIMIT_WINDOW_MS,
-  10 * 60 * 1000
-);
-const generateRateLimitMax = toPositiveInt(process.env.GENERATE_RATE_LIMIT_MAX, 20);
-// Anonymous callers may still try the generator, but on a much tighter budget so
-// an unauthenticated visitor cannot drain the Gemini quota.
-const anonGenerateRateLimitWindowMs = toPositiveInt(
-  process.env.ANON_GENERATE_RATE_LIMIT_WINDOW_MS,
-  24 * 60 * 60 * 1000
-);
-const anonGenerateRateLimitMax = toPositiveInt(process.env.ANON_GENERATE_RATE_LIMIT_MAX, 3);
-// One budget for every caller together. The per-IP limits above cannot bound
-// the Gemini bill, because free sign-ups from many addresses each get their own.
-const generateDailyLimit = toPositiveInt(process.env.GENERATE_DAILY_LIMIT, 200);
-// Bounds the SPA fallback in staticClient.js, which reads index.html from disk
-// on every page request. A browser fetches the shell once per full page load
-// and calls /api on each one, so with this above the /api budget the /api
-// limiter answers a real visitor first; this one only meets a caller that
-// requests pages and nothing else.
-const spaRateLimitWindowMs = toPositiveInt(process.env.SPA_RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000);
-const spaRateLimitMax = toPositiveInt(process.env.SPA_RATE_LIMIT_MAX, 600);
 const dashboardCollectionDefaultLimit = toPositiveInt(
   process.env.DASHBOARD_COLLECTION_DEFAULT_LIMIT,
   50
@@ -503,20 +318,16 @@ const stravaService = createStravaService({
 /** @type {import("./services/platform/rateLimitStore.js").GetRedisClient} */
 let getSessionRedisClient = () => null;
 
-const {
-  serializeCacheKeyPart,
-  buildExternalCacheKey,
-  readThroughExternalCache,
-  mergeCacheStatuses
-} = createHttpCacheService({
-  metrics,
-  logger,
-  toShortText,
-  toPositiveInt,
-  maxEntries: externalCacheMaxEntries,
-  defaultStaleTtlSec: externalCacheDefaultStaleTtlSec,
-  getRedisClient: () => getSessionRedisClient()
-});
+const { buildExternalCacheKey, readThroughExternalCache, mergeCacheStatuses } =
+  createHttpCacheService({
+    metrics,
+    logger,
+    toShortText,
+    toPositiveInt,
+    maxEntries: externalCacheMaxEntries,
+    defaultStaleTtlSec: externalCacheDefaultStaleTtlSec,
+    getRedisClient: () => getSessionRedisClient()
+  });
 
 const externalDataService = createExternalDataService({
   cleanText,
@@ -557,7 +368,6 @@ const {
   openAqReturnedCount,
   isPm25Code,
   aqiBand,
-  normalizePlainText,
   parseMultiNumberQuery,
   wgerRequest,
   mealDbRequest,
@@ -648,176 +458,31 @@ const rateLimitStore = (scope) =>
     logger
   });
 
-const apiLimiter = rateLimit({
-  windowMs: apiRateLimitWindowMs,
-  limit: apiRateLimitMax,
-  store: rateLimitStore("api_global"),
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: (req, res) => {
-    metrics.rateLimited += 1;
-    req.log?.warn(
-      {
-        event: "rate_limited",
-        scope: "api_global",
-        method: req.method,
-        path: requestLogPath(req)
-      },
-      "Request rate limited."
-    );
-    res.status(429).json({ error: "Too many requests. Please try again shortly." });
-  }
+const {
+  apiLimiter,
+  authLimiter,
+  loginEmailLimiter,
+  signupExistingLimiter,
+  credentialLimiter,
+  credentialAccountLimiter,
+  writeIpLimiter,
+  writeAccountLimiter,
+  upstreamIpLimiter,
+  generateLimiter,
+  anonGenerateLimiter,
+  generateDailyLimiter,
+  stravaWebhookLimiter,
+  shellRateLimit
+} = createRateLimiters({ env: process.env, metrics, makeStore: rateLimitStore });
+registerStravaWebhook(app, {
+  getStravaConfig,
+  stravaService,
+  stravaWebhookLimiter,
+  // After the response: Strava allows two seconds for the 200.
+  scheduleStravaEvent: (task) => setImmediate(task)
 });
 
-const authLimiter = rateLimit({
-  windowMs: authRateLimitWindowMs,
-  limit: authRateLimitMax,
-  store: rateLimitStore("auth"),
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: (req, res) => {
-    metrics.rateLimited += 1;
-    req.log?.warn(
-      {
-        event: "rate_limited",
-        scope: "auth",
-        method: req.method,
-        path: requestLogPath(req)
-      },
-      "Auth request rate limited."
-    );
-    res.status(429).json({ error: "Too many sign-in attempts. Please try again later." });
-  }
-});
-
-// Keyed on a hash of the email, normalised as the login route normalises it,
-// so case variants share a count and the store never holds the address.
-// Successful logins give their count back, so only failures are limited. Every
-// email is limited alike and answered as authLimiter answers, so the limit
-// does not tell a caller whether an account exists.
-/** @param {import("express").Request} req */
-const loginEmailKey = (req) => {
-  const email = cleanText(req.body?.email, 254).toLowerCase();
-  return email ? createHash("sha256").update(email).digest("hex") : "";
-};
-
-const loginEmailLimiter = rateLimit({
-  windowMs: loginEmailRateLimitWindowMs,
-  limit: loginEmailRateLimitMax,
-  store: rateLimitStore("login_email"),
-  standardHeaders: false,
-  legacyHeaders: false,
-  skipSuccessfulRequests: true,
-  // No usable email: the route answers 400, and there is nothing to key on.
-  skip: (req) => !loginEmailKey(req),
-  keyGenerator: loginEmailKey,
-  handler: (req, res) => {
-    metrics.rateLimited += 1;
-    // The email is left out of the log, and so is its hash.
-    req.log?.warn(
-      {
-        event: "rate_limited",
-        scope: "login_email",
-        method: req.method,
-        path: requestLogPath(req)
-      },
-      "Login rate limited for one email."
-    );
-    res.status(429).json({ error: "Too many sign-in attempts. Please try again later." });
-  }
-});
-
-// Keyed per IP, and only a sign-up the route answers 409 is counted: every
-// other answer gives its count back, so new accounts and refused passwords
-// spend nothing. Answered as authLimiter answers, and with no RateLimit
-// headers, which would overwrite authLimiter's.
-const signupExistingLimiter = rateLimit({
-  windowMs: signupExistingRateLimitWindowMs,
-  limit: signupExistingRateLimitMax,
-  store: rateLimitStore("signup_existing"),
-  standardHeaders: false,
-  legacyHeaders: false,
-  skipSuccessfulRequests: true,
-  requestWasSuccessful: (_req, res) => res.statusCode !== 409,
-  handler: (req, res) => {
-    metrics.rateLimited += 1;
-    // The email is left out of the log.
-    req.log?.warn(
-      {
-        event: "rate_limited",
-        scope: "signup_existing",
-        method: req.method,
-        path: requestLogPath(req)
-      },
-      "Signup rate limited after existing-email answers."
-    );
-    res.status(429).json({ error: "Too many sign-in attempts. Please try again later." });
-  }
-});
-
-// Bound by method rather than by path: GET /api/auth/me is the session check
-// the client calls on every page load and must never share this budget, so
-// this is applied to the POST and DELETE routes individually below instead of
-// with app.use("/api/auth/me", ...), which would also throttle that GET.
-const credentialLimiter = rateLimit({
-  windowMs: credentialRateLimitWindowMs,
-  limit: credentialRateLimitMax,
-  store: rateLimitStore("credential"),
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: (req, res) => {
-    metrics.rateLimited += 1;
-    req.log?.warn(
-      {
-        event: "rate_limited",
-        scope: "credential",
-        method: req.method,
-        path: requestLogPath(req)
-      },
-      "Credential verification rate limited."
-    );
-    res.status(429).json({ error: "Too many attempts. Please try again later." });
-  }
-});
-
-// The key of the per-account limiters: the signed-in user's id, which
-// attachOptionalUser sets ahead of them, or "" with no session.
-/** @param {import("express").Request} req */
-const signedInUserKey = (req) =>
-  String(/** @type {{ id?: unknown } | null | undefined} */ (req.user)?.id ?? "");
-
-// Keyed on the signed-in user, and only a wrong password (the routes' 401) is
-// counted: a change that succeeds, or a new password the policy refuses, gives
-// its count back. One budget for both routes, answered as credentialLimiter
-// answers, and with no RateLimit headers, which would overwrite
-// credentialLimiter's. With no session there is nothing to key on, and the
-// route's requireAuth answers 401.
-const credentialAccountLimiter = rateLimit({
-  windowMs: credentialAccountRateLimitWindowMs,
-  limit: credentialAccountRateLimitMax,
-  store: rateLimitStore("credential_account"),
-  standardHeaders: false,
-  legacyHeaders: false,
-  skipSuccessfulRequests: true,
-  requestWasSuccessful: (_req, res) => res.statusCode !== 401,
-  skip: (req) => !signedInUserKey(req),
-  keyGenerator: signedInUserKey,
-  handler: (req, res) => {
-    metrics.rateLimited += 1;
-    // The account is left out of the log.
-    req.log?.warn(
-      {
-        event: "rate_limited",
-        scope: "credential_account",
-        method: req.method,
-        path: requestLogPath(req)
-      },
-      "Credential verification rate limited for one account."
-    );
-    res.status(429).json({ error: "Too many attempts. Please try again later." });
-  }
-});
-
+// ---- Limits and CSRF on /api ------------------------------------------------
 // The routes that add a row: a workout (under either path), a calorie entry, a
 // meal, a metric or a saved exercise. The others update a row the user has.
 const rowAddingSavePaths = [
@@ -828,191 +493,16 @@ const rowAddingSavePaths = [
   "/api/dashboard/progress-metrics",
   "/api/dashboard/saved-exercises"
 ];
-
-// Both daily save limits answer alike, so a caller cannot tell which one it
-// met, and give back the count of a save the route refuses, which adds no row.
-// No RateLimit headers, which would overwrite apiLimiter's. A 429 keeps an
-// offline entry in the outbox to be sent again (classifySendFailure).
-/**
- * @param {string} scope
- * @returns {import("express").RequestHandler}
- */
-const saveLimitHandler = (scope) => (req, res) => {
-  metrics.rateLimited += 1;
-  // The account and the address are left out of the log.
-  req.log?.warn(
-    { event: "rate_limited", scope, method: req.method, path: requestLogPath(req) },
-    "Daily save limit reached."
-  );
-  res.status(429).json({ error: "Too many saves today. Please try again tomorrow." });
-};
-
-// Whether a save was refused, for both daily limits. The library asks only once
-// an answer is sent, so a caller who hangs up mid-save, whose row is stored all
-// the same, stays counted. Its skipFailedRequests would give that count back.
-/** @type {import("express-rate-limit").ValueDeterminingMiddleware<boolean>} */
-const saveWasRefused = (_req, res) => res.statusCode >= 400;
-
-// Keyed on the address, as apiLimiter is. "Successful" is the library's word for
-// a request whose count is given back.
-const writeIpLimiter = rateLimit({
-  windowMs: writeIpRateLimitWindowMs,
-  limit: writeIpRateLimitMax,
-  store: rateLimitStore("write_ip"),
-  standardHeaders: false,
-  legacyHeaders: false,
-  skipSuccessfulRequests: true,
-  requestWasSuccessful: saveWasRefused,
-  handler: saveLimitHandler("write_ip")
-});
-
-// Keyed on the signed-in user, which attachOptionalUser sets ahead of it. A
-// request with no session is answered 401 by the route's requireAuth, which,
-// like any refusal, gives its count back.
-const writeAccountLimiter = rateLimit({
-  windowMs: writeAccountRateLimitWindowMs,
-  limit: writeAccountRateLimitMax,
-  store: rateLimitStore("write_account"),
-  standardHeaders: false,
-  legacyHeaders: false,
-  skipSuccessfulRequests: true,
-  requestWasSuccessful: saveWasRefused,
-  keyGenerator: signedInUserKey,
-  handler: saveLimitHandler("write_account")
-});
-
 // The routes that call OpenAQ, wger or TheMealDB for a request.
 const upstreamPaths = ["/api/air-quality", "/api/wger", "/api/mealdb"];
 
-// Keyed on the address, as apiLimiter is, so fresh sign-ups share one budget,
-// and with no RateLimit headers, which would overwrite apiLimiter's.
-const upstreamIpLimiter = rateLimit({
-  windowMs: upstreamIpRateLimitWindowMs,
-  limit: upstreamIpRateLimitMax,
-  store: rateLimitStore("upstream_ip"),
-  standardHeaders: false,
-  legacyHeaders: false,
-  handler: (req, res) => {
-    metrics.rateLimited += 1;
-    req.log?.warn(
-      {
-        event: "rate_limited",
-        scope: "upstream_ip",
-        method: req.method,
-        path: requestLogPath(req)
-      },
-      "Outside-service requests rate limited."
-    );
-    res.status(429).json({ error: "Too many requests. Please try again later." });
-  }
-});
-
-const generateLimiter = rateLimit({
-  windowMs: generateRateLimitWindowMs,
-  limit: generateRateLimitMax,
-  store: rateLimitStore("generate"),
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: (req, res) => {
-    metrics.rateLimited += 1;
-    req.log?.warn(
-      {
-        event: "rate_limited",
-        scope: "generate",
-        method: req.method,
-        path: requestLogPath(req)
-      },
-      "Generate request rate limited."
-    );
-    res
-      .status(429)
-      .json({ error: "Workout generation rate limit reached. Please wait and retry." });
-  }
-});
-
-// Applies only to callers without a session. Uses the library's default IP key
-// generator so IPv6 clients are bucketed by prefix rather than by single address.
-const anonGenerateLimiter = rateLimit({
-  windowMs: anonGenerateRateLimitWindowMs,
-  limit: anonGenerateRateLimitMax,
-  store: rateLimitStore("generate_anonymous"),
-  standardHeaders: true,
-  legacyHeaders: false,
-  skip: (req) => Boolean(req.user),
-  handler: (req, res) => {
-    metrics.rateLimited += 1;
-    req.log?.warn(
-      {
-        event: "rate_limited",
-        scope: "generate_anonymous",
-        method: req.method,
-        path: requestLogPath(req)
-      },
-      "Anonymous generate quota reached."
-    );
-    res.status(429).json({
-      error: "Free plan limit reached. Sign in to keep generating workout plans.",
-      requiresAuth: true
-    });
-  }
-});
-
-// The day's Gemini budget. The constant key makes it one budget shared by every
-// caller. Every request that reaches it counts, failures included, because a
-// Gemini call whose notes are cut off or refused has still been paid for. Past
-// it the request goes on with geminiBudgetSpent set, and the route answers the
-// plan with the rule-written notes: plans cost nothing to build, so refusing
-// them would only let one caller switch plan generation off for everyone for a
-// day. Standard headers are off so a caller is not told how much is left.
-const generateDailyLimiter = rateLimit({
-  windowMs: 24 * 60 * 60 * 1000,
-  limit: generateDailyLimit,
-  store: rateLimitStore("generate_daily"),
-  keyGenerator: () => "all",
-  standardHeaders: false,
-  legacyHeaders: false,
-  handler: (req, _res, next) => {
-    req.geminiBudgetSpent = true;
-    next();
-  }
-});
-
-// Strava's webhook, a server-to-server call that carries no CSRF token, so it is
-// mounted ahead of /api with its own limit. Strava sends a handful of events a
-// day per athlete, and every event is checked with Strava before anything
-// changes, so a flood costs only API calls, which this caps.
-const stravaWebhookLimiter = rateLimit({
-  windowMs: 60_000,
-  limit: 120,
-  store: rateLimitStore("strava_webhook"),
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: (req, res) => {
-    metrics.rateLimited += 1;
-    req.log.warn(
-      {
-        event: "rate_limited",
-        scope: "strava_webhook",
-        method: req.method,
-        path: requestLogPath(req)
-      },
-      "Strava webhook rate limited."
-    );
-    res.status(429).json({ error: "Too many requests." });
-  }
-});
-registerStravaWebhook(app, {
-  getStravaConfig,
-  stravaService,
-  stravaWebhookLimiter,
-  // After the response: Strava allows two seconds for the 200.
-  scheduleStravaEvent: (task) => setImmediate(task)
-});
-
-// ---- Limits and CSRF on /api ------------------------------------------------
 app.use("/api", apiLimiter);
 app.use("/api/auth/login", authLimiter);
 app.use("/api/auth/signup", authLimiter);
+// Bound by method rather than by path: GET /api/auth/me is the session check
+// the client calls on every page load and must never share this budget, so
+// this is applied to the POST and DELETE routes individually instead of with
+// app.use("/api/auth/me", ...), which would also throttle that GET.
 app.post("/api/auth/password", credentialLimiter);
 app.delete("/api/auth/me", credentialLimiter);
 app.use("/api/generate", attachOptionalUser, anonGenerateLimiter, generateLimiter);
@@ -1161,11 +651,7 @@ registerClientStatic(app, {
   distPath: resolveClientDistPath(process.env.CLIENT_DIST_PATH),
   logger,
   metrics,
-  shellRateLimit: {
-    windowMs: spaRateLimitWindowMs,
-    limit: spaRateLimitMax,
-    store: rateLimitStore("spa_fallback")
-  }
+  shellRateLimit
 });
 
 // An /api path no route matched, whatever the method: the client reads every
@@ -1273,33 +759,6 @@ const startServer = async () => {
 
 // ---- Exports ----------------------------------------------------------------
 export { app, startServer };
-
-export const __testables = {
-  defaultProfile,
-  defaultGoals,
-  defaultDashboard,
-  buildDashboard,
-  cleanText,
-  toNullableNumber,
-  toPositiveInt,
-  toCleanArray,
-  toCleanNameArray,
-  buildWorkoutSessionEntry,
-  buildMealLogEntry,
-  buildProgressMetricEntry,
-  buildSavedExerciseEntry,
-  buildProfile,
-  isCompleteSignupProfile,
-  toFiniteNumber,
-  normalizePlainText,
-  serializeCacheKeyPart,
-  buildExternalCacheKey,
-  mergeCacheStatuses,
-  parseMultiNumberQuery,
-  parseCookies,
-  parseRedisPort,
-  parseEnvBoolean
-};
 
 // ---- Entry point ------------------------------------------------------------
 if (process.env.NODE_ENV !== "test" && !process.env.VITEST) {

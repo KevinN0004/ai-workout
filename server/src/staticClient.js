@@ -83,8 +83,9 @@ const cacheControlFor = (filePath) => {
  * without a build on disk.
  *
  * The fallback has a rate limiter of its own. `shellRateLimit` is its
- * `{ windowMs, limit, store }`, which index.js builds from the SPA_RATE_LIMIT_*
- * settings, and each request it refuses is counted in `metrics.rateLimited`.
+ * `{ windowMs, limit, store }`, which middleware/rateLimiters.js builds from
+ * the SPA_RATE_LIMIT_* settings, and each request it refuses is counted in
+ * `metrics.rateLimited`.
  *
  * @param {import("express").Express} app
  * @param {RegisterClientStaticOptions} [options]

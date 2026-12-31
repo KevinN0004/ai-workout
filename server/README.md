@@ -33,7 +33,7 @@ server/
 |   |   |-- postgres.js         # Postgres pool and readiness probe
 |   |   |-- prisma.js           # Prisma Client setup
 |   |   `-- postgresMigrations.js # Transactional SQL migration runner
-|   |-- middleware/             # Request context, request text checks and error handling
+|   |-- middleware/             # Request context and text checks, security headers, rate limiters, errors
 |   |-- routes/                 # API route registration
 |   |-- repositories/           # All Prisma data access (see below)
 |   `-- services/               # auth, dashboard, external, http, integrations, planning, platform
