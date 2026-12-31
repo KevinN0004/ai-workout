@@ -66,6 +66,7 @@
 - [2026-12-27 — Android app that reads health data](plans/2026-12-27-android-health-shell.md)
 - [2026-12-31 — Test overhaul, phase 1: reliability](plans/2026-12-31-test-reliability.md)
 - [2026-12-31 — Project organisation](plans/2026-12-31-project-organisation.md)
+- [2026-12-31 — Test overhaul, phase 2: upkeep](plans/2026-12-31-test-upkeep.md)
 
 ## Specs
 
@@ -111,3 +112,4 @@
 - [2026-12-27 — Android app that reads health data](specs/2026-12-27-android-health-shell-design.md)
 - [2026-12-31 — Test overhaul, phase 1: reliability](specs/2026-12-31-test-reliability-design.md)
 - [2026-12-31 — Project organisation](specs/2026-12-31-project-organisation-design.md)
+- [2026-12-31 — Test overhaul, phase 2: upkeep](specs/2026-12-31-test-upkeep-design.md)
