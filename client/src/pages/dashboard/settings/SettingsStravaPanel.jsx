@@ -58,7 +58,7 @@ const lastSyncedText = (iso) =>
 
 /**
  * Reads the connection from the server on opening, and shows what it can do:
- * "Not available" without Strava on the server, Strava's Connect button, or the
+ * nothing without Strava on the server, Strava's Connect button, or the
  * connected account with Sync now and Disconnect, or Reconnect when Strava
  * refused the tokens. Connecting leaves for Strava's page; the server sends the
  * visitor back with a result, which shows once. A sync that changed workouts,
@@ -231,8 +231,7 @@ export default function SettingsStravaPanel({ apiFetch, onImportsChange }) {
         </p>
       );
     }
-    if (!state) return <p className="muted">Checking your Strava connection...</p>;
-    if (!state.available) return <p className="muted">Not available</p>;
+    if (!state) return null;
     if (state.connected) return renderConnected();
     return (
       <>
@@ -251,6 +250,10 @@ export default function SettingsStravaPanel({ apiFetch, onImportsChange }) {
       </>
     );
   };
+
+  // Nothing shows for a server without Strava, nor before it has said which it
+  // is, except a result or an error there is to tell.
+  if (state ? !state.available : !loadError && !notice) return null;
 
   return (
     <div className="settings-strava">

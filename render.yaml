@@ -110,7 +110,7 @@ services:
 
       # Optional: Strava import (roadmap C2). The first three are set together or
       # not at all; without them the state route reports Strava unavailable, the
-      # rest answer 404, and Settings reads "Not available". STRAVA_TOKEN_KEY is
+      # rest answer 404, and Settings shows no Strava section. STRAVA_TOKEN_KEY is
       # 32 random bytes in base64, sealing Strava's
       # tokens at rest. The webhook pair is optional too: without it the catch-up
       # sync still runs. STRAVA_BASE_URL is for the E2E fake only and refused in
