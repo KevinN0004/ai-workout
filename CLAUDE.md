@@ -285,7 +285,7 @@ npm run prisma:validate        # validate the schema
 Postgres and Redis in containers while the app itself stays native. Both it and
 `npm run postgres:local:start` bind **55432**, so they are alternatives, not complements.
 Compose starts an empty database, so `npm -w server run migrate:postgres` is required
-before the server or its test suite will work against it.
+before the server will work against it; the server tests create and migrate their own.
 
 **Both published ports bind `127.0.0.1` on purpose, and the prefix is load-bearing.** On
 Windows, Docker's default `0.0.0.0` and the PowerShell helper's `127.0.0.1` do not collide,
@@ -426,15 +426,18 @@ expected symptom of switching sides, not a broken container
 - Server tests need Postgres: `npm run postgres:local:start -w server` first, or every
   test that reaches the database fails with `Can't reach database server`, which is
   environmental, not a regression. Read the run's `Tests` line for failures before
-  trusting any server count. The compose database works just as well —
-  `docker compose up -d`, `npm -w server run migrate:postgres`, then the `DATABASE_URL`
+  trusting any server count. The suite runs in its own database, the configured one with
+  `_test` on its name, which `server/vitest.database.js` creates and migrates, so it never
+  touches development data ([0019](docs/adr/0019-server-tests-own-database.md)). The
+  compose database works just as well — `docker compose up -d`, then the `DATABASE_URL`
   from `env.example`; CI runs the full suite on the same `postgres:18` image compose
   uses. `npx playwright test --list` lists the E2E suite's tests, across its two
   projects.
 - **Run one server test file from the workspace, not with `--root server`.**
   `npm run test -w server -- <path>` (or `npm -w server exec vitest run <path>`) runs in
   `server/`. `npx vitest run <path> --root server` from the repository root does not:
-  `index.js`, `db/prisma.js` and `vitest.setup.js` call `dotenv.config()` with no path,
+  `index.js`, `db/prisma.js`, `vitest.setup.js` and `vitest.database.js` call
+  `dotenv.config()` with no path,
   and dotenv reads `.env` from the working directory, so the suite never sees
   `server/.env` and a test that reaches Postgres fails with
   `SASL: client password must be a string`. No client code calls dotenv, so

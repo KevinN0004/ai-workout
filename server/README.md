@@ -395,6 +395,10 @@ npm run postgres:local:start -w server
 npm run test -w server
 ```
 
-`vitest.config.js` sets `fileParallelism: false` deliberately. Suites share one database
+The suite runs in its own database, the configured one with `_test` on its name, so a run
+never touches your development data. `vitest.database.js` creates and migrates it before
+the first test, and refuses a database server that is not local.
+
+`vitest.config.js` sets `fileParallelism: false` deliberately. Suites share that database
 and several call `prisma.appUser.deleteMany({})`, so running files in parallel let one
 truncate rows another was mid-request on.
