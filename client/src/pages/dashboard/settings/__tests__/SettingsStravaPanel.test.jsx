@@ -77,13 +77,15 @@ afterEach(() => {
 });
 
 describe("loading the connection", () => {
-  test("says it is checking until the state arrives", async () => {
+  test("shows nothing until the state arrives", async () => {
     const pending = deferred();
-    renderPanel(fakeApi({ "GET /api/integrations/strava": () => pending.promise }));
+    const { container } = renderPanel(
+      fakeApi({ "GET /api/integrations/strava": () => pending.promise })
+    );
 
-    expect(screen.getByText("Checking your Strava connection...")).toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
     await act(async () => pending.resolve(respond(NOT_CONNECTED)));
-    expect(screen.queryByText("Checking your Strava connection...")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Strava" })).toBeInTheDocument();
   });
 
   test("shows the error when the state cannot be read", async () => {
@@ -96,11 +98,14 @@ describe("loading the connection", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Session expired.");
   });
 
-  test("without Strava on the server, says it is not available, with nothing to press", async () => {
-    renderPanel(fakeApi(stateRoute({ ...NOT_CONNECTED, available: false })));
+  test("without Strava on the server, shows nothing", async () => {
+    const pending = deferred();
+    const { container } = renderPanel(
+      fakeApi({ "GET /api/integrations/strava": () => pending.promise })
+    );
 
-    expect(await screen.findByText("Not available")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).toBeNull();
+    await act(async () => pending.resolve(respond({ ...NOT_CONNECTED, available: false })));
+    expect(container).toBeEmptyDOMElement();
   });
 });
 

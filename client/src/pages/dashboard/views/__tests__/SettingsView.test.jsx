@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import SettingsView from "../SettingsView";
 
@@ -253,14 +253,15 @@ describe("SettingsView", () => {
       window.history.replaceState(null, "", "/");
     });
 
-    test("shows the Strava panel through the apiFetch passed in, beside the other rows", async () => {
+    test("reads Strava through the apiFetch passed in, and leaves the panel out without it", async () => {
       useLocale("en-GB");
       const apiFetch = stravaApi();
       renderView(/** @type {RenderProps} */ (/** @type {unknown} */ ({ apiFetch })));
 
       fireEvent.click(screen.getByRole("tab", { name: /Connected Apps/ }));
 
-      expect(await screen.findByText("Not available")).toBeInTheDocument();
+      await act(async () => {});
+      expect(screen.queryByRole("heading", { name: "Strava" })).toBeNull();
       expect(apiFetch).toHaveBeenCalledWith("/api/integrations/strava", undefined);
       expect(rowValue("Health data sync")).toBe("Not connected");
       expect(rowValue("Calendar sync")).toBe("Not connected");
@@ -318,7 +319,7 @@ describe("SettingsView", () => {
         "true"
       );
       expect(screen.getByRole("status")).toHaveTextContent("Connecting Strava was cancelled.");
-      await screen.findByText("Not available");
+      await act(async () => {});
     });
   });
 });
