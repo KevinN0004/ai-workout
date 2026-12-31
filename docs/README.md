@@ -64,6 +64,7 @@
 - [2026-12-25 — Plateau and effort trends](plans/2026-12-25-plateau-and-effort-trends.md)
 - [2026-12-26 — The browser asks Open-Meteo for the weather](plans/2026-12-26-browser-direct-weather.md)
 - [2026-12-27 — Android app that reads health data](plans/2026-12-27-android-health-shell.md)
+- [2026-12-31 — Test overhaul, phase 1: reliability](plans/2026-12-31-test-reliability.md)
 
 ## Specs
 
@@ -107,3 +108,4 @@
 - [2026-12-25 — Plateau and effort trends](specs/2026-12-25-plateau-and-effort-trends-design.md)
 - [2026-12-26 — The browser asks Open-Meteo for the weather](specs/2026-12-26-browser-direct-weather-design.md)
 - [2026-12-27 — Android app that reads health data](specs/2026-12-27-android-health-shell-design.md)
+- [2026-12-31 — Test overhaul, phase 1: reliability](specs/2026-12-31-test-reliability-design.md)
