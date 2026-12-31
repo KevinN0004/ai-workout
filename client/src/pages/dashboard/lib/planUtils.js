@@ -3,7 +3,7 @@
  * week of meals (meal, plans and tips views, useDashboardMetrics), and the
  * workout form's pre-fill from a plan day, shaped by the week's progression.
  */
-import { newCard } from "../../../lib/exerciseSets";
+import { newCard, rangeText } from "../../../lib/exerciseSets";
 import { isRestDay } from "../../../lib/plans";
 import { weightUnit } from "../../../lib/units";
 import { hasWord } from "./wordMatch";
@@ -219,12 +219,6 @@ const exerciseNameOf = (line) => {
   if (NOT_AN_EXERCISE.test(name)) return "";
   return name.length <= PREFILL_MAX_EXERCISE_LENGTH ? name : "";
 };
-
-// A prescribed range as a placeholder reads it: "8-10", or "6" when it is one
-// value; "" for none.
-/** @param {{ min: number, max: number } | null} range */
-const rangeText = (range) =>
-  range ? (range.min === range.max ? `${range.min}` : `${range.min}-${range.max}`) : "";
 
 /**
  * A lift's key, as the server keys the week's progression (roadmap B4): its
