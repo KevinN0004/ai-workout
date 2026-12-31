@@ -1,6 +1,17 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
-import { app, __testables } from "../index.js";
+import { app } from "../index.js";
 import { prisma } from "../db/prisma.js";
+import { parseCookies, parseEnvBoolean, parseRedisPort } from "../services/auth/sessionService.js";
+import {
+  buildDashboard,
+  buildMealLogEntry,
+  buildProfile,
+  buildWorkoutSessionEntry,
+  isCompleteSignupProfile
+} from "../services/dashboard/dashboardDataBuildersService.js";
+import { httpCacheDeps } from "../services/external/__tests__/externalDeps.js";
+import { createHttpCacheService } from "../services/external/httpCacheService.js";
+import { cleanText, toNullableNumber } from "../services/http/inputCoercion.js";
 
 // Each response read is cast to what its route answers: the named response type
 // where the route declares one, else the fields the test reads.
@@ -10,21 +21,9 @@ import { prisma } from "../db/prisma.js";
 /** @typedef {import("../routes/authRoutes.js").AuthMeResponse} AuthMeResponse */
 /** @typedef {import("../routes/dashboard/write/registerWorkoutAndGoalRoutes.js").WorkoutSessionSavedResponse} WorkoutSessionSavedResponse */
 
-const {
-  buildDashboard,
-  buildMealLogEntry,
-  buildProfile,
-  buildWorkoutSessionEntry,
-  buildExternalCacheKey,
-  cleanText,
-  isCompleteSignupProfile,
-  mergeCacheStatuses,
-  parseCookies,
-  parseEnvBoolean,
-  parseRedisPort,
-  serializeCacheKeyPart,
-  toNullableNumber
-} = __testables;
+// The cache's key helpers are pure, so an instance built for them alone will do.
+const { buildExternalCacheKey, mergeCacheStatuses, serializeCacheKeyPart } =
+  createHttpCacheService(httpCacheDeps());
 
 /** @type {import("node:http").Server} */
 let server;

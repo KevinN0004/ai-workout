@@ -25,8 +25,8 @@ const loadSdk = () => import("./errorTrackingSdk.js");
  * project. `load` is the SDK loader, replaced in tests.
  *
  * The server's CSP must allow the ingest host and Replay's blob: worker, or
- * every report is refused on the deployed origin. index.js derives both from
- * this same variable.
+ * every report is refused on the deployed origin. The server's
+ * middleware/securityHeaders.js derives both from this same variable.
  */
 export const initErrorTracking = async (dsn = import.meta.env.VITE_SENTRY_DSN, load = loadSdk) => {
   const configuredDsn = typeof dsn === "string" ? dsn.trim() : "";

@@ -6,10 +6,8 @@ import { externalDataDeps } from "./externalDeps.js";
 // told to train outdoors, so a wrong breakpoint is health advice rather than a
 // cosmetic bug -- and nothing covered them before.
 //
-// Built through the real factory rather than reached through index.js's
-// __testables bag, which does not expose these two. The alternative was
-// widening a production export to make a test possible; the factory already
-// offers a seam, so it is used instead, with the app's real dependencies.
+// Built through the real factory, with the app's real dependencies, so no production
+// export exists only for a test.
 //
 // OpenAQ's answers are untrusted, so the functions read them as unknown, and each
 // station fixture is typed as loosely, so a test can break one on purpose. Each

@@ -79,7 +79,7 @@ export const parseCookies = (cookieHeader = "") =>
 
 // Guards before it coerces. The 1..65535 range would also reject the 0 that
 // `Number(null)` and `Number("")` produce, but only by accident of the range;
-// see the note on `toPositiveInt` in index.js.
+// see the note on `toPositiveInt` in services/http/inputCoercion.js.
 /** @param {unknown} value */
 export const parseRedisPort = (value) => {
   if (value === null || value === undefined) return null;
