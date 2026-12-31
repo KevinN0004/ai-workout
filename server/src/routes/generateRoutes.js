@@ -6,12 +6,12 @@
 import crypto from "crypto";
 import { sendErrorResponse } from "../services/http/errorResponseService.js";
 import { collapseWhitespace } from "../services/dashboard/dashboardDataBuildersService.js";
-import { buildPlanPayload, withPrescriptions } from "../services/dashboard/planPayloadService.js";
+import { buildPlanPayload, withPrescriptions } from "../services/planning/planPayloadService.js";
 import {
   DEFAULT_GEMINI_MODEL,
   NOTES_INSTRUCTION,
   buildNotesPrompt
-} from "../services/dashboard/planPromptService.js";
+} from "../services/planning/planPromptService.js";
 import { generatePlan } from "../services/planning/generatePlan.js";
 import { buildFallbackNotes, buildSafetyNotes } from "../services/planning/fallbackNotes.js";
 

@@ -1,7 +1,7 @@
 /**
  * The planner profiles every plan-quality eval run generates for, each with all
  * eight planner fields. The first eight are Phase 4's capture, whose answers are
- * saved as server/src/services/dashboard/__tests__/fixtures/plans/<name>.txt.
+ * saved as server/src/services/planning/__tests__/fixtures/plans/<name>.txt.
  */
 
 /** The ten profiles, in the order a run generates them. */

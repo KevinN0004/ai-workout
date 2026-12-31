@@ -3,7 +3,7 @@
  * its profile lacks, and the lines naming an exercise its injuries or pregnancy
  * avoid (docs/specs/2026-11-03-rule-based-plans-design.md, "The quality gate").
  */
-import { buildPlanPayload } from "../../server/src/services/dashboard/planPayloadService.js";
+import { buildPlanPayload } from "../../server/src/services/planning/planPayloadService.js";
 import { isRestDay } from "../../client/src/lib/plans.js";
 import {
   buildInjuryText,

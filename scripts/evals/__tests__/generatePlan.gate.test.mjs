@@ -30,7 +30,7 @@ import {
   buildPlanPayload,
   toPlanPayload,
   withPrescriptions
-} from "../../../server/src/services/dashboard/planPayloadService.js";
+} from "../../../server/src/services/planning/planPayloadService.js";
 import { scorePlan } from "../scorePlan.mjs";
 import { HISTORIES } from "../histories.mjs";
 

@@ -4,7 +4,7 @@
  * a link to a plan day only when that day exists in one of the user's plans,
  * and the history read progression's loads come from.
  */
-import { toPlanPayload } from "../services/dashboard/planPayloadService.js";
+import { toPlanPayload } from "../services/planning/planPayloadService.js";
 import { EXERCISES } from "../services/planning/exerciseLibrary.js";
 import { dateOnlyToDate, toDateOnly, toIso, toJsonArray, toNumberOrNull } from "./rowValues.js";
 import { withExerciseSets } from "./exerciseSetReads.js";

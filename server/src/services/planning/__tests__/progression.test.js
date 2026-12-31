@@ -23,7 +23,7 @@ import {
 /** @typedef {Parameters<typeof buildProgression>[0]} BuildInput */
 /** @typedef {import("../progression.js").Progression} Progression */
 /** @typedef {import("../progression.js").LiftWeek} LiftWeek */
-/** @typedef {import("../../dashboard/planPayloadService.js").Prescription} Prescription */
+/** @typedef {import("../planPayloadService.js").Prescription} Prescription */
 /** @typedef {(number | null)[][]} Sets */
 
 const TODAY = "2026-11-11";

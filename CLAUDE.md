@@ -58,7 +58,7 @@
   (`index.js`, `corsPolicy.js`, `shutdown.js`, `staticClient.js`) stays at this level
 - `server/src/services/<domain>` — `auth/`, `dashboard/`, `external/`, `http/`
   (request validation, API schemas, error responses), `integrations/` (Strava),
-  `planning/` (the rule-based plan generator, progression and swaps) and `platform/`
+  `planning/` (the rule-based plan generator, the saved plan's payload, the notes prompt, progression and swaps) and `platform/`
   (metrics, error tracking, health, env validation)
 - `server/src/db` — the Postgres pool, the Prisma client and the migration runner
 - `server/src/repositories` — **all Prisma data access lives here.** Routes and services

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { prisma } from "../../db/prisma.js";
-import { buildPlanPayload } from "../../services/dashboard/planPayloadService.js";
+import { buildPlanPayload } from "../../services/planning/planPayloadService.js";
 import {
   createGeneratedPlanRepository,
   GENERATED_PLAN_LIMIT,
@@ -20,7 +20,7 @@ const { saveGeneratedPlan, pruneGeneratedPlans, findPlanForUser, findNewestPlan,
 // One of the real answers planPayloadService's tests are built on.
 const realAnswer = readFileSync(
   new URL(
-    "../../services/dashboard/__tests__/fixtures/plans/01-home-bodyweight-3d.txt",
+    "../../services/planning/__tests__/fixtures/plans/01-home-bodyweight-3d.txt",
     import.meta.url
   ),
   "utf8"

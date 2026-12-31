@@ -4,7 +4,7 @@ import {
   buildPlanPayload,
   toPlanPayload,
   withPrescriptions
-} from "../../../../server/src/services/dashboard/planPayloadService.js";
+} from "../../../../server/src/services/planning/planPayloadService.js";
 import { generatePlan } from "../../../../server/src/services/planning/generatePlan.js";
 import { PLAN_PAYLOAD_VERSION, parsePlanSections, readPlan, savedPlanDays } from "../plans";
 
@@ -16,7 +16,7 @@ import { PLAN_PAYLOAD_VERSION, parsePlanSections, readPlan, savedPlanDays } from
 // Loaded by Vite as text when the test is built: under jsdom, import.meta.url is
 // not a file URL, so node:fs cannot find them from here.
 const fixtures = Object.entries(
-  import.meta.glob("../../../../server/src/services/dashboard/__tests__/fixtures/plans/*.txt", {
+  import.meta.glob("../../../../server/src/services/planning/__tests__/fixtures/plans/*.txt", {
     query: "?raw",
     import: "default",
     eager: true
@@ -28,8 +28,8 @@ const fixtures = Object.entries(
 
 // The rule-built plan's Monday prescribes, and each broken payload keeps its
 // plan: only its prescriptions break.
-/** @typedef {import("../../../../server/src/services/dashboard/planPayloadService.js").Prescription} Prescription */
-/** @typedef {import("../../../../server/src/services/dashboard/planPayloadService.js").PlanPayload} PlanPayload */
+/** @typedef {import("../../../../server/src/services/planning/planPayloadService.js").Prescription} Prescription */
+/** @typedef {import("../../../../server/src/services/planning/planPayloadService.js").PlanPayload} PlanPayload */
 
 /** @param {...string} lines */
 const plan = (...lines) => lines.join("\n");

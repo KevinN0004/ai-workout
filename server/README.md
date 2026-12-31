@@ -248,7 +248,7 @@ anonymous quota.
 profile's age into a week of training, choosing from the curated library in
 `services/planning/exerciseLibrary.js`. The health answers and the age shape that one plan
 and are never saved. Gemini, when `GEMINI_API_KEY` is set, writes only the coach notes
-(`NOTES_INSTRUCTION`, `services/dashboard/planPromptService.js`). The rule-written notes in
+(`NOTES_INSTRUCTION`, `services/planning/planPromptService.js`). The rule-written notes in
 `services/planning/fallbackNotes.js` stand in when it cannot, and the safety lines follow
 either.
 
@@ -261,7 +261,7 @@ generator may use, and two of its branches are easy to break:
   the environment silently changes which labels supply equipment.
 
 The generator writes weekday headings and the route appends a `"Coach Notes:"` section
-because `services/dashboard/planPayloadService.js` parses exactly those when a plan is
+because `services/planning/planPayloadService.js` parses exactly those when a plan is
 saved. `client/src/lib/plans.js` parses an older plan's text by the same rules, and
 `client/src/lib/__tests__/planPayload.contract.test.js` holds the two equal. The saved
 payload then carries the generator's prescriptions for each day (`withPrescriptions`).
