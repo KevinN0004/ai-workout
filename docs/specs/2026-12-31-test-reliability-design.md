@@ -1,8 +1,9 @@
 # Test overhaul, phase 1: reliability, design
 
-Status: **proposed** 2026-12-31, for the owner's approval. The plan is
-`docs/plans/2026-12-31-test-reliability.md`. Every file and figure below was read on `9843915`,
-where CI was green.
+Status: **applied** 2026-12-31: the server suite's own database in #624 (`f3b2027`), then the
+order-dependent tests and the shuffle in #625 (`8bd657b`). This spec and the plan,
+`docs/plans/2026-12-31-test-reliability.md`, went in as #623, and nothing went differently from the
+plan. Every file and figure below was read on `9843915`, where CI was green.
 
 ## Where this comes from
 
