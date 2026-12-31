@@ -3,11 +3,8 @@ import request from "supertest";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { registerDashboardReadRoutes } from "../registerDashboardReadRoutes.js";
 import { createDashboardCollectionService } from "../../../services/dashboard/dashboardCollectionService.js";
-import {
-  buildDashboard,
-  cleanText,
-  toNullableNumber
-} from "../../../services/dashboard/dashboardDataBuildersService.js";
+import { buildDashboard } from "../../../services/dashboard/dashboardDataBuildersService.js";
+import { cleanText, toNullableNumber } from "../../../services/http/inputCoercion.js";
 
 // The dashboard read routes over the real collection service, with only the
 // repository reader stubbed: what this pins is which collections each route

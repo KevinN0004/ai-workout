@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { toNumberOrNull } from "../repositories/rowValues.js";
-import { toNullableNumber } from "../services/dashboard/dashboardDataBuildersService.js";
+import { toNullableNumber } from "../services/http/inputCoercion.js";
 import { parseRedisPort } from "../services/auth/sessionService.js";
 import { __testables as errorTracking } from "../services/platform/errorTrackingService.js";
 import { toNumberInput } from "../services/http/apiSchemaService.js";

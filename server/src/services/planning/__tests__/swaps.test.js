@@ -7,7 +7,7 @@ import { describe, expect, test } from "vitest";
 import { generatePlan, prescribe } from "../generatePlan.js";
 import { buildFallbackNotes, buildSafetyNotes } from "../fallbackNotes.js";
 import { EXERCISES } from "../exerciseLibrary.js";
-import { buildPlanPayload, withPrescriptions } from "../../dashboard/planPayloadService.js";
+import { buildPlanPayload, withPrescriptions } from "../planPayloadService.js";
 import { SWAP_AREAS, applySwap, rulesForPlan, swapOptions, undoSwap } from "../swaps.js";
 
 // Each swap, list of options and undo a test reads is one the rules allow, each
@@ -17,9 +17,9 @@ import { SWAP_AREAS, applySwap, rulesForPlan, swapOptions, undoSwap } from "../s
 /** @typedef {import("../exerciseLibrary.js").Exercise} Exercise */
 /** @typedef {import("../swaps.js").SwapOption} SwapOption */
 /** @typedef {import("../swaps.js").SwapResult} SwapResult */
-/** @typedef {import("../../dashboard/planPayloadService.js").PlanPayload} PlanPayload */
-/** @typedef {import("../../dashboard/planPayloadService.js").PlanDay} PlanDay */
-/** @typedef {import("../../dashboard/planPayloadService.js").Prescription} Prescription */
+/** @typedef {import("../planPayloadService.js").PlanPayload} PlanPayload */
+/** @typedef {import("../planPayloadService.js").PlanDay} PlanDay */
+/** @typedef {import("../planPayloadService.js").Prescription} Prescription */
 /** @typedef {PlanDay & { prescriptions: Prescription[] }} DayWithPrescriptions */
 
 /** @param {Partial<PlanInput>} [overrides] */

@@ -20,11 +20,11 @@ import {
 } from "../../services/http/apiSchemaService.js";
 import {
   buildProfile,
-  cleanText,
   defaultDashboard,
   defaultProfile,
   isCompleteSignupProfile
 } from "../../services/dashboard/dashboardDataBuildersService.js";
+import { cleanText } from "../../services/http/inputCoercion.js";
 
 // The route layer above authUserService, which was left at 58.5% statements
 // and 38.1% branch when that service went to 100%. The branches here are the

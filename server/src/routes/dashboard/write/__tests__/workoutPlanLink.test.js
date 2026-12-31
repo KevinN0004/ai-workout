@@ -7,10 +7,8 @@ import {
   validateBody,
   workoutSessionBodySchema
 } from "../../../../services/http/apiSchemaService.js";
-import {
-  buildWorkoutSessionEntry,
-  cleanText
-} from "../../../../services/dashboard/dashboardDataBuildersService.js";
+import { buildWorkoutSessionEntry } from "../../../../services/dashboard/dashboardDataBuildersService.js";
+import { cleanText } from "../../../../services/http/inputCoercion.js";
 
 // The workout route's side of a plan-day link: what it answers and what it
 // logs. The repository, which decides whether a link is kept, is stubbed here;

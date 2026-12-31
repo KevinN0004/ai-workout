@@ -5,13 +5,13 @@
  */
 import crypto from "crypto";
 import { sendErrorResponse } from "../services/http/errorResponseService.js";
-import { collapseWhitespace } from "../services/dashboard/dashboardDataBuildersService.js";
-import { buildPlanPayload, withPrescriptions } from "../services/dashboard/planPayloadService.js";
+import { collapseWhitespace } from "../services/http/inputCoercion.js";
+import { buildPlanPayload, withPrescriptions } from "../services/planning/planPayloadService.js";
 import {
   DEFAULT_GEMINI_MODEL,
   NOTES_INSTRUCTION,
   buildNotesPrompt
-} from "../services/dashboard/planPromptService.js";
+} from "../services/planning/planPromptService.js";
 import { generatePlan } from "../services/planning/generatePlan.js";
 import { buildFallbackNotes, buildSafetyNotes } from "../services/planning/fallbackNotes.js";
 
@@ -48,9 +48,9 @@ class NotesTimeoutError extends Error {}
  * @property {import("@google/genai").GoogleGenAI | null} gemini
  * @property {typeof import("../services/http/apiSchemaService.js").validateBody} validateBody
  * @property {typeof import("../services/http/apiSchemaService.js").generatePlanBodySchema} generatePlanBodySchema
- * @property {typeof import("../services/dashboard/dashboardDataBuildersService.js").cleanText} cleanText
- * @property {typeof import("../services/dashboard/dashboardDataBuildersService.js").toCleanArray} toCleanArray
- * @property {typeof import("../services/dashboard/dashboardDataBuildersService.js").toNullableNumber} toNullableNumber
+ * @property {typeof import("../services/http/inputCoercion.js").cleanText} cleanText
+ * @property {typeof import("../services/http/inputCoercion.js").toCleanArray} toCleanArray
+ * @property {typeof import("../services/http/inputCoercion.js").toNullableNumber} toNullableNumber
  * @property {PositiveIntReader} toPositiveInt
  * @property {ReturnType<typeof import("../repositories/generatedPlanRepository.js").createGeneratedPlanRepository>["saveGeneratedPlan"]} saveGeneratedPlan
  * @property {ReturnType<typeof import("../repositories/generatedPlanRepository.js").createGeneratedPlanRepository>["pruneGeneratedPlans"]} pruneGeneratedPlans

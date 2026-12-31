@@ -482,7 +482,7 @@ describe("isRestDay", () => {
   // Loaded by Vite as text, as in planPayload.contract.test.js. Each file's
   // name holds the number of training days its profile asked for.
   const fixtures = Object.entries(
-    import.meta.glob("../../../../server/src/services/dashboard/__tests__/fixtures/plans/*.txt", {
+    import.meta.glob("../../../../server/src/services/planning/__tests__/fixtures/plans/*.txt", {
       query: "?raw",
       import: "default",
       eager: true

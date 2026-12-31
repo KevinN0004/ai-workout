@@ -16,7 +16,7 @@ import { sendErrorResponse } from "../../services/http/errorResponseService.js";
  * @typedef {object} MealDbDeps
  * @property {ExternalDataService["mealDbRequest"]} mealDbRequest
  * @property {ExternalDataService["mapMealDbMeal"]} mapMealDbMeal
- * @property {typeof import("../../services/dashboard/dashboardDataBuildersService.js").cleanText} cleanText
+ * @property {typeof import("../../services/http/inputCoercion.js").cleanText} cleanText
  * @property {typeof import("../../services/platform/platformHealthService.js").isUpstreamFailureStatus} isUpstreamFailureStatus
  */
 

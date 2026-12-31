@@ -12,7 +12,7 @@ import { generatePlan } from "../../../../../../server/src/services/planning/gen
 import {
   buildPlanPayload,
   withPrescriptions
-} from "../../../../../../server/src/services/dashboard/planPayloadService.js";
+} from "../../../../../../server/src/services/planning/planPayloadService.js";
 import { EXERCISES } from "../../../../../../server/src/services/planning/exerciseLibrary.js";
 
 // The eight real Gemini answers the server's plan tests are built on, loaded by
@@ -25,7 +25,7 @@ import { EXERCISES } from "../../../../../../server/src/services/planning/exerci
 /** @typedef {ReturnType<typeof buildPlanDayPrefill>["exerciseSets"][number]} Card */
 const realDays = Object.entries(
   import.meta.glob(
-    "../../../../../../server/src/services/dashboard/__tests__/fixtures/plans/*.txt",
+    "../../../../../../server/src/services/planning/__tests__/fixtures/plans/*.txt",
     {
       query: "?raw",
       import: "default",

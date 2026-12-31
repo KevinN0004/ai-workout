@@ -9,7 +9,7 @@ import { EXERCISES } from "./exerciseLibrary.js";
 import { buildInjuryText, detectInjuryAreas } from "./injuryRules.js";
 
 /** @typedef {import("./exerciseLibrary.js").Exercise} Exercise */
-/** @typedef {import("../dashboard/planPayloadService.js").PlanPayload} PlanPayload */
+/** @typedef {import("./planPayloadService.js").PlanPayload} PlanPayload */
 
 /**
  * A plan as mapGeneratedPlan returns it: the rules read its level, its injury

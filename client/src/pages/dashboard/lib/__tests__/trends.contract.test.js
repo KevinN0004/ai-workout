@@ -36,7 +36,7 @@ const planDeloads = (sessions) => {
       level: "intermediate",
       injuries: "",
       payload:
-        /** @type {import("../../../../../../server/src/services/dashboard/planPayloadService.js").PlanPayload} */ (
+        /** @type {import("../../../../../../server/src/services/planning/planPayloadService.js").PlanPayload} */ (
           /** @type {unknown} */ ({
             days: [{ prescriptions: [{ name: LIFT, sets: 3, reps: { min: 3, max: 8 } }] }]
           })

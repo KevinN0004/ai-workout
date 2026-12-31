@@ -24,7 +24,7 @@ import { sessionErrorStatus } from "../services/auth/sessionService.js";
  * @property {ReturnType<typeof import("../repositories/userRepository.js").createUserRepository>["updateProfile"]} updateProfile
  * @property {ReturnType<typeof import("../services/auth/authUserService.js").createAuthUserService>["mapDbDocToUser"]} mapDbDocToUser
  * @property {typeof import("../services/http/apiSchemaService.js").signupBodySchema} signupBodySchema
- * @property {typeof import("../services/dashboard/dashboardDataBuildersService.js").cleanText} cleanText
+ * @property {typeof import("../services/http/inputCoercion.js").cleanText} cleanText
  * @property {ReturnType<typeof import("../services/auth/authUserService.js").createAuthUserService>["findUserByEmail"]} findUserByEmail
  * @property {typeof import("../services/dashboard/dashboardDataBuildersService.js").isCompleteSignupProfile} isCompleteSignupProfile
  * @property {ReturnType<typeof import("../services/auth/authUserService.js").createAuthUserService>["hashPassword"]} hashPassword

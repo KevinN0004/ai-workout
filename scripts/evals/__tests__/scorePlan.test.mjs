@@ -8,7 +8,7 @@ import { scorePlan } from "../scorePlan.mjs";
 // "What was found"); the rest are plans built to have one property each.
 
 const fixtureDir = new URL(
-  "../../../server/src/services/dashboard/__tests__/fixtures/plans/",
+  "../../../server/src/services/planning/__tests__/fixtures/plans/",
   import.meta.url
 );
 const readFixture = (name) => readFileSync(new URL(`${name}.txt`, fixtureDir), "utf8");

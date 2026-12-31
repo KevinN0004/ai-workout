@@ -6,7 +6,7 @@ import { app } from "../../../../index.js";
 import { prisma } from "../../../../db/prisma.js";
 import { getCsrf } from "../../../../__tests__/csrf.js";
 import { signUp } from "../../../../__tests__/signUp.js";
-import { buildPlanPayload } from "../../../../services/dashboard/planPayloadService.js";
+import { buildPlanPayload } from "../../../../services/planning/planPayloadService.js";
 
 // Pins POST /api/dashboard/workout-sessions and its /workouts alias against
 // real Postgres: the write, an update in place for a resent id, and the
@@ -245,7 +245,7 @@ describe("POST /api/dashboard/workout-sessions", () => {
   describe("linking a session to a plan day", () => {
     const realPlanText = readFileSync(
       new URL(
-        "../../../../services/dashboard/__tests__/fixtures/plans/01-home-bodyweight-3d.txt",
+        "../../../../services/planning/__tests__/fixtures/plans/01-home-bodyweight-3d.txt",
         import.meta.url
       ),
       "utf8"
