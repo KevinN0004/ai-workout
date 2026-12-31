@@ -36,3 +36,9 @@ true of the metrics helpers: they were the last uncovered statements in
 `index.js` precisely because they were module-scope privates, and the identical
 `recordLatency` in `middleware/requestContext.js` was a second copy of one of
 them. Extracting fixed the coverage and the duplication together.
+
+**2026-12-31: the rate limiters and security headers left `index.js`.** It had grown from 933
+lines and 6 limiters to 1,305 and 13. A limit changes for abuse-policy reasons and a header
+with what the client loads, neither of them wiring, so they moved to
+`middleware/rateLimiters.js` and `middleware/securityHeaders.js`, which tests build without
+booting the app. `index.js` keeps the wiring and the mounting order.

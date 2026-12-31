@@ -118,9 +118,9 @@ describe("validateEnv", () => {
     expect(errors[0]).toContain("REDIS_PORT must be <= 65535");
   });
 
-  // index.js reads both through toPositiveInt, which falls back to its default
-  // on anything unusable, so without these rows a typo would quietly loosen
-  // or tighten the limit on password re-verification.
+  // middleware/rateLimiters.js reads both through toPositiveInt, which falls
+  // back to its default on anything unusable, so without these rows a typo would
+  // quietly loosen or tighten the limit on password re-verification.
   test.each([
     ["CREDENTIAL_RATE_LIMIT_WINDOW_MS", "ten minutes", "must be a number"],
     ["CREDENTIAL_RATE_LIMIT_WINDOW_MS", "500", "must be >= 1000"],

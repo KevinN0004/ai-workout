@@ -6,14 +6,18 @@ import { registerGenerateRoutes } from "../generateRoutes.js";
 import { buildPlanPayload } from "../../services/planning/planPayloadService.js";
 import { NOTES_INSTRUCTION } from "../../services/planning/planPromptService.js";
 import { generatePlanBodySchema, validateBody } from "../../services/http/apiSchemaService.js";
-import { cleanText, toCleanArray, toNullableNumber } from "../../services/http/inputCoercion.js";
+import {
+  cleanText,
+  toCleanArray,
+  toNullableNumber,
+  toPositiveInt
+} from "../../services/http/inputCoercion.js";
 import { generatePlan } from "../../services/planning/generatePlan.js";
 import {
   GENERAL_NOTICE,
   RED_FLAG_LINE,
   buildFallbackNotes
 } from "../../services/planning/fallbackNotes.js";
-import { __testables as indexTestables } from "../../index.js";
 
 // POST /api/generate: the rule-based generator builds the plan, Gemini writes
 // its coach notes when it can, and the rules write them when it cannot
@@ -78,7 +82,7 @@ const buildApp = (overrides = {}, { user, requestId, log, geminiBudgetSpent } = 
     cleanText,
     toCleanArray,
     toNullableNumber,
-    toPositiveInt: indexTestables.toPositiveInt,
+    toPositiveInt,
     saveGeneratedPlan,
     pruneGeneratedPlans,
     ...overrides

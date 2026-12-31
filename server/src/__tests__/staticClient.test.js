@@ -197,8 +197,8 @@ describe("registerClientStatic", () => {
 });
 
 // The fallback reads index.html from disk on every request, and nothing else
-// limits it: the five limiters in index.js cover /api only. Each case builds
-// its own app, so each starts with a fresh memory store.
+// limits it: the other limiters cover /api and the Strava webhook only. Each
+// case builds its own app, so each starts with a fresh memory store.
 describe("the shell's rate limit", () => {
   test("answers 429 once the limit is passed", async () => {
     const { app } = buildApp({ limit: 2 });

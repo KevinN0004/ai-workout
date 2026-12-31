@@ -364,7 +364,7 @@ export const validateBody = (req, res, schema) => {
   return null;
 };
 
-// Test-only access, following the `__testables` convention in index.js.
+// Test-only access.
 // `exerciseSetFields` are the fields of one set, nested in an array where a
 // client test cannot reach them through workoutSessionBodySchema.shape.
 export const __testables = { exerciseSetFields };

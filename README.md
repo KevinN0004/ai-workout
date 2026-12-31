@@ -41,7 +41,7 @@ AI Workout is a full-stack fitness planning app. The client guides a user throug
 |   `-- src/
 |       |-- index.js          # app bootstrap, with corsPolicy, shutdown, staticClient
 |       |-- db/               # Postgres pool, Prisma client, migration runner
-|       |-- middleware/       # request context, request text checks, error handler
+|       |-- middleware/       # request context and text checks, security headers, rate limiters, errors
 |       |-- repositories/     # all Prisma data access
 |       |-- routes/           # auth, dashboard, external APIs, generate, integrations, system
 |       `-- services/         # auth, dashboard, external, http, integrations, planning, platform

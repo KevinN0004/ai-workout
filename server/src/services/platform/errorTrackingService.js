@@ -158,7 +158,7 @@ export const initErrorTracking = async ({ logger, toShortText }) => {
   }
 };
 
-// Test-only access, following the `__testables` convention in index.js. `toRate`
+// Test-only access. `toRate`
 // stays private to the module: nothing in production reads it directly, and the
 // numeric-coercion contract test needs to assert its absent-input behaviour
 // without going through Sentry init.

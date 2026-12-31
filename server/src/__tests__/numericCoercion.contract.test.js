@@ -1,10 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { toNumberOrNull } from "../repositories/rowValues.js";
-import { toNullableNumber } from "../services/http/inputCoercion.js";
+import { toNullableNumber, toPositiveInt } from "../services/http/inputCoercion.js";
 import { parseRedisPort } from "../services/auth/sessionService.js";
 import { __testables as errorTracking } from "../services/platform/errorTrackingService.js";
 import { toNumberInput } from "../services/http/apiSchemaService.js";
-import { __testables as indexTestables } from "../index.js";
 import { validateEnv } from "../services/platform/envValidationService.js";
 import { createExternalDataService } from "../services/external/externalDataService.js";
 import { externalDataDeps } from "../services/external/__tests__/externalDeps.js";
@@ -29,9 +28,9 @@ const readSetField = (field, value) =>
     })
   ).exerciseSets[0].sets[0][field];
 
-// The NowCast is pure, so it is built through the factory, from the app's real
-// dependencies, rather than widening index.js's __testables for it.
-const { pm25NowCast } = createExternalDataService(externalDataDeps());
+// The NowCast and toFiniteNumber are built through the factory, from the app's
+// real dependencies, so no export exists only for this file.
+const { pm25NowCast, toFiniteNumber } = createExternalDataService(externalDataDeps());
 
 // Three hourly means of one value, ending in the three hours before `NOW`: the
 // fewest a NowCast needs, so the NowCast of a steady value is that value.
@@ -75,7 +74,7 @@ describe("validateEnv accepts a positive integer setting exactly when toPositive
       const accepted =
         validateEnv({ DATABASE_URL: "postgresql://u@127.0.0.1/db", GEMINI_TIMEOUT_MS: value })
           .length === 0;
-      const kept = indexTestables.toPositiveInt(value, -1) !== -1;
+      const kept = toPositiveInt(value, -1) !== -1;
 
       expect(accepted).toBe(kept);
     }
@@ -114,7 +113,7 @@ const helpers = [
   },
   {
     name: "toFiniteNumber (externalDataService)",
-    call: (value) => indexTestables.toFiniteNumber(value),
+    call: (value) => toFiniteNumber(value),
     absent: null,
     zeroIsValid: true
   },
@@ -126,7 +125,7 @@ const helpers = [
   },
   {
     name: "toPositiveInt",
-    call: (value) => indexTestables.toPositiveInt(value, 42),
+    call: (value) => toPositiveInt(value, 42),
     absent: 42,
     zeroIsValid: false
   },
