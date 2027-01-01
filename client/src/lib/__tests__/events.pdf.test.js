@@ -76,4 +76,53 @@ describe("downloadPlanPdf", () => {
     expect(setError).toHaveBeenCalledWith("chunk load failed");
     expect(pdf.save).not.toHaveBeenCalled();
   });
+
+  test("renders the current plan and saves it", async () => {
+    const { downloadPlanPdf } = buildHandlers("Monday - Push\nBench press");
+    await downloadPlanPdf();
+
+    expect(pdf.construct).toHaveBeenCalledTimes(1);
+    expect(pdf.text).toHaveBeenCalledTimes(2);
+    expect(pdf.save).toHaveBeenCalledWith("ai-workout-plan.pdf");
+  });
+
+  test("does nothing when there is no plan to export", async () => {
+    const { downloadPlanPdf, setError } = buildHandlers("");
+    await downloadPlanPdf();
+
+    expect(pdf.construct).not.toHaveBeenCalled();
+    expect(setError).not.toHaveBeenCalled();
+  });
+
+  // Enough lines to run past the bottom of a page.
+  test("starts a new page when the text runs off the bottom", async () => {
+    pdf.splitTextToSize.mockReturnValue(Array.from({ length: 60 }, (_, i) => `Line ${i}`));
+    const { downloadPlanPdf } = buildHandlers("Monday");
+    await downloadPlanPdf();
+
+    expect(pdf.addPage).toHaveBeenCalled();
+  });
+
+  // The reason the handler catches at all: loading jspdf on demand can fail on
+  // a flaky network or against a stale deploy, and an unhandled rejection would
+  // leave the button looking like it did nothing.
+  test("reports a failed load instead of rejecting", async () => {
+    pdf.construct.mockImplementationOnce(() => {
+      throw new Error("chunk load failed");
+    });
+    const { downloadPlanPdf, setError } = buildHandlers("Monday");
+
+    await expect(downloadPlanPdf()).resolves.toBeUndefined();
+    expect(setError).toHaveBeenCalledWith("chunk load failed");
+  });
+
+  test("falls back to a readable message when the failure has none", async () => {
+    pdf.construct.mockImplementationOnce(() => {
+      throw new Error("");
+    });
+    const { downloadPlanPdf, setError } = buildHandlers("Monday");
+    await downloadPlanPdf();
+
+    expect(setError).toHaveBeenCalledWith("Could not prepare the PDF. Please try again.");
+  });
 });
