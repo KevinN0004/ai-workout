@@ -91,8 +91,8 @@ describe("WorkoutResultPage", () => {
     test("opens vertical, with that button marked active", () => {
       renderPage();
       expect(screen.getByLabelText("Generated workout table vertical layout")).toBeInTheDocument();
-      expect(screen.getByText("Vertical")).toHaveClass("active");
-      expect(screen.getByText("Horizontal")).not.toHaveClass("active");
+      expect(screen.getByText("Vertical")).toBePressed();
+      expect(screen.getByText("Horizontal")).toHaveAttribute("aria-pressed", "false");
     });
 
     test("renders one row per day with its lines as list items", () => {
@@ -131,8 +131,8 @@ describe("WorkoutResultPage", () => {
         screen.getByLabelText("Generated workout table horizontal layout")
       ).toBeInTheDocument();
       expect(screen.queryByLabelText("Generated workout table vertical layout")).toBeNull();
-      expect(screen.getByText("Horizontal")).toHaveClass("active");
-      expect(screen.getByText("Vertical")).not.toHaveClass("active");
+      expect(screen.getByText("Horizontal")).toBePressed();
+      expect(screen.getByText("Vertical")).toHaveAttribute("aria-pressed", "false");
     });
 
     test("Vertical switches back", () => {

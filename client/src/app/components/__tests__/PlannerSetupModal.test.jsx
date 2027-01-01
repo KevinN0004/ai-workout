@@ -161,8 +161,18 @@ describe("PlannerSetupModal", () => {
         form: formWith({ environment: "Home", equipment: ["Dumbbells"] })
       });
 
-      expect(tile("Dumbbells").className).toContain("active");
-      expect(tile("Kettlebell").className).not.toContain("active");
+      expect(tile("Dumbbells")).toBePressed();
+      expect(tile("Kettlebell")).toHaveAttribute("aria-pressed", "false");
+    });
+
+    test("the chosen environment reads as pressed", () => {
+      renderModal({ plannerStep: 1, form: formWith({ environment: "Home" }) });
+
+      expect(screen.getByRole("button", { name: "Home" })).toBePressed();
+      expect(screen.getByRole("button", { name: "Commercial" })).toHaveAttribute(
+        "aria-pressed",
+        "false"
+      );
     });
 
     test("clicking an option reports it", () => {
@@ -304,11 +314,11 @@ describe("PlannerSetupModal", () => {
       const chosen = quickFocuses[0];
       renderModal({ plannerStep: 3, form: formWith({ focuses: [chosen] }) });
 
-      // The label is a span inside the button; the state class is on the
-      // button itself.
-      expect(
-        /** @type {HTMLElement} */ (within(dialog()).getByText(chosen).closest("button")).className
-      ).toContain("active");
+      expect(screen.getByRole("button", { name: chosen })).toBePressed();
+      expect(screen.getByRole("button", { name: quickFocuses[1] })).toHaveAttribute(
+        "aria-pressed",
+        "false"
+      );
     });
 
     test("clicking one reports it", () => {

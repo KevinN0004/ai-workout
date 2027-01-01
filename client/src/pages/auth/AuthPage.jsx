@@ -106,6 +106,7 @@ export default function AuthPage({
               <button
                 type="button"
                 className={authMode === "login" ? "active" : ""}
+                aria-pressed={authMode === "login"}
                 onClick={() => {
                   onAuthModeChange("login");
                 }}
@@ -115,6 +116,7 @@ export default function AuthPage({
               <button
                 type="button"
                 className={authMode === "signup" ? "active" : ""}
+                aria-pressed={authMode === "signup"}
                 onClick={() => {
                   onAuthModeChange("signup");
                 }}
@@ -209,6 +211,7 @@ export default function AuthPage({
                         <button
                           type="button"
                           className={signupHeightUnit === "ft" ? "active" : ""}
+                          aria-pressed={signupHeightUnit === "ft"}
                           onClick={() => {
                             if (signupHeightUnit === "ft") return;
                             const next = toFeetInchesFromCm(signupProfileForm.heightCm);
@@ -222,6 +225,7 @@ export default function AuthPage({
                         <button
                           type="button"
                           className={signupHeightUnit === "cm" ? "active" : ""}
+                          aria-pressed={signupHeightUnit === "cm"}
                           onClick={() => {
                             if (signupHeightUnit === "cm") return;
                             setSignupField(
@@ -292,6 +296,7 @@ export default function AuthPage({
                         <button
                           type="button"
                           className={signupWeightUnit === "lb" ? "active" : ""}
+                          aria-pressed={signupWeightUnit === "lb"}
                           onClick={() => {
                             setSignupField(
                               "weight",
@@ -305,6 +310,7 @@ export default function AuthPage({
                         <button
                           type="button"
                           className={signupWeightUnit === "kg" ? "active" : ""}
+                          aria-pressed={signupWeightUnit === "kg"}
                           onClick={() => {
                             setSignupField(
                               "weight",

@@ -80,7 +80,7 @@ const tablist = () => screen.getByRole("tablist", { name: "Meal course options" 
 /** @param {string} title */
 const coursePill = (title) => {
   const found = within(tablist())
-    .getAllByRole("button")
+    .getAllByRole("tab")
     .find((button) => button.textContent.startsWith(title));
   if (!found) throw new Error(`no course pill titled ${title}`);
   return found;
@@ -454,7 +454,7 @@ describe("MealView", () => {
       stubFetch();
       renderView();
       await settled();
-      expect(coursePill("All courses")).toHaveClass("active");
+      expect(coursePill("All courses")).toHaveAttribute("aria-selected", "true");
     });
 
     test("All courses hides the sections that came back empty", async () => {
@@ -517,7 +517,7 @@ describe("MealView", () => {
       await settled("lean_strength");
 
       openCourse("Seafood meals");
-      expect(coursePill("Seafood meals")).toHaveClass("active");
+      expect(coursePill("Seafood meals")).toHaveAttribute("aria-selected", "true");
 
       rerender(
         <MealView
@@ -536,7 +536,9 @@ describe("MealView", () => {
         />
       );
 
-      await waitFor(() => expect(coursePill("All courses")).toHaveClass("active"));
+      await waitFor(() =>
+        expect(coursePill("All courses")).toHaveAttribute("aria-selected", "true")
+      );
     });
   });
 

@@ -59,6 +59,7 @@ export default function DashboardDrawer({ open, dashView, items, onClose, onNavi
                 key={item.key}
                 type="button"
                 className={dashView === item.key ? "active" : ""}
+                aria-current={dashView === item.key ? "page" : undefined}
                 onClick={() => onNavigate(item.key)}
               >
                 {item.label}
@@ -69,6 +70,7 @@ export default function DashboardDrawer({ open, dashView, items, onClose, onNavi
           <button
             type="button"
             className={dashView === "settings" ? "active" : ""}
+            aria-current={dashView === "settings" ? "page" : undefined}
             onClick={() => onNavigate("settings")}
           >
             Settings

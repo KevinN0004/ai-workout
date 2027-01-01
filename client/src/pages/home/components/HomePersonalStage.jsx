@@ -64,6 +64,7 @@ export default function HomePersonalStage({
           <button
             type="button"
             className={personalMode === "basic" ? "active" : ""}
+            aria-pressed={personalMode === "basic"}
             onClick={() => setPersonalMode("basic")}
           >
             Basic
@@ -71,6 +72,7 @@ export default function HomePersonalStage({
           <button
             type="button"
             className={personalMode === "advanced" ? "active" : ""}
+            aria-pressed={personalMode === "advanced"}
             onClick={() => setPersonalMode("advanced")}
           >
             Advanced
@@ -129,6 +131,7 @@ export default function HomePersonalStage({
               <button
                 type="button"
                 className={heightUnit === "ft" ? "active" : ""}
+                aria-pressed={heightUnit === "ft"}
                 onClick={() => {
                   // Already in feet: the centimetre field was never typed into,
                   // and converting it would wipe the entry.
@@ -147,6 +150,7 @@ export default function HomePersonalStage({
               <button
                 type="button"
                 className={heightUnit === "cm" ? "active" : ""}
+                aria-pressed={heightUnit === "cm"}
                 onClick={() => {
                   // Already in centimetres, for the same reason.
                   if (heightUnit === "cm") return;
@@ -211,6 +215,7 @@ export default function HomePersonalStage({
               <button
                 type="button"
                 className={weightUnit === "lb" ? "active" : ""}
+                aria-pressed={weightUnit === "lb"}
                 onClick={() => {
                   setPersonal((prev) => ({
                     ...prev,
@@ -224,6 +229,7 @@ export default function HomePersonalStage({
               <button
                 type="button"
                 className={weightUnit === "kg" ? "active" : ""}
+                aria-pressed={weightUnit === "kg"}
                 onClick={() => {
                   setPersonal((prev) => ({
                     ...prev,
@@ -335,6 +341,7 @@ export default function HomePersonalStage({
                       key={day}
                       type="button"
                       className={`day-toggle-btn ${isSelected ? "active" : ""}`}
+                      aria-pressed={isSelected}
                       onClick={() => toggleTrainingDay(day)}
                     >
                       {day.slice(0, 3)}

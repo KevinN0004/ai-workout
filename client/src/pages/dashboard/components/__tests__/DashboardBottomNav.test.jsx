@@ -10,7 +10,8 @@ describe("DashboardBottomNav", () => {
     expect(
       screen.getByRole("navigation", { name: /dashboard quick navigation/i })
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Plans" })).toHaveClass("active");
+    expect(screen.getByRole("button", { name: "Plans" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "Goal" })).not.toHaveAttribute("aria-current");
   });
 
   test("navigates to selected item on click", async () => {
