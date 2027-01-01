@@ -234,6 +234,59 @@ describe("useDashboardData", () => {
       ).toBeGreaterThan(savedAt);
     });
 
+    // The restore runs for any signed-in visitor, so the dashboard and the goals
+    // form are there before anyone opens a dashboard route.
+    test("restores the dashboard and the goals form away from the dashboard", async () => {
+      const cached = { workouts: [{ id: "cached" }], goals: { targetCalories: 2300 } };
+      window.localStorage.setItem(CACHE_KEY, JSON.stringify({ dashboard: cached, updatedAt: 1 }));
+      const fetchMock = vi.fn();
+      vi.stubGlobal("fetch", fetchMock);
+      const fillGoalForm = vi.fn();
+
+      const { result } = render({ isDashboardRoute: false, setGoalForm: fillGoalForm });
+
+      await waitFor(() => expect(result.current.dashboard).toEqual(cached));
+      expect(fillGoalForm).toHaveBeenCalledWith({
+        targetWeight: "",
+        targetCalories: "2300",
+        weeklyWorkouts: "3"
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    // A profile save replaces `user`, which runs the restore again. The cache may
+    // by then hold another tab's copy, which must not replace what is on screen.
+    test("keeps the dashboard in state when the user is replaced", async () => {
+      /** @param {string} id */
+      const copy = (id) => ({ workouts: [{ id }], goals: {} });
+      /** @param {string} id */
+      const store = (id) =>
+        window.localStorage.setItem(
+          CACHE_KEY,
+          JSON.stringify({ dashboard: copy(id), updatedAt: 1 })
+        );
+      store("first");
+      /** @param {typeof user} signedIn */
+      const props = (signedIn) => ({
+        user: signedIn,
+        isDashboardRoute: false,
+        shouldLoadAmbientData: false,
+        dashboardCacheKey: CACHE_KEY,
+        weatherCacheKey: "",
+        airCacheKey: "",
+        setGoalForm
+      });
+      const { result, rerender } = renderHook((p) => useDashboardData(p), {
+        initialProps: props(user)
+      });
+      await waitFor(() => expect(result.current.dashboard).toEqual(copy("first")));
+
+      store("other-tab");
+      rerender(props({ ...user }));
+
+      expect(result.current.dashboard).toEqual(copy("first"));
+    });
+
     test("survives unparseable cached JSON", async () => {
       window.localStorage.setItem(CACHE_KEY, "{not json");
       vi.stubGlobal(

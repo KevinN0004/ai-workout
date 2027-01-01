@@ -767,6 +767,38 @@ describe("useDashboardMetrics", () => {
     });
   });
 
+  describe("today's meals", () => {
+    // 2026-03-04 is a Wednesday, the third of `weekDays`: on a Monday, today's
+    // day and the first day of the week are the same one.
+    test("are today's weekday's, not the week's first", () => {
+      vi.setSystemTime(new Date(2026, 2, 4, 12));
+
+      const { todayRecommendation } = render();
+
+      expect(todayRecommendation.weekday).toBe("Wednesday");
+      expect(todayRecommendation.mealPlan?.key).toBe("Wednesday");
+    });
+
+    // Each goal's track opens Monday with its own breakfast.
+    test.each([
+      ["the plan's goal over the planner form's", "Fat loss", "Endurance", "Egg white veggie wrap"],
+      [
+        "the planner form's goal when the plan has none",
+        "",
+        "Endurance",
+        "Banana peanut overnight oats"
+      ],
+      ["the default goal when neither has one", "", "", "Greek yogurt oats cup with berries"]
+    ])("follow %s", (_label, planGoal, formGoal, breakfast) => {
+      const { todayRecommendation } = render({
+        dashboard: { plans: [{ goal: planGoal }] },
+        formGoal
+      });
+
+      expect(todayRecommendation.mealPlan?.breakfast).toBe(breakfast);
+    });
+  });
+
   // planWeek.test.js pins the week itself; this is that the summary gets the
   // newest plan's week, against the deduplicated workouts.
   describe("the plan's week", () => {
