@@ -137,6 +137,25 @@ describe("PlansView", () => {
     });
   });
 
+  describe("what a saved exercise needs", () => {
+    test("names the first three pieces of equipment", () => {
+      const equipment = ["Barbell", "Bench", "Rack", "Plates"];
+      renderView(
+        /** @type {RenderProps} */ (
+          /** @type {unknown} */ ({
+            dashboard: {
+              plans: [],
+              goals: {},
+              savedExercises: [{ ...savedExercise("1"), equipment }]
+            }
+          })
+        )
+      );
+
+      expect(screen.getByText("Equipment: Barbell, Bench, Rack")).toBeInTheDocument();
+    });
+  });
+
   // A row saved before the server kept only http and https links can still
   // hold another scheme, so the view checks again before it renders the link.
   describe("the saved exercise's video link", () => {

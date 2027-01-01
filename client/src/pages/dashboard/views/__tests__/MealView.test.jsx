@@ -739,6 +739,21 @@ describe("MealView", () => {
       expect(screen.getByText(/-- kcal \| P -- \/ C -- \/\s*F --/)).toBeInTheDocument();
     });
 
+    test("a measured zero reads as zero, not as a dash", async () => {
+      // A black coffee has no calories, which is not the same as none recorded.
+      const coffee = { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 };
+      renderView(
+        /** @type {Partial<MealViewProps>} */ (
+          /** @type {unknown} */ ({
+            mealLogs: [{ id: "1", date: "2026-09-01", mealType: "drink", ...coffee }]
+          })
+        )
+      );
+      await settled();
+
+      expect(screen.getByText(/^0 kcal \| P 0 \/ C 0 \/\s*F 0$/)).toBeInTheDocument();
+    });
+
     test("says so when there are none", async () => {
       renderView();
       await settled();

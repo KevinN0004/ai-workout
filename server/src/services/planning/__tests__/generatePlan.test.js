@@ -248,11 +248,28 @@ describe("step 3: the day types", () => {
     expect(dayLines(plain.text, "Monday").some((line) => /^- .*stretch/i.test(line))).toBe(false);
   });
 
+  test("the two closing stretches are different ones", () => {
+    const plan = generatePlan(input({ days: 2, focuses: ["Mobility"] }));
+    const stretches = dayLines(plan.text, "Monday").filter((line) => /stretch/i.test(line));
+
+    expect(stretches).toHaveLength(2);
+    expect(stretches[1]).not.toBe(stretches[0]);
+  });
+
   test("full-body days alternate A and B", () => {
     expect(trainingDays({ days: 3 }).map((day) => day.title)).toEqual([
       "Full body A",
       "Full body B",
       "Full body A"
+    ]);
+  });
+
+  test("a split day is titled for its type", () => {
+    expect(trainingDays({ days: 4 }).map((day) => day.title)).toEqual([
+      "Upper body",
+      "Lower body",
+      "Upper body",
+      "Lower body"
     ]);
   });
 });
@@ -589,6 +606,34 @@ describe("step 7: conditioning", () => {
     expect(lines("Advanced").join("\n")).toMatch(/4 x 4 minutes hard, 3 minutes easy/);
   });
 
+  test("fat loss ends every other strength day with intervals", () => {
+    const overrides = { goal: "Fat loss + conditioning", days: 3 };
+    const { text } = generatePlan(input(overrides));
+
+    expect(hardDays(overrides)).toEqual(["Monday", "Friday"]);
+    expect(dayLines(text, "Monday").at(-1)).toMatch(/ seconds hard, .*\(effort 7-9 out of 10\)$/);
+  });
+
+  /** @type {[string, Partial<PlanInput>, string, string][]} */
+  const CLOSINGS = [
+    [
+      "conditioning",
+      { goal: "Cardio" },
+      "Wednesday",
+      "- Easy cooldown: 5 minutes, then 2-3 stretches"
+    ],
+    ["mobility", { focuses: ["Mobility"] }, "Friday", "- Easy breathing: 5 minutes"]
+  ];
+
+  test.each(CLOSINGS)(
+    "a %s day's closing line sits under the finisher heading",
+    (_type, overrides, weekday, closing) => {
+      const { text } = generatePlan(input(overrides));
+
+      expect(dayLines(text, weekday).slice(-2)).toEqual(["Finisher/conditioning:", closing]);
+    }
+  );
+
   test("intervals never say Tabata, and say the effort", () => {
     const text = generatePlan(input({ goal: "Cardio", days: 3 })).text;
     expect(text).not.toMatch(/tabata/i);
@@ -612,6 +657,13 @@ describe("step 7: conditioning", () => {
       /: 20 minutes at a steady pace you can talk at$/
     );
     expect(lines.indexOf("Cardio block:")).toBeLessThan(lines.indexOf("Main lifts:"));
+  });
+
+  // The rest days' walks make up what the week's training leaves short.
+  test("the cardio block counts towards the week's aerobic minutes", () => {
+    const [monday] = trainingDays({ goal: "Cardio", days: 3, duration: 60 });
+
+    expect(monday.aerobicMinutes).toBe(20);
   });
 
   test("the cardio block is capped at half the session after the warm-up", () => {

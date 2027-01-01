@@ -204,30 +204,37 @@ describe("the policy's Sentry allowances", () => {
   });
 });
 
+// NODE_ENV is read once at import, so each request under a given value goes to a
+// freshly imported app; the key is always assigned back, never deleted, for the
+// dotenv reason above.
+/**
+ * @param {string} nodeEnv
+ * @param {string} path
+ */
+const getUnder = async (nodeEnv, path) => {
+  vi.resetModules();
+  const previous = process.env.NODE_ENV;
+  process.env.NODE_ENV = nodeEnv;
+  try {
+    const { app: freshApp } = await import("../index.js");
+    return await request(freshApp).get(path);
+  } finally {
+    if (previous === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previous;
+  }
+};
+
 // HSTS keeps browsers on HTTPS for a year once they have seen the site over it,
 // and covers every response, the SPA's pages included. It is off outside
 // production, where it would hold the browser to HTTPS on localhost. There is
 // no preload: that needs a domain of the app's own (D4).
 describe("the HSTS header", () => {
-  // NODE_ENV is read once at import, so each case gets a freshly imported app;
-  // the key is always assigned back, never deleted, for the dotenv reason above.
   /**
    * @param {string} nodeEnv
    * @param {string} path
    */
-  const hstsIn = async (nodeEnv, path) => {
-    vi.resetModules();
-    const previous = process.env.NODE_ENV;
-    process.env.NODE_ENV = nodeEnv;
-    try {
-      const { app: freshApp } = await import("../index.js");
-      const response = await request(freshApp).get(path);
-      return response.headers["strict-transport-security"];
-    } finally {
-      if (previous === undefined) delete process.env.NODE_ENV;
-      else process.env.NODE_ENV = previous;
-    }
-  };
+  const hstsIn = async (nodeEnv, path) =>
+    (await getUnder(nodeEnv, path)).headers["strict-transport-security"];
 
   test.each(["/api/health", "/", "/api/no-such-route"])(
     "is sent in production on %s, for a year and every subdomain",
@@ -238,6 +245,21 @@ describe("the HSTS header", () => {
 
   test.each(["development", "test"])("is not sent when NODE_ENV is %s", async (nodeEnv) => {
     expect(await hstsIn(nodeEnv, "/api/health")).toBeUndefined();
+  });
+});
+
+// The session and CSRF cookies take their Secure flag from one setting, read
+// from NODE_ENV. Without it a browser also sends them over plain HTTP.
+describe("the cookies' Secure flag", () => {
+  test.each([
+    ["production", true],
+    ["development", false]
+  ])("under NODE_ENV=%s, is set: %s", async (nodeEnv, secure) => {
+    const response = await getUnder(nodeEnv, "/api/csrf-token");
+    const cookie = String(response.headers["set-cookie"]);
+
+    expect(cookie).toContain("SameSite=Lax");
+    expect(cookie.includes("; Secure")).toBe(secure);
   });
 });
 

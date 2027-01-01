@@ -11,13 +11,18 @@ import { equipmentOptionsByEnv } from "../lib/constants";
 // choose.
 //
 // The handlers live inside App and are handed to the planner modal, so the
-// modal is mocked to capture them and HomePage is mocked to render it.
+// modal is mocked to capture them and HomePage is mocked to render it. HomePage
+// also keeps the handler that opens the planner.
 
 // The holder keeps the props the modal was last rendered with, and is read only
 // after the modal has rendered; beforeEach empties it.
 /** @typedef {import("../app/components/PlannerSetupModal.jsx").PlannerSetupModalProps} PlannerSetupModalProps */
+/** @typedef {import("../pages/home/HomePage.jsx").HomePageProps} HomePageProps */
 const planner = vi.hoisted(
-  () => /** @type {{ props: PlannerSetupModalProps }} */ (/** @type {unknown} */ ({ props: null }))
+  () =>
+    /** @type {{ props: PlannerSetupModalProps, open: HomePageProps["openPlannerFromProfile"] }} */ (
+      /** @type {unknown} */ ({ props: null, open: null })
+    )
 );
 
 vi.mock("../app/components/PlannerSetupModal", () => ({
@@ -29,10 +34,14 @@ vi.mock("../app/components/PlannerSetupModal", () => ({
 
 vi.mock("../pages/home/HomePage", () => ({
   default: (
-    /** @type {Pick<import("../pages/home/HomePage.jsx").HomePageProps, "plannerModal">} */ {
-      plannerModal
+    /** @type {Pick<HomePageProps, "plannerModal" | "openPlannerFromProfile">} */ {
+      plannerModal,
+      openPlannerFromProfile
     }
-  ) => <div data-testid="home-page">{plannerModal}</div>
+  ) => {
+    planner.open = openPlannerFromProfile;
+    return <div data-testid="home-page">{plannerModal}</div>;
+  }
 }));
 
 vi.mock("../pages/auth/AuthPage", () => ({ default: () => <div /> }));
@@ -258,6 +267,8 @@ describe("the planner's equipment picker", () => {
 
     test("closing the planner resets it for next time", () => {
       // A half-filled planner reopening on step 3 is disorienting.
+      act(() => planner.open());
+      expect(planner.props.plannerOpen).toBe(true);
       act(() => planner.props.setPlannerStep(3));
       expect(planner.props.plannerStep).toBe(3);
 

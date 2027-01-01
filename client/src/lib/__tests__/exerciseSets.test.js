@@ -93,7 +93,10 @@ describe("the cards and rows", () => {
       "6"
     ]);
     expect(removeCard(start, squat.key).map((c) => c.name)).toEqual(["Row"]);
-    expect(updateCard(start, squat.key, { name: "Front squat" })[0].name).toBe("Front squat");
+    expect(updateCard(start, squat.key, { name: "Front squat" }).map((c) => c.name)).toEqual([
+      "Front squat",
+      "Row"
+    ]);
     expect(updateSet(start, squat.key, squat.sets[1].key, { load: "80" })[0].sets[1].load).toBe(
       "80"
     );
