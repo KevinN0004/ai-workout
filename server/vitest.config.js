@@ -6,16 +6,14 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    // Every suite shares one Postgres database and several call
-    // `prisma.appUser.deleteMany({})` in beforeAll/beforeEach. Running test
-    // files in parallel lets one suite truncate rows another is mid-request
-    // on, which surfaced as intermittent 500s on dashboard write routes.
-    // Serialize files so DB state stays owned by one suite at a time.
-    fileParallelism: false,
-    // The suite runs in its own database, `_test` after the configured name,
-    // on a local server only: suites truncate app_users with no `where`, and
-    // every relation cascades. globalSetup creates and migrates it once, and the
-    // setup file points each worker at it (decision record 0019).
+    // Test files run side by side, each worker in its own database: suites call
+    // `prisma.appUser.deleteMany({})`, which in a shared one would empty rows
+    // another file is mid-request on. Four is a CI runner's cores, and keeps the
+    // workers' pools well under Postgres's connection limit.
+    maxWorkers: 4,
+    // The databases are `_test_1` and on, after the configured name, on a local
+    // server only. globalSetup creates and migrates them once, and the setup
+    // file points each worker at its own (decision records 0019 and 0022).
     globalSetup: ["./vitest.database.js"],
     setupFiles: ["./vitest.setup.js"],
     // A new order every run, so a test that leans on another fails. The run

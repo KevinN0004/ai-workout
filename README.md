@@ -314,8 +314,8 @@ failure, add `-- --sequence.seed=N`.
 
 The server tests need a running Postgres; without one, about a hundred of them fail
 with `Can't reach database server`, which is environmental, not a regression. They run
-in their own database, the configured one with `_test` on its name, so a run never
-touches your development data.
+in their own databases, the configured one with `_test_1` to `_test_4` on its name, so a
+run never touches your development data.
 
 Before calling a change ready, run what CI runs. `npm test` measures no coverage, and
 both workspaces enforce coverage floors:
