@@ -2,6 +2,7 @@ import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import useApiClient from "../useApiClient";
 import { CSRF_COOKIE_NAME, CSRF_HEADER_NAME } from "../../../lib/constants";
+import { jsonResponse } from "../../../test/helpers";
 
 // Every request the app makes goes through here. It was at 44% statements and
 // 9% branch -- the thinnest branch coverage left -- and the branches are the
@@ -19,14 +20,6 @@ const clearCookies = () => {
     if (name) document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT`;
   }
 };
-
-// Each answer holds only ok and json, which is all the client reads.
-/**
- * @param {unknown} body
- * @param {boolean} [ok]
- */
-const jsonResponse = (body, ok = true) =>
-  /** @type {Response} */ (/** @type {unknown} */ ({ ok, json: async () => body }));
 
 const render = () => renderHook(() => useApiClient()).result;
 

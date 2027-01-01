@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import PlansView from "../PlansView";
 import { markUnanswered } from "../../../../lib/connection";
 import { buildPlanDayPrefill } from "../../lib/planUtils";
+import { jsonResponse } from "../../../../test/helpers";
 
 // Prop-driven throughout -- no fetching -- so this drives the parts a visitor
 // actually operates: the two empty states, the three callbacks the dashboard
@@ -917,13 +918,11 @@ describe("swapping an exercise", () => {
     area: null,
     cue: null
   };
-  /** @param {unknown} body */
-  const respond = (body) => ({ ok: true, json: async () => body });
   const apiFetch = () =>
     vi.fn(async (_path, options) =>
       options?.method === "POST"
-        ? respond({ plan: swapped })
-        : respond({ areas: ["knee"], alternatives: [GOBLET] })
+        ? jsonResponse({ plan: swapped })
+        : jsonResponse({ areas: ["knee"], alternatives: [GOBLET] })
     );
 
   const renderSwaps = () => {

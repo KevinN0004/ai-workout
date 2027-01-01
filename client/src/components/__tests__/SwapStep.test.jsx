@@ -6,6 +6,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import SwapStep from "../SwapStep";
+import { deferred, jsonResponse } from "../../test/helpers";
 
 const AREAS = ["lower back", "back", "knee", "shoulder", "hip", "wrist", "elbow"];
 const SUMO = {
@@ -29,30 +30,14 @@ const PLAN = { id: "plan-1", payload: { days: [] } };
 // request it makes passes its options.
 /** @typedef {import("../../lib/network.js").ApiFetch} ApiFetch */
 
-/**
- * @param {unknown} body
- * @param {boolean} [ok]
- */
-const respond = (body, ok = true) =>
-  /** @type {Response} */ (/** @type {unknown} */ ({ ok, json: async () => body }));
-const deferred = () => {
-  /** @type {((value: unknown) => void) | undefined} */
-  let resolve;
-  const promise = new Promise((done) => {
-    resolve = done;
-  });
-  // The promise runs its executor at once, so resolve is set by here.
-  return { promise, resolve: /** @type {(value: unknown) => void} */ (resolve) };
-};
-
 // Answers the alternatives by the area asked about, and a swap with PLAN.
 /** @param {Record<string, unknown[]>} [byArea] */
 const fetchFor = (byArea = { "": [SUMO, BODYWEIGHT], knee: [BOX] }) =>
   /** @type {import("vitest").Mock<ApiFetch>} */ (
     vi.fn(async (path, options) => {
-      if (options?.method === "POST") return respond({ plan: PLAN });
+      if (options?.method === "POST") return jsonResponse({ plan: PLAN });
       const area = new URL(path, "http://x").searchParams.get("area") ?? "";
-      return respond({
+      return jsonResponse({
         exercise: "Dumbbell goblet squat",
         area: area || null,
         areas: AREAS,
@@ -90,7 +75,7 @@ describe("SwapStep", () => {
     renderStep(vi.fn(() => pending.promise));
 
     expect(screen.getByText("Finding alternatives…")).toBeInTheDocument();
-    await act(async () => pending.resolve(respond({ areas: AREAS, alternatives: [SUMO] })));
+    await act(async () => pending.resolve(jsonResponse({ areas: AREAS, alternatives: [SUMO] })));
     expect(screen.queryByText("Finding alternatives…")).toBeNull();
   });
 
@@ -119,16 +104,18 @@ describe("SwapStep", () => {
     const first = deferred();
     const apiFetch = vi
       .fn()
-      .mockImplementationOnce(async () => respond({ areas: AREAS, alternatives: [SUMO] }))
+      .mockImplementationOnce(async () => jsonResponse({ areas: AREAS, alternatives: [SUMO] }))
       .mockImplementationOnce(() => first.promise)
-      .mockImplementationOnce(async () => respond({ areas: AREAS, alternatives: [BODYWEIGHT] }));
+      .mockImplementationOnce(async () =>
+        jsonResponse({ areas: AREAS, alternatives: [BODYWEIGHT] })
+      );
     renderStep(apiFetch);
     await screen.findByRole("button", { name: /^Dumbbell sumo squat/ });
 
     fireEvent.click(screen.getByRole("button", { name: "Knee" }));
     fireEvent.click(screen.getByRole("button", { name: "Knee" }));
     await screen.findByRole("button", { name: /^Bodyweight squat/ });
-    await act(async () => first.resolve(respond({ areas: AREAS, alternatives: [BOX] })));
+    await act(async () => first.resolve(jsonResponse({ areas: AREAS, alternatives: [BOX] })));
 
     expect(screen.queryByRole("button", { name: /^Box squat/ })).toBeNull();
     expect(screen.getByRole("button", { name: /^Bodyweight squat/ })).toBeInTheDocument();
@@ -142,9 +129,11 @@ describe("SwapStep", () => {
     });
     const apiFetch = vi
       .fn()
-      .mockImplementationOnce(async () => respond({ areas: AREAS, alternatives: [SUMO] }))
+      .mockImplementationOnce(async () => jsonResponse({ areas: AREAS, alternatives: [SUMO] }))
       .mockImplementationOnce(() => late)
-      .mockImplementationOnce(async () => respond({ areas: AREAS, alternatives: [BODYWEIGHT] }));
+      .mockImplementationOnce(async () =>
+        jsonResponse({ areas: AREAS, alternatives: [BODYWEIGHT] })
+      );
     renderStep(apiFetch);
     await screen.findByRole("button", { name: /^Dumbbell sumo squat/ });
 
@@ -184,14 +173,14 @@ describe("SwapStep", () => {
     const apiFetch = vi.fn(async (path, options) =>
       options?.method === "POST"
         ? sent.promise
-        : respond({ areas: AREAS, alternatives: [SUMO, BODYWEIGHT] })
+        : jsonResponse({ areas: AREAS, alternatives: [SUMO, BODYWEIGHT] })
     );
     const { onSwapped } = renderStep(apiFetch);
 
     fireEvent.click(await screen.findByRole("button", { name: /^Dumbbell sumo squat/ }));
 
     expect(screen.getByRole("button", { name: /^Bodyweight squat/ })).toBeDisabled();
-    await act(async () => sent.resolve(respond({ plan: PLAN })));
+    await act(async () => sent.resolve(jsonResponse({ plan: PLAN })));
     expect(onSwapped).toHaveBeenCalledWith(PLAN, "Dumbbell sumo squat");
   });
 
@@ -203,7 +192,9 @@ describe("SwapStep", () => {
   });
 
   test("a failed read says why", async () => {
-    renderStep(vi.fn(async () => respond({ error: "That exercise is not in this plan." }, false)));
+    renderStep(
+      vi.fn(async () => jsonResponse({ error: "That exercise is not in this plan." }, false))
+    );
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "That exercise is not in this plan."
     );
@@ -212,8 +203,8 @@ describe("SwapStep", () => {
   test("a failed swap says why, and leaves the alternatives to try again", async () => {
     const swapFails = vi.fn(async (path, options) =>
       options?.method === "POST"
-        ? respond({ error: "The plan has changed. Reload it and try again." }, false)
-        : respond({ areas: AREAS, alternatives: [SUMO] })
+        ? jsonResponse({ error: "The plan has changed. Reload it and try again." }, false)
+        : jsonResponse({ areas: AREAS, alternatives: [SUMO] })
     );
     const { onSwapped } = renderStep(swapFails);
     fireEvent.click(await screen.findByRole("button", { name: /^Dumbbell sumo squat/ }));

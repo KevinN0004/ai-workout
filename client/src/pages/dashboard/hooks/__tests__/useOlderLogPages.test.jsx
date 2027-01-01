@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import useOlderLogPages from "../useOlderLogPages";
+import { jsonResponse } from "../../../../test/helpers";
 
 // Pins how the Logs view pages past the dashboard's first page: which offset
 // it asks for, what it keeps, and when it stops. fetch is stubbed at the
@@ -16,11 +17,12 @@ const PATH = "/api/dashboard/meal-logs";
  */
 const row = (id, extra = {}) => ({ id, date: "2026-01-01", ...extra });
 
+// The hook reports the status of a refusal, so these carry one.
 /**
  * @param {unknown} body
  * @param {boolean} [ok]
  */
-const respond = (body, ok = true) => ({ ok, status: ok ? 200 : 500, json: async () => body });
+const respond = (body, ok = true) => jsonResponse(body, ok, ok ? 200 : 500);
 
 /** @param {...unknown} responses */
 const stubFetch = (...responses) => {

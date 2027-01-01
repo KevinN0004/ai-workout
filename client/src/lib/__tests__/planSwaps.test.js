@@ -4,22 +4,17 @@
  */
 import { describe, expect, test, vi } from "vitest";
 import { fetchSwapOptions, swapExercise, undoExerciseSwap } from "../planSwaps";
+import { jsonResponse } from "../../test/helpers";
 
 // Each answer holds only ok and json, which is all the client reads.
 /** @typedef {import("../network.js").ApiFetch} ApiFetch */
-/**
- * @param {unknown} body
- * @param {boolean} [ok]
- */
-const respond = (body, ok = true) =>
-  /** @type {Response} */ (/** @type {unknown} */ ({ ok, json: async () => body }));
 const PLAN = { id: "plan 1", payload: { days: [] } };
 
 describe("fetchSwapOptions", () => {
   test("asks for an exercise's alternatives, with the area only when there is one", async () => {
     const answer = { exercise: "Goblet squat", area: null, areas: [], alternatives: [] };
     /** @type {import("vitest").Mock<ApiFetch>} */
-    const apiFetch = vi.fn(async () => respond(answer));
+    const apiFetch = vi.fn(async () => jsonResponse(answer));
 
     expect(await fetchSwapOptions(apiFetch, "plan 1", "Goblet squat", null)).toEqual(answer);
     await fetchSwapOptions(apiFetch, "plan 1", "Goblet squat", "lower back");
@@ -34,7 +29,7 @@ describe("fetchSwapOptions", () => {
 describe("swapExercise and undoExerciseSwap", () => {
   test("a swap that names an area sends it, after the two exercises", async () => {
     /** @type {import("vitest").Mock<ApiFetch>} */
-    const apiFetch = vi.fn(async () => respond({ plan: PLAN }));
+    const apiFetch = vi.fn(async () => jsonResponse({ plan: PLAN }));
 
     await swapExercise(apiFetch, "plan-1", { from: "Goblet squat", to: "Box squat", area: "knee" });
 
@@ -46,7 +41,7 @@ describe("swapExercise and undoExerciseSwap", () => {
 
   test("post the swap and the undo, and return the plan the server answers", async () => {
     /** @type {import("vitest").Mock<ApiFetch>} */
-    const apiFetch = vi.fn(async () => respond({ plan: PLAN }));
+    const apiFetch = vi.fn(async () => jsonResponse({ plan: PLAN }));
 
     expect(
       await swapExercise(apiFetch, "plan 1", { from: "Goblet squat", to: "Sumo squat", area: null })
@@ -78,7 +73,7 @@ describe("a refused request", () => {
   test("throws the server's message", async () => {
     /** @type {import("vitest").Mock<ApiFetch>} */
     const apiFetch = vi.fn(async () =>
-      respond({ error: "The plan has changed. Reload it and try again." }, false)
+      jsonResponse({ error: "The plan has changed. Reload it and try again." }, false)
     );
     await expect(
       swapExercise(apiFetch, "plan-1", { from: "a", to: "b", area: null })

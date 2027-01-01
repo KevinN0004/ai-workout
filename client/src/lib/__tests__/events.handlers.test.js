@@ -12,24 +12,13 @@ import {
   SESSION_CACHE_KEY,
   WEATHER_CACHE_PREFIX
 } from "../constants";
+import { jsonResponse, submitEvent } from "../../test/helpers";
 
 // The fake deps hold only the members these handlers read, each function a
 // mock; each answer only ok and json, and each event only preventDefault, which
 // is all the handlers read of them.
 /** @typedef {import("../events.js").AppEventDeps} AppEventDeps */
 /** @typedef {Omit<import("vitest").Mocked<AppEventDeps>, "apiFetch"> & { apiFetch: import("vitest").Mock }} FakeDeps */
-
-/**
- * @param {unknown} body
- * @param {boolean} [ok]
- */
-const jsonResponse = (body, ok = true) =>
-  /** @type {Response} */ (
-    /** @type {unknown} */ ({
-      ok,
-      json: async () => body
-    })
-  );
 
 // The form's exercise cards: two filled, the first typed in pounds, and one
 // wholly blank, which a save drops.
@@ -74,9 +63,6 @@ const buildDeps = (overrides = {}) => {
     handlers: createAppEventHandlers(deps)
   };
 };
-
-const submitEvent = () =>
-  /** @type {import("react").FormEvent} */ (/** @type {unknown} */ ({ preventDefault: vi.fn() }));
 
 describe("submitWorkout", () => {
   // Loads are typed in the region's unit; pin an imperial one, so the

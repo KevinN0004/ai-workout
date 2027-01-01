@@ -6,14 +6,10 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import useRestTimer from "../useRestTimer";
+import { tick } from "../../../../test/helpers";
 
 const NOW = Date.UTC(2026, 10, 9, 17, 0, 0);
 
-/** @param {number} ms */
-const tick = (ms) =>
-  act(() => {
-    vi.advanceTimersByTime(ms);
-  });
 const showPage = () =>
   act(() => {
     document.dispatchEvent(new Event("visibilitychange"));

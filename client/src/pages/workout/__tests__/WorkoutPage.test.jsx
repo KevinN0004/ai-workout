@@ -11,6 +11,7 @@ import { readActiveSession } from "../../../lib/activeSession";
 import { addExercise, blankSession, logSet, sessionFromPlanDay } from "../../../lib/workoutSession";
 import { markUnanswered } from "../../../lib/connection";
 import { MAX_CARDS, MAX_SETS, newCard } from "../../../lib/exerciseSets";
+import { jsonResponse, tick } from "../../../test/helpers";
 
 const user = { email: "ada@example.com" };
 const NOW = Date.UTC(2026, 10, 9, 17, 0, 0);
@@ -352,11 +353,6 @@ class FakeAudioContext {
 }
 
 describe("WorkoutPage's rest timer, sound and screen", () => {
-  /** @param {number} ms */
-  const tick = (ms) =>
-    act(() => {
-      vi.advanceTimersByTime(ms);
-    });
   /** @param {string} name */
   const press = (name) => fireEvent.click(screen.getByRole("button", { name }));
   const liveRegion = () => document.querySelector(".session-page [aria-live='polite']");
@@ -562,15 +558,13 @@ describe("swapping an exercise on the in-gym screen", () => {
       days: [{ index: 0, weekday: "Monday", title: "Upper A", lines: [], prescriptions: [sumo] }]
     }
   };
-  /** @param {unknown} body */
-  const respond = (body) => ({ ok: true, json: async () => body });
   /** @param {unknown} answered */
   const swapFetch = (answered) =>
     /** @type {import("vitest").Mock} */ (
       vi.fn(async (_path, options) =>
         options?.method === "POST"
-          ? respond({ plan: answered })
-          : respond({ areas: ["knee"], alternatives: [SUMO] })
+          ? jsonResponse({ plan: answered })
+          : jsonResponse({ areas: ["knee"], alternatives: [SUMO] })
       )
     );
 
