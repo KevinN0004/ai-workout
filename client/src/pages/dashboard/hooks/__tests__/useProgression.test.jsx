@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import useProgression from "../useProgression";
+import { deferred, jsonResponse } from "../../../../test/helpers";
 
 // Pins how the dashboard reads the week's progression (roadmap B4) and
 // answers it. apiFetch, the network boundary, is stubbed.
@@ -13,22 +14,6 @@ import useProgression from "../useProgression";
 
 const NOW = new Date("2026-11-11T12:00:00");
 const WEEK = { weekStart: "2026-11-09", deloadWeek: { active: false }, lifts: [] };
-
-/**
- * @param {unknown} body
- * @param {boolean} [ok]
- */
-const respond = (body, ok = true) => ({ ok, status: ok ? 200 : 400, json: async () => body });
-
-// A promise and the functions that settle it, to stage two answers out of order.
-const deferred = () => {
-  /** @type {((value: unknown) => void) | undefined} */
-  let resolve;
-  const promise = new Promise((done) => {
-    resolve = done;
-  });
-  return { promise, resolve: /** @type {(value: unknown) => void} */ (resolve) };
-};
 
 /** @param {{ planId?: string | null, sessionIds?: string[] }} [options] */
 const dashboardOf = ({ planId = "plan-1", sessionIds = ["w-1"] } = {}) => ({
@@ -52,7 +37,7 @@ afterEach(() => {
 
 describe("useProgression: reading the week", () => {
   test("reads the week with today's local date, and holds it", async () => {
-    const apiFetch = vi.fn(async () => respond({ progression: WEEK }));
+    const apiFetch = vi.fn(async () => jsonResponse({ progression: WEEK }));
     const { result } = renderProgression({ dashboard: dashboardOf(), notes: "", apiFetch });
 
     await waitFor(() => expect(result.current.progression).toEqual(WEEK));
@@ -61,7 +46,7 @@ describe("useProgression: reading the week", () => {
   });
 
   test("reads nothing without a plan, or without apiFetch", async () => {
-    const apiFetch = vi.fn(async () => respond({ progression: WEEK }));
+    const apiFetch = vi.fn(async () => jsonResponse({ progression: WEEK }));
     const noPlan = renderProgression({
       dashboard: dashboardOf({ planId: null }),
       notes: "",
@@ -98,7 +83,7 @@ describe("useProgression: reading the week", () => {
       }
     ]
   ])("reads the week again after %s", async (_label, next) => {
-    const apiFetch = vi.fn(async () => respond({ progression: WEEK }));
+    const apiFetch = vi.fn(async () => jsonResponse({ progression: WEEK }));
     const { rerender } = renderProgression({ dashboard: dashboardOf(), notes: "", apiFetch });
     await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1));
 
@@ -111,7 +96,7 @@ describe("useProgression: reading the week", () => {
     ["an optimistic entry", dashboardOf({ sessionIds: ["optimistic-workout-1-a", "w-1"] })],
     ["a re-render with the same key", dashboardOf()]
   ])("does not read the week again for %s", async (_label, dashboard) => {
-    const apiFetch = vi.fn(async () => respond({ progression: WEEK }));
+    const apiFetch = vi.fn(async () => jsonResponse({ progression: WEEK }));
     const { rerender } = renderProgression({ dashboard: dashboardOf(), notes: "", apiFetch });
     await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1));
 
@@ -122,7 +107,7 @@ describe("useProgression: reading the week", () => {
   });
 
   test("a plan removed hides the week it read", async () => {
-    const apiFetch = vi.fn(async () => respond({ progression: WEEK }));
+    const apiFetch = vi.fn(async () => jsonResponse({ progression: WEEK }));
     const { result, rerender } = renderProgression({
       dashboard: dashboardOf(),
       notes: "",
@@ -139,7 +124,7 @@ describe("useProgression: reading the week", () => {
     const failed = renderProgression({
       dashboard: dashboardOf(),
       notes: "",
-      apiFetch: vi.fn(async () => respond({ error: "nope" }, false))
+      apiFetch: vi.fn(async () => jsonResponse({ error: "nope" }, false))
     });
     const thrown = renderProgression({
       dashboard: dashboardOf(),
@@ -167,10 +152,10 @@ describe("useProgression: reading the week", () => {
 
     const newer = { ...WEEK, lifts: [{ key: "newer" }] };
     await act(async () => {
-      second.resolve(respond({ progression: newer }));
+      second.resolve(jsonResponse({ progression: newer }));
     });
     await act(async () => {
-      first.resolve(respond({ progression: WEEK }));
+      first.resolve(jsonResponse({ progression: WEEK }));
     });
 
     expect(result.current.progression).toEqual(newer);
@@ -182,7 +167,7 @@ describe("useProgression: reading the week", () => {
     const apiFetch = vi
       .fn()
       .mockReturnValueOnce(first.promise)
-      .mockResolvedValueOnce(respond({ progression: newer }));
+      .mockResolvedValueOnce(jsonResponse({ progression: newer }));
     const { result, rerender } = renderProgression({
       dashboard: dashboardOf(),
       notes: undefined,
@@ -192,7 +177,7 @@ describe("useProgression: reading the week", () => {
     await waitFor(() => expect(result.current.progression).toEqual(newer));
 
     await act(async () => {
-      first.resolve(respond({ error: "late" }, false));
+      first.resolve(jsonResponse({ error: "late" }, false));
     });
 
     expect(result.current.progression).toEqual(newer);
@@ -211,8 +196,8 @@ describe("useProgression: answering", () => {
     const answered = { ...WEEK, lifts: [{ key: "leg press", decision: "undo" }] };
     const apiFetch = vi
       .fn()
-      .mockResolvedValueOnce(respond({ progression: WEEK }))
-      .mockResolvedValueOnce(respond({ progression: answered }));
+      .mockResolvedValueOnce(jsonResponse({ progression: WEEK }))
+      .mockResolvedValueOnce(jsonResponse({ progression: answered }));
     const { result } = await loaded(apiFetch);
 
     await act(async () => {
@@ -232,7 +217,7 @@ describe("useProgression: answering", () => {
   });
 
   test("the week's answer goes to the week's path, and taking one back is a DELETE", async () => {
-    const apiFetch = vi.fn(async () => respond({ progression: WEEK }));
+    const apiFetch = vi.fn(async () => jsonResponse({ progression: WEEK }));
     const { result } = await loaded(apiFetch);
 
     await act(async () => {
@@ -255,11 +240,13 @@ describe("useProgression: answering", () => {
   test("a refused answer keeps the week and says why, and the next success clears it", async () => {
     const apiFetch = vi
       .fn()
-      .mockResolvedValueOnce(respond({ progression: WEEK }))
-      .mockResolvedValueOnce(respond({ error: "Answers can only be given for this week." }, false))
+      .mockResolvedValueOnce(jsonResponse({ progression: WEEK }))
+      .mockResolvedValueOnce(
+        jsonResponse({ error: "Answers can only be given for this week." }, false)
+      )
       .mockRejectedValueOnce(new Error("Request timed out. Please try again."))
-      .mockResolvedValueOnce(respond({}, false))
-      .mockResolvedValueOnce(respond({ progression: WEEK }));
+      .mockResolvedValueOnce(jsonResponse({}, false))
+      .mockResolvedValueOnce(jsonResponse({ progression: WEEK }));
     const { result } = await loaded(apiFetch);
     const undo = () => result.current.answer({ liftKey: "leg press", decision: "undo" });
 
@@ -280,7 +267,7 @@ describe("useProgression: answering", () => {
   test("a refusal whose body is not JSON says the answer was not saved", async () => {
     const apiFetch = vi
       .fn()
-      .mockResolvedValueOnce(respond({ progression: WEEK }))
+      .mockResolvedValueOnce(jsonResponse({ progression: WEEK }))
       .mockResolvedValueOnce({
         ok: false,
         status: 502,
@@ -299,9 +286,9 @@ describe("useProgression: answering", () => {
   test("an answer whose week has gone, or that fails without a reason, is handled", async () => {
     const apiFetch = vi
       .fn()
-      .mockResolvedValueOnce(respond({ progression: WEEK }))
+      .mockResolvedValueOnce(jsonResponse({ progression: WEEK }))
       .mockRejectedValueOnce(undefined)
-      .mockResolvedValueOnce(respond({ progression: null }));
+      .mockResolvedValueOnce(jsonResponse({ progression: null }));
     const { result } = await loaded(apiFetch);
     const undo = () => result.current.answer({ liftKey: "leg press", decision: "undo" });
 
@@ -318,7 +305,7 @@ describe("useProgression: answering", () => {
     const second = deferred();
     const apiFetch = vi
       .fn()
-      .mockResolvedValueOnce(respond({ progression: WEEK }))
+      .mockResolvedValueOnce(jsonResponse({ progression: WEEK }))
       .mockReturnValueOnce(first.promise)
       .mockReturnValueOnce(second.promise);
     const { result } = await loaded(apiFetch);
@@ -333,11 +320,11 @@ describe("useProgression: answering", () => {
       ];
     });
     await act(async () => {
-      second.resolve(respond({ progression: latest }));
+      second.resolve(jsonResponse({ progression: latest }));
       await /** @type {Promise<unknown>[]} */ (pending)[1];
     });
     await act(async () => {
-      first.resolve(respond({ progression: WEEK }));
+      first.resolve(jsonResponse({ progression: WEEK }));
       await /** @type {Promise<unknown>[]} */ (pending)[0];
     });
 
@@ -348,9 +335,9 @@ describe("useProgression: answering", () => {
     const first = deferred();
     const apiFetch = vi
       .fn()
-      .mockResolvedValueOnce(respond({ progression: WEEK }))
+      .mockResolvedValueOnce(jsonResponse({ progression: WEEK }))
       .mockReturnValueOnce(first.promise)
-      .mockResolvedValueOnce(respond({ progression: WEEK }));
+      .mockResolvedValueOnce(jsonResponse({ progression: WEEK }));
     const { result } = await loaded(apiFetch);
 
     /** @type {Promise<unknown> | undefined} */
@@ -360,7 +347,7 @@ describe("useProgression: answering", () => {
     });
     await act(() => result.current.answer({ liftKey: "leg press", decision: "accept" }));
     await act(async () => {
-      first.resolve(respond({ error: "late" }, false));
+      first.resolve(jsonResponse({ error: "late" }, false));
       await earlier;
     });
 
@@ -372,9 +359,9 @@ describe("useProgression: answering", () => {
     const answered = { ...WEEK, lifts: [{ key: "leg press", decision: "undo" }] };
     const apiFetch = vi
       .fn()
-      .mockResolvedValueOnce(respond({ progression: WEEK }))
+      .mockResolvedValueOnce(jsonResponse({ progression: WEEK }))
       .mockReturnValueOnce(reread.promise)
-      .mockResolvedValueOnce(respond({ progression: answered }));
+      .mockResolvedValueOnce(jsonResponse({ progression: answered }));
     const { result, rerender } = await loaded(apiFetch);
     rerender({ dashboard: dashboardOf(), notes: "sore knee", apiFetch });
 
@@ -382,14 +369,14 @@ describe("useProgression: answering", () => {
       await result.current.answer({ liftKey: "leg press", decision: "undo" });
     });
     await act(async () => {
-      reread.resolve(respond({ progression: WEEK }));
+      reread.resolve(jsonResponse({ progression: WEEK }));
     });
 
     expect(result.current.progression).toEqual(answered);
   });
 
   test("with no week read, an answer does nothing", async () => {
-    const apiFetch = vi.fn(async () => respond({ progression: null }));
+    const apiFetch = vi.fn(async () => jsonResponse({ progression: null }));
     const { result } = renderProgression({ dashboard: dashboardOf(), notes: "", apiFetch });
     await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1));
 

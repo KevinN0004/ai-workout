@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import useDashboardData from "../useDashboardData";
+import { deferred, jsonResponse } from "../../test/helpers";
 
 // 322 lines handling the dashboard's own data: cache hydration, the network
 // load, and the error text the user actually sees. Untested until now, and the
@@ -39,27 +40,6 @@ const stubGeolocation = ({
       }
     }
   });
-};
-
-/**
- * @param {unknown} body
- * @param {boolean} [ok]
- */
-const jsonResponse = (body, ok = true) => ({
-  ok,
-  json: async () => body
-});
-
-// A response the test releases by hand, so two overlapping requests can be
-// made to answer in whichever order the test is about.
-const deferred = () => {
-  /** @type {((value: unknown) => void) | undefined} */
-  let resolve;
-  const promise = new Promise((r) => {
-    resolve = r;
-  });
-  // The promise runs its executor at once, so resolve is set by here.
-  return { promise, resolve: /** @type {(value: unknown) => void} */ (resolve) };
 };
 
 // Props are built once per render() call, not once per React render. setGoalForm

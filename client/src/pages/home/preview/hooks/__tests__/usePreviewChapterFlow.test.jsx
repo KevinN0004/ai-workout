@@ -17,6 +17,7 @@ import {
   PREVIEW_WEEK_ROW_TYPING_MS,
   PREVIEW_WEEK_SCAN_DELAY_MS
 } from "../../constants";
+import { stubMatchMedia } from "../../../../../test/helpers";
 
 // This hook was on the "animation orchestration, cannot be tested" list next to
 // the two that measure element rects. It measures nothing: it is a timed state
@@ -39,22 +40,6 @@ const FILL_ORDER = ["name", "sex", "age", "trainingDays"];
 // agree with a typo in the source.
 const FILL_START_DELAY_MS = 420;
 const FILL_STEP_MS = 220;
-
-/** @param {boolean} reduced */
-const stubMatchMedia = (reduced) => {
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((query) => ({
-      matches: reduced,
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn()
-    }))
-  );
-};
 
 // Everything the hook writes to, captured as the page would see it.
 // A test's targets hold only the fields it fills, and its setters record into

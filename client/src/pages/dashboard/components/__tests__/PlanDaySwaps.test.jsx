@@ -7,6 +7,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import PlanDaySwaps from "../PlanDaySwaps";
 import { markUnanswered } from "../../../../lib/connection";
+import { jsonResponse } from "../../../../test/helpers";
 
 /**
  * @param {string} name
@@ -28,18 +29,13 @@ const swappedFrom = (name) => ({
   rampLine: null
 });
 const PLAN = { id: "plan-1", payload: { days: [] } };
-/**
- * @param {unknown} body
- * @param {boolean} [ok]
- */
-const respond = (body, ok = true) => ({ ok, json: async () => body });
 
 // apiFetch is a plain mock: each test reads the calls it made.
 /**
  * @param {Parameters<typeof PlanDaySwaps>[0]["prescriptions"]} prescriptions
  * @param {import("vitest").Mock} [apiFetch]
  */
-const renderList = (prescriptions, apiFetch = vi.fn(async () => respond({ plan: PLAN }))) => {
+const renderList = (prescriptions, apiFetch = vi.fn(async () => jsonResponse({ plan: PLAN }))) => {
   const handlers = { onSwap: vi.fn(), onPlanChanged: vi.fn() };
   render(
     <PlanDaySwaps apiFetch={apiFetch} planId="plan-1" prescriptions={prescriptions} {...handlers} />
@@ -87,7 +83,7 @@ describe("PlanDaySwaps", () => {
   test("a failed Undo says why", async () => {
     const { onPlanChanged } = renderList(
       [prescription("Dumbbell sumo squat", { swappedFrom: swappedFrom("Dumbbell goblet squat") })],
-      vi.fn(async () => respond({ error: "That exercise has no swap to undo." }, false))
+      vi.fn(async () => jsonResponse({ error: "That exercise has no swap to undo." }, false))
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Undo the swap of Dumbbell sumo squat" }));

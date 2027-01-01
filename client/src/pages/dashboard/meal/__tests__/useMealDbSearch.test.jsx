@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import useMealDbSearch from "../useMealDbSearch";
 import { MEALDB_RECOMMENDATION_QUERIES } from "../data";
+import { submitEvent } from "../../../../test/helpers";
 
 // The meal search and its goal-based suggestions, previously at 0%. Two
 // effects, both hitting /api/mealdb/search, both abortable -- and the abort
@@ -418,11 +419,6 @@ describe("searching", () => {
 });
 
 describe("submitMealDbSearch", () => {
-  const submitEvent = () =>
-    /** @type {import("react").FormEvent & { preventDefault: import("vitest").Mock }} */ (
-      /** @type {unknown} */ ({ preventDefault: vi.fn() })
-    );
-
   test("promotes the typed input to the active query and empties the box", async () => {
     const { result } = render();
     fetchMock.mockResolvedValue(mealsResponse([meal("1")]));

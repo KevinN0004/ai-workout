@@ -11,15 +11,10 @@ import {
   syncChangedWorkouts,
   syncStrava
 } from "../strava";
+import { jsonResponse } from "../../test/helpers";
 
 // Each answer holds only ok and json, which is all the client reads.
 /** @typedef {import("../network.js").ApiFetch} ApiFetch */
-/**
- * @param {unknown} body
- * @param {boolean} [ok]
- */
-const respond = (body, ok = true) =>
-  /** @type {Response} */ (/** @type {unknown} */ ({ ok, json: async () => body }));
 const STATE = {
   available: true,
   connected: true,
@@ -37,7 +32,7 @@ describe("the Strava requests", () => {
       { skipped: true }
     ];
     /** @type {import("vitest").Mock<ApiFetch>} */
-    const apiFetch = vi.fn(async () => respond(answers.shift()));
+    const apiFetch = vi.fn(async () => jsonResponse(answers.shift()));
 
     expect(await fetchStravaState(apiFetch)).toEqual(STATE);
     expect(await startStravaConnect(apiFetch)).toBe("https://www.strava.com/oauth/authorize?x=1");
@@ -59,7 +54,7 @@ describe("the Strava requests", () => {
 
   test("the quiet sync says it is not manual", async () => {
     /** @type {import("vitest").Mock<ApiFetch>} */
-    const apiFetch = vi.fn(async () => respond({ imported: 0, updated: 0, removed: 0 }));
+    const apiFetch = vi.fn(async () => jsonResponse({ imported: 0, updated: 0, removed: 0 }));
 
     await syncStrava(apiFetch, { manual: false });
 
@@ -71,7 +66,7 @@ describe("the Strava requests", () => {
 
   test("disconnecting deletes the connection", async () => {
     /** @type {import("vitest").Mock<ApiFetch>} */
-    const apiFetch = vi.fn(async () => respond({ ok: true }));
+    const apiFetch = vi.fn(async () => jsonResponse({ ok: true }));
 
     await expect(disconnectStrava(apiFetch)).resolves.toBeUndefined();
     expect(apiFetch).toHaveBeenCalledWith("/api/integrations/strava", { method: "DELETE" });
@@ -96,7 +91,7 @@ describe("the Strava requests", () => {
 describe("a refused request", () => {
   test("throws the server's message", async () => {
     /** @type {import("vitest").Mock<ApiFetch>} */
-    const apiFetch = vi.fn(async () => respond({ error: "Strava is not available." }, false));
+    const apiFetch = vi.fn(async () => jsonResponse({ error: "Strava is not available." }, false));
 
     await expect(fetchStravaState(apiFetch)).rejects.toThrow("Strava is not available.");
     await expect(startStravaConnect(apiFetch)).rejects.toThrow("Strava is not available.");

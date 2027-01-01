@@ -71,7 +71,8 @@
   `views/__tests__/MealView.test.jsx` tests `views/MealView.jsx`. Every test config
   (Vitest, ESLint, coverage, knip) finds tests by the `*.test.*` name, not the folder,
   so a new `__tests__/` needs no config change. `e2e/` is the exception: it is already
-  a test-only folder
+  a test-only folder. Code that client test files share is in `client/src/test/`, which
+  coverage skips.
 - `mobile/` — the Android app, a Capacitor shell that loads the live site. Its own lockfile,
   not a workspace; its versions match the client's, and `mobile-shell.test.mjs` checks that.
 - `docs/plans` — implementation plans, one file per effort, named `YYYY-MM-DD-name.md`

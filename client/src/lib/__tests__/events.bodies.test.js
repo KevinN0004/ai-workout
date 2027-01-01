@@ -5,6 +5,7 @@ import { newCard } from "../exerciseSets";
 import { createDefaultPlannerForm } from "../requestBodies";
 import { toCmFromFeetInches, toFeetInchesFromCm, toKg } from "../units";
 import { logSet, sessionFromPlanDay } from "../workoutSession";
+import { jsonResponse, submitEvent } from "../../test/helpers";
 
 // The exact JSON each handler sends, as a string, so key order is pinned as
 // well as every value. Each was pinned against the inline code before its body
@@ -15,16 +16,6 @@ import { logSet, sessionFromPlanDay } from "../workoutSession";
 // is all the handlers read of them.
 /** @typedef {import("../events.js").AppEventDeps} AppEventDeps */
 /** @typedef {Omit<import("vitest").Mocked<AppEventDeps>, "apiFetch"> & { apiFetch: import("vitest").Mock }} FakeDeps */
-
-/**
- * @param {unknown} body
- * @param {boolean} [ok]
- */
-const jsonResponse = (body, ok = true) =>
-  /** @type {Response} */ (/** @type {unknown} */ ({ ok, json: async () => body }));
-
-const submitEvent = () =>
-  /** @type {import("react").FormEvent} */ (/** @type {unknown} */ ({ preventDefault: vi.fn() }));
 
 // The body of the nth request the handlers sent.
 /** @param {number} [call] */
