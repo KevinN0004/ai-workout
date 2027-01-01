@@ -1,11 +1,12 @@
-// The server suite's database: the configured one with `_test` on its name, so a
-// run leaves development data alone. Vitest runs the default export once before
-// the tests; vitest.setup.js points every worker at the same database.
+// The server suite's databases: the configured one's name with `_test` and the
+// worker's number, so a run leaves development data alone. Vitest runs the default
+// export once before the tests; vitest.setup.js points each worker at its own.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 
-const SUFFIX = "_test";
+// A test database's name ends in `_test`, or `_test_` and a worker's number.
+const TEST_NAME = /_test(_\d+)?$/;
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "0.0.0.0", ""]);
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "db/postgres");
 // Postgres's "invalid_catalog_name": the database asked for does not exist.
@@ -53,7 +54,7 @@ export const assertLocalDatabase = (rawUrl) => {
 
 /**
  * The suite's database URL: `rawUrl` with `_test` on its database name, unless
- * the name already ends so. With no name Postgres uses the user's, so the suite
+ * the name already ends as a test database's does. With no name Postgres uses the user's, so the suite
  * uses that plus `_test`. An empty or unreadable value comes back as it was, for
  * the guard and the connection to report.
  *
@@ -70,8 +71,29 @@ export const testDatabaseUrl = (rawUrl) => {
     return value;
   }
   const name = decodeURIComponent(url.pathname.slice(1));
-  if (name.endsWith(SUFFIX)) return value;
-  url.pathname = `/${name || decodeURIComponent(url.username) || "postgres"}${SUFFIX}`;
+  if (TEST_NAME.test(name)) return value;
+  url.pathname = `/${name || decodeURIComponent(url.username) || "postgres"}_test`;
+  return url.href;
+};
+
+/**
+ * One worker's database URL: the suite's, with the worker's number after `_test`.
+ * Empty and unreadable values come back as testDatabaseUrl leaves them.
+ *
+ * @param {string} rawUrl
+ * @param {number | string} worker Vitest's VITEST_POOL_ID, from 1 to maxWorkers.
+ * @returns {string}
+ */
+export const workerDatabaseUrl = (rawUrl, worker) => {
+  const value = testDatabaseUrl(rawUrl);
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return value;
+  }
+  const name = decodeURIComponent(url.pathname.slice(1)).replace(TEST_NAME, "");
+  url.pathname = `/${name}_test_${worker}`;
   return url.href;
 };
 
@@ -116,26 +138,35 @@ const ensureDatabase = async (Client, url) => {
   return true;
 };
 
-/** Vitest's globalSetup: creates and migrates the suite's database before any test runs. */
-export default async function globalSetup() {
+/**
+ * Vitest's globalSetup: creates and migrates one database per worker before any
+ * test runs. Each is migrated rather than copied from a template, because a copy
+ * drops the database's own settings, the UTC time zone among them.
+ *
+ * @param {{ config: { maxWorkers: number } }} project
+ */
+export default async function globalSetup(project) {
   dotenv.config({ quiet: true });
   // Matches prisma.js's own resolution order.
   const configured = process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
   // Before anything is opened: a server that is not local gets no database.
   assertLocalDatabase(configured);
-  const url = testDatabaseUrl(configured);
-  if (!url) return;
+  if (!configured.trim()) return;
 
   // Imported here, not above: vitest.setup.js imports this file in every worker,
   // and a module loaded there is cached before a test file can mock it.
   const { Client, Pool } = await import("pg");
   const { applyMigrations } = await import("./src/db/postgresMigrations.js");
-  if (!(await ensureDatabase(Client, url))) return;
+  // One at a time: two databases cannot be created from template0 at once.
+  for (let worker = 1; worker <= project.config.maxWorkers; worker += 1) {
+    const url = workerDatabaseUrl(configured, worker);
+    if (!(await ensureDatabase(Client, url))) return;
 
-  const pool = new Pool({ connectionString: url });
-  try {
-    await applyMigrations({ pool, migrationsDir: MIGRATIONS_DIR, log: () => {} });
-  } finally {
-    await pool.end();
+    const pool = new Pool({ connectionString: url });
+    try {
+      await applyMigrations({ pool, migrationsDir: MIGRATIONS_DIR, log: () => {} });
+    } finally {
+      await pool.end();
+    }
   }
 }

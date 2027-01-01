@@ -439,9 +439,11 @@ expected symptom of switching sides, not a broken container
 - Server tests need Postgres: `npm run postgres:local:start -w server` first, or every
   test that reaches the database fails with `Can't reach database server`, which is
   environmental, not a regression. Read the run's `Tests` line for failures before
-  trusting any server count. The suite runs in its own database, the configured one with
-  `_test` on its name, which `server/vitest.database.js` creates and migrates, so it never
-  touches development data ([0019](docs/adr/0019-server-tests-own-database.md)). The
+  trusting any server count. Each of the suite's four workers has its own database, the
+  configured one with `_test_1` and on, which `server/vitest.database.js` creates and
+  migrates, so a run never touches development data
+  ([0019](docs/adr/0019-server-tests-own-database.md),
+  [0023](docs/adr/0023-a-database-per-test-worker.md)). The
   compose database works just as well — `docker compose up -d`, then the `DATABASE_URL`
   from `env.example`; CI runs the full suite on the same `postgres:18` image compose
   uses. `npx playwright test --list` lists the E2E suite's tests, across its two
