@@ -67,6 +67,10 @@ jobs:
       - name: Script Tests
         run: npm run test:scripts
 
+      # Too slow for npm test, so it has its own command (decision record 0022).
+      - name: Plan Quality Gate
+        run: npm run test:plans
+
       - name: Dependency Audit
         run: npx --yes audit-ci@7.1.0 --config security/audit-ci.json
 

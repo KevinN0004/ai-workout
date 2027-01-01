@@ -323,6 +323,7 @@ both workspaces enforce coverage floors:
 ```bash
 npm run test:coverage
 npm run test:scripts
+npm run test:plans      # the plan quality gate, which `npm test` leaves out
 npm run lint && npm run format:check && npm run knip && npm run typecheck
 ```
 

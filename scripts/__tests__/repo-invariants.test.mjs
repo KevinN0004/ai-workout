@@ -662,6 +662,20 @@ describe("every GitHub Action is pinned to a commit", () => {
   });
 });
 
+// npm test leaves the plan quality gate out, so CI is what makes it a gate.
+describe("the plan quality gate", () => {
+  test("CI runs npm run test:plans", () => {
+    const ci = readFileSync(path.join(repoRoot, ".github", "workflows", "ci.yml"), "utf8");
+    expect(ci).toMatch(/^\s*run: npm run test:plans\s*$/m);
+  });
+
+  test("the command runs the gate's own config", () => {
+    const pkg = JSON.parse(readFileSync(path.join(repoRoot, "package.json"), "utf8"));
+    expect(pkg.scripts["test:plans"]).toBe("vitest run --config vitest.plans.config.js");
+    expect(existsSync(path.join(repoRoot, "vitest.plans.config.js"))).toBe(true);
+  });
+});
+
 describe("the secret scan", () => {
   const ci = readFileSync(path.join(repoRoot, ".github", "workflows", "ci.yml"), "utf8");
   const job = ci.slice(ci.indexOf("  secrets:"), ci.indexOf("  test:"));
