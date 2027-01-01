@@ -176,6 +176,12 @@ beforeEach(() => {
   // Mid-range, so every randomBetween lands on its midpoint and every
   // `Math.random() > threshold` takes the same side each run.
   vi.spyOn(Math, "random").mockReturnValue(0.5);
+  // Most tables here hold no text, so the text step has nothing to move, and
+  // anime.js says so. Anything else it or React prints still fails the test.
+  const warn = console.warn;
+  vi.spyOn(console, "warn").mockImplementation((message, ...rest) => {
+    if (!String(message).startsWith("No target found")) warn(message, ...rest);
+  });
 });
 
 afterEach(() => {

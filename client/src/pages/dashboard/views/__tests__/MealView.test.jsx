@@ -808,11 +808,11 @@ describe("MealView", () => {
       test("seeds today's date and focuses the name field", async () => {
         // Without the seed the visitor lands on a required date field with no
         // value and has to fill it before anything saves.
-        vi.useFakeTimers();
+        vi.useFakeTimers({ toFake: ["Date"] });
         vi.setSystemTime(new Date("2026-09-10T12:00:00Z"));
         try {
           const { setMealLogForm } = renderView();
-          await vi.waitFor(() => expect(coursePill("All courses")).toBeTruthy());
+          await settled();
 
           fireEvent.click(screen.getByText("Log first meal"));
 
@@ -848,11 +848,11 @@ describe("MealView", () => {
         // Angeles (UTC-7), so the UTC date is a day ahead there. The zone is
         // set before the clock, so the instant is the one named.
         process.env.TZ = "America/Los_Angeles";
-        vi.useFakeTimers();
+        vi.useFakeTimers({ toFake: ["Date"] });
         vi.setSystemTime(new Date("2026-09-11T03:00:00Z"));
         try {
           const { setMealLogForm } = renderView();
-          await vi.waitFor(() => expect(coursePill("All courses")).toBeTruthy());
+          await settled();
 
           fireEvent.click(screen.getByText("Log first meal"));
 
