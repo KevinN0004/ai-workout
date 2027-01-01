@@ -174,7 +174,9 @@ export const registerClientStatic = (
       // with sendFile's default and a visitor can hold a cached page pointing
       // at a bundle the next deploy has already replaced.
       res.setHeader("Cache-Control", "no-cache");
-      res.sendFile(indexPath);
+      // `root` keeps send's dot-file refusal to the name asked for. Given one
+      // absolute path, it refuses a build under any dot-folder, such as .claude/.
+      res.sendFile("index.html", { root: distPath });
     }
   );
 
