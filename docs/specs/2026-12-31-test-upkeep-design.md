@@ -1,7 +1,14 @@
 # Test overhaul, phase 2: upkeep, design
 
-Status: **proposed** 2026-12-31. Its plan is `docs/plans/2026-12-31-test-upkeep.md`. Read on `main` at
-`0f18cc1`.
+Status: **applied** 2026-12-31: the console guard in #635 (`2e89a2d`), the shared helpers in #636
+(`68295ac`), the split in #637 (`19eeb74`), the E2E account steps in #638 (`9161308`) and the chosen
+button's state in #640 (`3203509`). This spec and its plan, `docs/plans/2026-12-31-test-upkeep.md`,
+went in as #633 (`ee0764f`). The work was read on `0f18cc1`.
+
+What differed from the plan: #630 merged first and added five tests, so the moves kept 3,896 test
+names rather than 3,891, and PR 5 ended at 3,899 tests and 4,359 of 4,540 client branches, up from
+4,352 of 4,534. PR 2 also puts back one blank line in `useOlderLogPages.test.jsx`. For PR 1, the
+proof run took all the fixes away at once (45 tests failed), not one at a time.
 
 ## Where this comes from
 
