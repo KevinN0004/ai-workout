@@ -212,6 +212,7 @@ npm run build            # builds the CLIENT only
 npm run start            # starts the server
 npm test                 # scripts/ tests, then client, then server (Vitest)
 npm run test:scripts     # the scripts/ tests only: repo invariants, the header ratchet
+npm run test:plans       # the plan quality gate (NOT part of `npm test`)
 npm run test:coverage    # the same suites with a v8 coverage report
 npm run test:e2e         # Playwright smoke suite (NOT part of `npm test`)
 npm run test:e2e:ui      # the same suite in Playwright's UI mode
@@ -303,6 +304,9 @@ expected symptom of switching sides, not a broken container
 
 - ALWAYS run `npm test`, `npm run lint` and `npm run typecheck` after making code changes
 - ALWAYS verify `npm run build` succeeds before committing
+- **Run `npm run test:plans` after changing the planner** (`services/planning/`) or the
+  planner's answer lists in `client/src/lib/constants.js`. `npm test` leaves it out, and CI
+  runs it ([0022](docs/adr/0022-plan-gate-outside-npm-test.md)).
 - **Both suites run in a shuffled order** (`sequence.shuffle`). A failure names its seed:
   `--sequence.seed=N` replays it, and the fix is a test that stands alone, never a rerun.
   Wait for anything lazy with `findBy`, and give a test that spends a shared rate-limit

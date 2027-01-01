@@ -39,3 +39,4 @@ wording. Only references to other places in `CLAUDE.md`, and one miscount, were 
 | [0019](0019-server-tests-own-database.md)       | Run the server tests in their own database                                             |
 | [0020](0020-tests-run-shuffled.md)              | Run both suites in a shuffled order                                                    |
 | [0021](0021-a-test-that-prints-fails.md)        | Fail a client test that prints a console error or warning                              |
+| [0022](0022-plan-gate-outside-npm-test.md)      | Run the plan quality gate outside npm test                                             |
