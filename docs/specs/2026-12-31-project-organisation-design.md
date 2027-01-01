@@ -1,9 +1,10 @@
 # Project organisation: stale text, stray folders, repeated lists, misfiled modules and the server's entry file, design
 
-Status: **approved** 2026-12-31 in conversation (all five steps and the local clean-up); this
-text and the plan await the owner's read. The plan is
-`docs/plans/2026-12-31-project-organisation.md`. Every file, count and line below was read on
-`8bd657b`.
+Status: **applied** 2026-12-31: the stale text in #628 (`684e79b`), the hook helpers' folder
+in #629 (`e074411`), the dashboard's views and the range formatter in #630 (`1989a26`), the module
+moves in #631 (`9fb1352`) and the split of `index.js` in #632 (`c71d45d`). This spec and the plan,
+`docs/plans/2026-12-31-project-organisation.md`, went in as #627 (`0f18cc1`), and the plan lists
+what was done differently. Every file, count and line below was read on `8bd657b`.
 
 ## Where this comes from
 
