@@ -37,6 +37,15 @@ describe("ExerciseTile", () => {
     expect(onSave).toHaveBeenCalledWith(exercise, recommendation);
   });
 
+  test("shows the first reason it is recommended", () => {
+    renderTile({
+      recommendation: { reasons: ["Matches your focus.", "Needs no equipment."] }
+    });
+
+    expect(screen.getByText("Matches your focus.")).toBeInTheDocument();
+    expect(screen.queryByText("Needs no equipment.")).not.toBeInTheDocument();
+  });
+
   // A saved exercise cannot be kept for later, so Save waits for a
   // connection (docs/specs/2026-11-06-offline-ready-pwa-design.md).
   test("offline, Save is disabled and says why", () => {

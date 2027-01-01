@@ -184,6 +184,16 @@ describe("WorkoutPage", () => {
     expect(next()).toHaveClass("cta");
   });
 
+  test("a set past the planned ones is numbered without a total", async () => {
+    renderPage();
+
+    await done();
+    await done();
+    await done();
+
+    expect(screen.getByText("Exercise 1 of 2 · Set 4")).toBeInTheDocument();
+  });
+
   test("the exercise list jumps to an exercise, and skips or restores one", async () => {
     renderPage();
     const list = screen.getByRole("list", { name: "Exercises" });
@@ -204,6 +214,16 @@ describe("WorkoutPage", () => {
 
     expect(screen.getByRole("heading", { level: 2, name: "Hang" })).toBeInTheDocument();
     expect(screen.getByLabelText("Seconds")).toHaveTextContent("30");
+  });
+
+  test("adding an exercise does not reload the page", async () => {
+    renderPage(blankSession({ now: NOW }));
+    const name = screen.getByLabelText("Exercise name");
+    await userEvent.type(name, "Row");
+
+    // False when the handler cancels the browser's own submit, which would reload.
+    expect(fireEvent.submit(/** @type {HTMLFormElement} */ (name.closest("form")))).toBe(false);
+    expect(screen.getByRole("heading", { level: 2, name: "Row" })).toBeInTheDocument();
   });
 
   test("Reps can be chosen again after Seconds, and a blank name adds nothing", async () => {

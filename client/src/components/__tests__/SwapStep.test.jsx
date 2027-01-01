@@ -68,6 +68,7 @@ describe("SwapStep", () => {
     expect(options().getByRole("button", { name: /^Bodyweight squat/ })).toHaveTextContent(
       "No equipment"
     );
+    expect(screen.queryByText("Nothing else in the library fits this plan.")).toBeNull();
   });
 
   test("says when it is finding the alternatives", async () => {

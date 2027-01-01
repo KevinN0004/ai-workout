@@ -51,6 +51,16 @@ describe("httpCacheService", () => {
     expect(left).toBe(right);
   });
 
+  // The wger routes pass their filters as lists.
+  test("lists with different items make different keys", () => {
+    const { cache } = createCacheHarness();
+    const legs = cache.buildExternalCacheKey("wger", { category: ["9"] });
+    const arms = cache.buildExternalCacheKey("wger", { category: ["8"] });
+
+    expect(legs).toBe('wger:{category:["9"]}');
+    expect(arms).toBe('wger:{category:["8"]}');
+  });
+
   test("readThroughExternalCache returns hit after first miss", async () => {
     const { cache, metrics } = createCacheHarness();
     const key = cache.buildExternalCacheKey("service", { page: 1 });

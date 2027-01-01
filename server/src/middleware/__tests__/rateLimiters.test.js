@@ -3,8 +3,10 @@
 import express from "express";
 import { MemoryStore } from "express-rate-limit";
 import request from "supertest";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { createRateLimiters } from "../rateLimiters.js";
+
+/** @typedef {import("../../services/auth/authUserService.js").AuthUser} AuthUser */
 
 /**
  * @param {NodeJS.ProcessEnv} env
@@ -24,7 +26,40 @@ const build = (env) => {
   return { limiters, metrics, scopes };
 };
 
+/** @type {["writeAccountLimiter" | "writeIpLimiter", string][]} */
+const DAILY_LIMITERS = [
+  ["writeAccountLimiter", "WRITE_ACCOUNT_RATE_LIMIT_MAX"],
+  ["writeIpLimiter", "WRITE_IP_RATE_LIMIT_MAX"]
+];
+
 describe("createRateLimiters", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // Only Date is faked: it moves the store's expiry and leaves the server's
+  // own timers alone.
+  test.each(DAILY_LIMITERS)("%s counts a save for a whole day", async (name, setting) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-05-01T09:00:00Z"));
+    const { limiters } = build({ [setting]: "1" });
+    const app = express();
+    app.use((req, _res, next) => {
+      req.user = /** @type {AuthUser} */ (/** @type {unknown} */ ({ id: "u-1" }));
+      next();
+    });
+    app.use(limiters[name]);
+    app.post("/save", (_req, res) => {
+      res.json({ ok: true });
+    });
+
+    await request(app).post("/save").expect(200);
+    vi.setSystemTime(new Date("2026-05-02T08:59:00Z"));
+    await request(app).post("/save").expect(429);
+    vi.setSystemTime(new Date("2026-05-02T09:01:00Z"));
+    await request(app).post("/save").expect(200);
+  });
+
   test("reads a limit from the env object, and refuses past it", async () => {
     const { limiters, metrics } = build({ API_RATE_LIMIT_MAX: "1" });
     const app = express();

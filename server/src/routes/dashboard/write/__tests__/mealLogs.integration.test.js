@@ -132,6 +132,19 @@ describe("POST /api/dashboard/meal-logs", () => {
     expect(row.mealType).toBe("other");
   });
 
+  // A black coffee has no calories, which is not the same as none recorded.
+  test("keeps a measured zero as zero", async () => {
+    const zeroes = { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 };
+    const response = await postMeal(agent, csrfToken, {
+      date: "2026-06-05",
+      name: "Black coffee",
+      ...zeroes
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.dashboard.mealLogs).toEqual([expect.objectContaining(zeroes)]);
+  });
+
   test("accepts a meal with macros but no calories", async () => {
     const response = await postMeal(agent, csrfToken, {
       date: "2026-06-05",
