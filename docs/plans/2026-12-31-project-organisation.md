@@ -1,5 +1,14 @@
 # Project Organisation Implementation Plan
 
+Status: **applied** 2026-12-31, in #628 (`684e79b`), #629 (`e074411`), #630 (`1989a26`), #631 (`9fb1352`) and #632 (`c71d45d`). This plan and its spec went in as #627 (`0f18cc1`).
+
+Done differently from the text:
+
+- **Task 5 did not stand alone.** It was built on task 4's branch with task 1's merged in, not on `main`: it edits `index.js` after both, and imports a module task 4 creates. After the other four merged, GitHub reported conflicts when asked to update #632. The branches have two common ancestors and git merges them cleanly, so `main` was merged into it locally (`9350296`).
+- **More comments were stale than Step 10 lists:** in `client/src/app/errorTracking.js`, `generateRoutes.js`, `sessionService.js`, `envValidationService.test.js`, `rateLimitStore.test.js` and `staticClient.test.js`.
+- **The gates ran `test:scripts` and `test:coverage` instead of `npm test` and `test:coverage`,** which cover the same suites once.
+- **The end-to-end suite needed `CLIENT_DIST_PATH`** set to a copy of the build outside the worktree. The server does not serve the page from a path with a dot-folder such as `.claude/`, so 12 tests failed and 7 did not run at first; then all 53 passed. The fault is older than this work and is not fixed.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Text matches the code, hooks stop leaving folders, the dashboard's views and the range formatter are written once, the plan and input-cleaning modules sit with their domain, and the rate limiters and security headers are modules of their own.
