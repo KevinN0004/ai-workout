@@ -284,3 +284,48 @@ describe("resolveClientDistPath", () => {
     expect(path.isAbsolute(resolved)).toBe(true);
   });
 });
+
+// A checkout or a worktree can sit under a folder such as .claude/, and send
+// refuses dot-file segments anywhere in a path it is given without a root.
+describe("a bundle inside a dot-folder", () => {
+  /** @type {string} */
+  let parent;
+  /** @type {import("express").Express} */
+  let app;
+
+  beforeAll(() => {
+    parent = fs.mkdtempSync(path.join(os.tmpdir(), "ai-workout-dot-"));
+    const hidden = path.join(parent, ".worktree", "dist");
+    fs.mkdirSync(path.join(hidden, "assets"), { recursive: true });
+    fs.writeFileSync(path.join(hidden, "index.html"), SHELL);
+    fs.writeFileSync(path.join(hidden, "assets", "app.js"), ASSET);
+    app = express();
+    registerClientStatic(app, {
+      express,
+      existsSync: fs.existsSync,
+      distPath: hidden,
+      metrics: /** @type {import("../services/platform/metricsService.js").Metrics} */ ({
+        rateLimited: 0
+      }),
+      shellRateLimit: { windowMs: 60_000, limit: OUT_OF_THE_WAY }
+    });
+  });
+
+  afterAll(() => {
+    fs.rmSync(parent, { recursive: true, force: true });
+  });
+
+  test.each(["/", "/dashboard/settings"])("serves the shell for %s", async (url) => {
+    const response = await request(app).get(url);
+
+    expect(response.status).toBe(200);
+    expect(response.text).toContain("SPA_SHELL_MARKER");
+    expect(response.headers["cache-control"]).toBe("no-cache");
+  });
+
+  test("serves a built asset", async () => {
+    const response = await request(app).get("/assets/app.js");
+
+    expect(response.status).toBe(200);
+  });
+});
