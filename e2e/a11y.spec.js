@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { deleteAccount, submitSignUp } from "./account.js";
 
 // Accessibility coverage against the real rendered pages. The linter is not a
 // substitute: jsx-a11y's two label rules, which its recommended set already
@@ -47,12 +48,7 @@ test.describe.serial("accessibility", () => {
     // the UI rather than a direct API call so it exercises the same
     // requireAuth + CSRF path the rest of this suite already went through,
     // and does not depend on which test ran last.
-    await page.goto("/dashboard/settings");
-    await page.getByRole("tab", { name: /^account/i }).click();
-    await page.getByRole("button", { name: "Delete account" }).click();
-    await page.getByLabel("Password", { exact: true }).fill(account.password);
-    await page.getByRole("button", { name: "Confirm deletion" }).click();
-    await expect(page.getByRole("button", { name: "Get Started" })).toBeVisible();
+    await deleteAccount(page, account);
 
     await context?.close();
   });
@@ -70,16 +66,15 @@ test.describe.serial("accessibility", () => {
   });
 
   test("the dashboard has no violations", async () => {
-    await page.getByLabel("First name").fill("Jordan");
-    await page.getByLabel("Last name").fill("Lee");
-    await page.getByLabel("Age").fill("28");
-    await page.getByLabel("Sex").selectOption("Female");
-    await page.getByPlaceholder("5", { exact: true }).fill("5");
-    await page.getByPlaceholder("9", { exact: true }).fill("9");
-    await page.getByPlaceholder("160").fill("160");
-    await page.getByLabel("Email").fill(account.email);
-    await page.getByPlaceholder("********").fill(account.password);
-    await page.getByRole("button", { name: "Create Account" }).click();
+    await submitSignUp(page, account, {
+      firstName: "Jordan",
+      lastName: "Lee",
+      age: "28",
+      sex: "Female",
+      feet: "5",
+      inches: "9",
+      weight: "160"
+    });
     await expect(page).toHaveURL(/\/dashboard/);
 
     expectNoViolations(await analyze(page));
