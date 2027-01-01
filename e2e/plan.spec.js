@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { deleteAccount, signUp } from "./account.js";
 
 // Plan generation end to end: the planner's four steps, the rule-based
 // generator behind /api/generate, the saved plan on the plan hub, and logging
@@ -30,33 +31,21 @@ test.describe.serial("generate a plan and log a day of it", () => {
   test.afterAll(async () => {
     // Deleted through the UI, as a11y.spec.js does, so a passing run leaves no
     // account behind.
-    await page.goto("/dashboard/settings");
-    await page.getByRole("tab", { name: /^account/i }).click();
-    await page.getByRole("button", { name: "Delete account" }).click();
-    await page.getByLabel("Password", { exact: true }).fill(account.password);
-    await page.getByRole("button", { name: "Confirm deletion" }).click();
-    await expect(page.getByRole("button", { name: "Get Started" })).toBeVisible();
+    await deleteAccount(page, account);
 
     await context?.close();
   });
 
   test("a new account signs up", async () => {
-    await page.goto("/auth");
-    await page.getByRole("button", { name: "Sign Up" }).click();
-    await page.getByLabel("First name").fill("Riley");
-    await page.getByLabel("Last name").fill("Park");
-    await page.getByLabel("Age").fill("34");
-    await page.getByLabel("Sex").selectOption("Male");
-    // As in smoke.spec.js: the height and weight labels hold the unit toggle,
-    // and the password label holds the show/hide button.
-    await page.getByPlaceholder("5", { exact: true }).fill("5");
-    await page.getByPlaceholder("9", { exact: true }).fill("10");
-    await page.getByPlaceholder("160").fill("180");
-    await page.getByLabel("Email").fill(account.email);
-    await page.getByPlaceholder("********").fill(account.password);
-    await page.getByRole("button", { name: "Create Account" }).click();
-
-    await expect(page).toHaveURL(/\/dashboard/);
+    await signUp(page, account, {
+      firstName: "Riley",
+      lastName: "Park",
+      age: "34",
+      sex: "Male",
+      feet: "5",
+      inches: "10",
+      weight: "180"
+    });
   });
 
   test("the planner's four steps generate a rule-built plan", async () => {

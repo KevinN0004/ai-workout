@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { deleteAccount, signUp } from "./account.js";
 
 // A workout logged with no network, across the wire
 // (docs/specs/2026-11-06-offline-ready-pwa-design.md). It is kept on the
@@ -33,29 +34,20 @@ test.describe.serial("a workout logged offline", () => {
     // Deleted through the UI, as a11y.spec.js does, so a failed run leaves
     // only what a failed run of any spec here leaves.
     await context.setOffline(false);
-    await page.goto("/dashboard/settings");
-    await page.getByRole("tab", { name: /^account/i }).click();
-    await page.getByRole("button", { name: "Delete account" }).click();
-    await page.getByLabel("Password", { exact: true }).fill(account.password);
-    await page.getByRole("button", { name: "Confirm deletion" }).click();
-    await expect(page.getByRole("button", { name: "Get Started" })).toBeVisible();
+    await deleteAccount(page, account);
     await context.close();
   });
 
   test("signs up, and the worker takes control of the page", async () => {
-    await page.goto("/auth");
-    await page.getByRole("button", { name: "Sign Up" }).click();
-    await page.getByLabel("First name").fill("Jordan");
-    await page.getByLabel("Last name").fill("Lee");
-    await page.getByLabel("Age").fill("28");
-    await page.getByLabel("Sex").selectOption("Female");
-    await page.getByPlaceholder("5", { exact: true }).fill("5");
-    await page.getByPlaceholder("9", { exact: true }).fill("9");
-    await page.getByPlaceholder("160").fill("160");
-    await page.getByLabel("Email").fill(account.email);
-    await page.getByPlaceholder("********").fill(account.password);
-    await page.getByRole("button", { name: "Create Account" }).click();
-    await expect(page).toHaveURL(/\/dashboard/);
+    await signUp(page, account, {
+      firstName: "Jordan",
+      lastName: "Lee",
+      age: "28",
+      sex: "Female",
+      feet: "5",
+      inches: "9",
+      weight: "160"
+    });
 
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.goto("/dashboard/workouts", { waitUntil: "networkidle" });

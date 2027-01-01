@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { deleteAccount, signUp } from "./account.js";
 
 // Strava import end to end (roadmap C2, docs/specs/2026-11-12-strava-import-design.md),
 // against e2e/fakeStrava.js, which playwright.config.js starts and points the
@@ -80,33 +81,21 @@ test.describe.serial("connect Strava, import, delete and disconnect", () => {
   test.afterAll(async () => {
     // Deleted through the UI, as the other suites do, so a passing run leaves no
     // account behind.
-    await page.goto("/dashboard/settings");
-    await page.getByRole("tab", { name: /^account/i }).click();
-    await page.getByRole("button", { name: "Delete account" }).click();
-    await page.getByLabel("Password", { exact: true }).fill(account.password);
-    await page.getByRole("button", { name: "Confirm deletion" }).click();
-    await expect(page.getByRole("button", { name: "Get Started" })).toBeVisible();
+    await deleteAccount(page, account);
 
     await context?.close();
   });
 
   test("a new account signs up", async () => {
-    await page.goto("/auth");
-    await page.getByRole("button", { name: "Sign Up" }).click();
-    await page.getByLabel("First name").fill("Jo");
-    await page.getByLabel("Last name").fill("Strava");
-    await page.getByLabel("Age").fill("31");
-    await page.getByLabel("Sex").selectOption("Female");
-    // As in smoke.spec.js: the height and weight labels hold the unit toggle,
-    // and the password label holds the show/hide button.
-    await page.getByPlaceholder("5", { exact: true }).fill("5");
-    await page.getByPlaceholder("9", { exact: true }).fill("6");
-    await page.getByPlaceholder("160").fill("140");
-    await page.getByLabel("Email").fill(account.email);
-    await page.getByPlaceholder("********").fill(account.password);
-    await page.getByRole("button", { name: "Create Account" }).click();
-
-    await expect(page).toHaveURL(/\/dashboard/);
+    await signUp(page, account, {
+      firstName: "Jo",
+      lastName: "Strava",
+      age: "31",
+      sex: "Female",
+      feet: "5",
+      inches: "6",
+      weight: "140"
+    });
   });
 
   test("connecting goes to Strava and back, and the landing's sync imports a run", async () => {

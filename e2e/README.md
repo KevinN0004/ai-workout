@@ -12,6 +12,8 @@ Playwright suites: the only tests that run the client and the server together. E
 | `strava.spec.js`     | Connecting Strava against the fake (`fakeStrava.js`): the trip to its authorize page and back to the server's callback with real cookies, the run the landing's sync imports shown in the Logs from Strava with a link back, a deleted import that a webhook event does not bring back, and a disconnect that revokes access and removes every import                                                                                                                                                                                                                                                                                                                                        |
 | `offline.spec.js`    | A workout logged with no network is kept on the device as not sent yet, survives a reload with no network, and reaches the server exactly once when the connection comes back                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
+`account.js` holds the sign-up form and the account deletion that the specs share.
+
 `npx playwright test --list` lists every test, by project.
 
 ## Running

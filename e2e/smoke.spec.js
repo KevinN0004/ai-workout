@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signUp } from "./account.js";
 
 // The one path nothing else in this repo checks: a real browser talking to the
 // real server over the real proxy, against the built bundle.
@@ -44,29 +45,15 @@ test.describe.serial("signup and log a workout", () => {
   });
 
   test("a new account can sign up and reaches the dashboard", async () => {
-    await page.goto("/auth");
-
-    await page.getByRole("button", { name: "Sign Up" }).click();
-
-    await page.getByLabel("First name").fill("Jordan");
-    await page.getByLabel("Last name").fill("Lee");
-    await page.getByLabel("Age").fill("28");
-    await page.getByLabel("Sex").selectOption("Female");
-
-    // Height and weight default to ft/lb, and their labels also contain the
-    // unit toggle, so the placeholders are the unambiguous handle here.
-    await page.getByPlaceholder("5", { exact: true }).fill("5");
-    await page.getByPlaceholder("9", { exact: true }).fill("9");
-    await page.getByPlaceholder("160").fill("160");
-
-    await page.getByLabel("Email").fill(account.email);
-    // Not getByLabel: the show/hide toggle inside this label carries
-    // aria-label="Show password", so "Password" matches two elements.
-    await page.getByPlaceholder("********").fill(account.password);
-
-    await page.getByRole("button", { name: "Create Account" }).click();
-
-    await expect(page).toHaveURL(/\/dashboard/);
+    await signUp(page, account, {
+      firstName: "Jordan",
+      lastName: "Lee",
+      age: "28",
+      sex: "Female",
+      feet: "5",
+      inches: "9",
+      weight: "160"
+    });
   });
 
   test("a logged workout survives a reload", async () => {

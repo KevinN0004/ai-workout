@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { deleteAccount, signUp } from "./account.js";
 
 // The in-gym session end to end (roadmap B6): a plan day started as a session,
 // sets logged with Done and one undone, a rest run to its end and one skipped,
@@ -30,32 +31,21 @@ test.describe.serial("start a plan day as a session and finish it", () => {
   test.afterAll(async () => {
     // Deleted through the UI, as plan.spec.js does, so a passing run leaves no
     // account behind.
-    await page.goto("/dashboard/settings");
-    await page.getByRole("tab", { name: /^account/i }).click();
-    await page.getByRole("button", { name: "Delete account" }).click();
-    await page.getByLabel("Password", { exact: true }).fill(account.password);
-    await page.getByRole("button", { name: "Confirm deletion" }).click();
-    await expect(page.getByRole("button", { name: "Get Started" })).toBeVisible();
+    await deleteAccount(page, account);
 
     await context?.close();
   });
 
   test("a new account signs up and generates a plan", async () => {
-    await page.goto("/auth");
-    await page.getByRole("button", { name: "Sign Up" }).click();
-    await page.getByLabel("First name").fill("Sam");
-    await page.getByLabel("Last name").fill("Ortiz");
-    await page.getByLabel("Age").fill("31");
-    await page.getByLabel("Sex").selectOption("Female");
-    // As in smoke.spec.js: the height and weight labels hold the unit toggle,
-    // and the password label holds the show/hide button.
-    await page.getByPlaceholder("5", { exact: true }).fill("5");
-    await page.getByPlaceholder("9", { exact: true }).fill("6");
-    await page.getByPlaceholder("160").fill("150");
-    await page.getByLabel("Email").fill(account.email);
-    await page.getByPlaceholder("********").fill(account.password);
-    await page.getByRole("button", { name: "Create Account" }).click();
-    await expect(page).toHaveURL(/\/dashboard/);
+    await signUp(page, account, {
+      firstName: "Sam",
+      lastName: "Ortiz",
+      age: "31",
+      sex: "Female",
+      feet: "5",
+      inches: "6",
+      weight: "150"
+    });
 
     await page.goto("/dashboard/plans");
     await page.getByRole("button", { name: "Create weekly plan" }).click();
