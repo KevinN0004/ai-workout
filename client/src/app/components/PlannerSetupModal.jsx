@@ -194,6 +194,7 @@ export default function PlannerSetupModal({
                     <button
                       type="button"
                       className={form.environment === "Home" ? "active" : ""}
+                      aria-pressed={form.environment === "Home"}
                       onClick={() => onEnvironmentChange("Home")}
                     >
                       Home
@@ -201,6 +202,7 @@ export default function PlannerSetupModal({
                     <button
                       type="button"
                       className={form.environment === "Commercial" ? "active" : ""}
+                      aria-pressed={form.environment === "Commercial"}
                       onClick={() => onEnvironmentChange("Commercial")}
                     >
                       Commercial
@@ -225,6 +227,7 @@ export default function PlannerSetupModal({
                         key={item}
                         type="button"
                         className={`equip-card ${form.equipment.includes(item) ? "active" : ""}`}
+                        aria-pressed={form.equipment.includes(item)}
                         onClick={() => toggleEquipment(item)}
                       >
                         <span className={`equip-thumb ${thumb.tone}`} aria-hidden="true">
@@ -299,6 +302,7 @@ export default function PlannerSetupModal({
                       key={item}
                       type="button"
                       className={`equip-card focus-chip ${form.focuses.includes(item) ? "active" : ""}`}
+                      aria-pressed={form.focuses.includes(item)}
                       onClick={() => toggleFocus(item)}
                     >
                       <span className="equip-label">{item}</span>

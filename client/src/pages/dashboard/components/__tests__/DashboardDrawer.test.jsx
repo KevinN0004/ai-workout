@@ -24,6 +24,24 @@ describe("DashboardDrawer", () => {
     expect(screen.queryByRole("heading", { name: /dashboard menu/i })).not.toBeInTheDocument();
   });
 
+  test.each([
+    ["summary", "Home", "Settings"],
+    ["settings", "Settings", "Home"]
+  ])("on %s it marks %s as the current page", (dashView, current, other) => {
+    render(
+      <DashboardDrawer
+        open
+        dashView={dashView}
+        items={items}
+        onClose={vi.fn()}
+        onNavigate={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole("button", { name: current })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: other })).not.toHaveAttribute("aria-current");
+  });
+
   test("renders nav buttons, keeps settings in footer, and triggers callbacks", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

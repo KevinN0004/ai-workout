@@ -549,6 +549,7 @@ export default function SummaryView({
               <button
                 type="button"
                 className={trendRange === "week" ? "active" : ""}
+                aria-pressed={trendRange === "week"}
                 onClick={() => setTrendRange("week")}
               >
                 Week
@@ -556,6 +557,7 @@ export default function SummaryView({
               <button
                 type="button"
                 className={trendRange === "month" ? "active" : ""}
+                aria-pressed={trendRange === "month"}
                 onClick={() => setTrendRange("month")}
               >
                 Month

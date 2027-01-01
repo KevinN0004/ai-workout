@@ -123,8 +123,8 @@ describe("HomePersonalStage", () => {
       // marker free to disappear without any test noticing.
       renderStage({ personalMode });
 
-      expect(button(active).className).toContain("active");
-      expect(button(inactive).className).not.toContain("active");
+      expect(button(active)).toBePressed();
+      expect(button(inactive)).toHaveAttribute("aria-pressed", "false");
     });
 
     test.each([["Basic"], ["Advanced"]])("choosing %s reports it", (label) => {
@@ -237,8 +237,8 @@ describe("HomePersonalStage", () => {
     ])("in %s the toggle marks %s", (heightUnit, active, inactive) => {
       renderStage({ heightUnit });
 
-      expect(unitButton(active).className).toContain("active");
-      expect(unitButton(inactive).className).not.toContain("active");
+      expect(unitButton(active)).toBePressed();
+      expect(unitButton(inactive)).toHaveAttribute("aria-pressed", "false");
     });
 
     test("centimetres show one field and feet show two", () => {
@@ -305,8 +305,8 @@ describe("HomePersonalStage", () => {
     ])("in %s the toggle marks %s", (weightUnit, active, inactive) => {
       renderStage({ weightUnit });
 
-      expect(unitButton(active).className).toContain("active");
-      expect(unitButton(inactive).className).not.toContain("active");
+      expect(unitButton(active)).toBePressed();
+      expect(unitButton(inactive)).toHaveAttribute("aria-pressed", "false");
     });
   });
 
@@ -323,10 +323,8 @@ describe("HomePersonalStage", () => {
         )
       );
 
-      const active = Array.from(document.querySelectorAll(".day-toggle-btn.active")).map(
-        (el) => el.textContent
-      );
-      expect(active).toEqual(["Mon", "Fri"]);
+      const pressed = Array.from(document.querySelectorAll('.day-toggle-btn[aria-pressed="true"]'));
+      expect(pressed.map((el) => el.textContent)).toEqual(["Mon", "Fri"]);
     });
 
     test("a non-array trainingDays is treated as none rather than throwing", () => {
@@ -338,7 +336,7 @@ describe("HomePersonalStage", () => {
           )
         )
       ).not.toThrow();
-      expect(document.querySelectorAll(".day-toggle-btn.active")).toHaveLength(0);
+      expect(document.querySelectorAll('.day-toggle-btn[aria-pressed="true"]')).toHaveLength(0);
     });
 
     test("clicking one reports it", () => {

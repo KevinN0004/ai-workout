@@ -23,6 +23,7 @@ export default function DashboardBottomNav({ dashView, onNavigate }) {
           key={item.key}
           type="button"
           className={dashView === item.key ? "active" : ""}
+          aria-current={dashView === item.key ? "page" : undefined}
           onClick={() => onNavigate(item.key)}
         >
           {item.label}

@@ -138,6 +138,7 @@ export default function WorkoutResultPage({
                 <button
                   type="button"
                   className={`ghost ${tableLayout === "vertical" ? "active" : ""}`}
+                  aria-pressed={tableLayout === "vertical"}
                   onClick={() => setTableLayout("vertical")}
                 >
                   Vertical
@@ -145,6 +146,7 @@ export default function WorkoutResultPage({
                 <button
                   type="button"
                   className={`ghost ${tableLayout === "horizontal" ? "active" : ""}`}
+                  aria-pressed={tableLayout === "horizontal"}
                   onClick={() => setTableLayout("horizontal")}
                 >
                   Horizontal

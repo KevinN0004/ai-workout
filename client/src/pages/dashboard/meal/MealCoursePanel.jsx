@@ -21,7 +21,9 @@ export default function MealCoursePanel({ courseOptions, activeCourseKey, setAct
           <button
             key={option.key}
             type="button"
+            role="tab"
             className={`meal-course-pill ${activeCourseKey === option.key ? "active" : ""}`}
+            aria-selected={activeCourseKey === option.key}
             onClick={() => setActiveCourseKey(option.key)}
           >
             {option.title}

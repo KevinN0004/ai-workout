@@ -843,8 +843,8 @@ describe("SummaryView", () => {
         /** @type {Partial<SummaryViewProps>} */ (/** @type {unknown} */ ({ trendRanges: ranges }))
       );
 
-      expect(screen.getByText("Week")).toHaveClass("active");
-      expect(screen.getByText("Month")).not.toHaveClass("active");
+      expect(screen.getByText("Week")).toBePressed();
+      expect(screen.getByText("Month")).toHaveAttribute("aria-pressed", "false");
     });
 
     test("a range with no data falls back to the week rather than blanking", () => {

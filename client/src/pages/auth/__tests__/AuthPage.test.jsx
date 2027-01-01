@@ -217,9 +217,9 @@ describe("AuthPage", () => {
       const group = screen.getByRole("group", { name: "Height units" });
 
       expect(group.className).toContain(position);
-      expect(unitButton("Height units", activeLabel).className).toContain("active");
+      expect(unitButton("Height units", activeLabel)).toBePressed();
       const other = activeLabel === "cm" ? "ft/in" : "cm";
-      expect(unitButton("Height units", other).className).not.toContain("active");
+      expect(unitButton("Height units", other)).toHaveAttribute("aria-pressed", "false");
     });
   });
 
@@ -256,7 +256,9 @@ describe("AuthPage", () => {
       renderSignup({ signupWeightUnit });
 
       expect(screen.getByRole("group", { name: "Weight units" }).className).toContain(position);
-      expect(unitButton("Weight units", signupWeightUnit).className).toContain("active");
+      expect(unitButton("Weight units", signupWeightUnit)).toBePressed();
+      const other = signupWeightUnit === "lb" ? "kg" : "lb";
+      expect(unitButton("Weight units", other)).toHaveAttribute("aria-pressed", "false");
     });
 
     test.each([
@@ -407,9 +409,9 @@ describe("AuthPage", () => {
     ])("in %s mode the %s tab is the active one", (authMode, activeText) => {
       render(<AuthPage {...baseProps} authMode={authMode} />);
 
-      expect(modeButton(activeText).className).toContain("active");
+      expect(modeButton(activeText)).toBePressed();
       const other = activeText === "Login" ? "Sign Up" : "Login";
-      expect(modeButton(other).className).not.toContain("active");
+      expect(modeButton(other)).toHaveAttribute("aria-pressed", "false");
     });
   });
 });
