@@ -1,7 +1,17 @@
 # Test overhaul, phase 3: speed, design
 
-Status: **proposed** 2026-12-31. Its plan is `docs/plans/2026-12-31-test-speed.md`. Read on `main` at
-`59dd31d`.
+Status: **applied** 2027-01-01: the gate's own command in #643 (`909959a`) and the database per worker
+in #644 (`f404da2`). This spec and its plan, `docs/plans/2026-12-31-test-speed.md`, went in as #642
+(`8ca363e`). The work was read on `59dd31d`.
+
+Measured after the merges: `npm test` took 55 s on the development machine (55 and 63 s on two other
+runs), where it took about 170 s. The server suite with coverage went from 78.8 s to 24-26 s and passed
+on twenty seeds with the same covered counts as before. A CI run is no faster: the one on `f404da2`
+took 205 s and the one on `59dd31d` 194 s. Its test jobs took 160 and 149 s (Node 22 and 24), where
+they took 175 and 160 s; one run each, so that difference may be the runner.
+
+Nothing differed from the plan. The CI runner with four workers, listed as not checked below, has since
+passed.
 
 ## Where this comes from
 
