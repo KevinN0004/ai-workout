@@ -504,6 +504,16 @@ describe("the optimistic log requests", () => {
       ]
     ])
   )("%s", (_label, method, path, fallbackMessage, extraDeps) => {
+    // Left to the browser, the submit would reload the page with the form.
+    test("stops the browser submitting the form", async () => {
+      const { handlers } = buildDeps(extraDeps);
+      const event = submitEvent();
+
+      await handlers[method](event);
+
+      expect(event.preventDefault).toHaveBeenCalled();
+    });
+
     test("posts to its own endpoint", async () => {
       const { deps, handlers } = buildDeps(extraDeps);
       await handlers[method](submitEvent());
