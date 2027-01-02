@@ -8,6 +8,10 @@ name: Deploy
 # every authenticated request, not just the new routes. render.yaml sets
 # autoDeployTrigger: off so nothing can start before this has run.
 #
+# The deploy hook names the commit CI passed, so Render builds that one and not
+# whatever is newest on main, which CI may not have passed and whose migrations
+# this run did not apply.
+#
 # Requires three secrets in the `production` environment, not repository secrets, and
 # that environment limited to `main`, so a workflow on another branch cannot read them:
 #   PRODUCTION_DATABASE_URL  Neon pooled connection string, with ?sslmode=verify-full
@@ -77,10 +81,35 @@ jobs:
           node-version-file: ".nvmrc"
           cache: npm
 
+      # Before anything touches production. Because the hook names this run's
+      # commit, a slow run for an older commit would put old code back, so an
+      # automatic run stops here once main has moved on; if the newer commit's
+      # CI fails, nothing deploys until main passes again. A run by hand deploys
+      # the commit it runs on, so that has to be main's.
+      - name: Check this run may still deploy
+        id: check
+        env:
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          node --input-type=module -e '
+            import { appendFileSync } from "node:fs";
+            import { judgeRun, readRemoteMain } from "./scripts/manual-deploy.mjs";
+            const verdict = judgeRun({
+              eventName: process.env.GITHUB_EVENT_NAME,
+              ref: process.env.GITHUB_REF,
+              commit: process.env.COMMIT,
+              mainHead: readRemoteMain(process.cwd())
+            });
+            console.log(verdict.message);
+            if (verdict.error) process.exit(1);
+            appendFileSync(process.env.GITHUB_OUTPUT, `deploy=${verdict.deploy}\n`);
+          '
+
       # No install scripts: the next step holds the production database URL,
       # so no dependency's script runs on this runner first. The migration needs
       # only pg, which has none, and the later steps use plain node.
       - name: Install Dependencies
+        if: steps.check.outputs.deploy == 'true'
         run: npm ci --ignore-scripts
 
       # Applies every unapplied .sql in server/db/postgres in filename order and
@@ -89,6 +118,7 @@ jobs:
       # new column, so migrate-then-deploy is safe in this direction, but
       # deploy-then-migrate is not.
       - name: Apply migrations
+        if: steps.check.outputs.deploy == 'true'
         env:
           DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
         run: npm run migrate:postgres -w server
@@ -101,6 +131,7 @@ jobs:
       # The logic lives in scripts/manual-deploy.mjs, tested, and is shared with
       # the manual deploy, so the two cannot disagree about what "live" means.
       - name: Record the instance serving now
+        if: steps.check.outputs.deploy == 'true'
         id: baseline
         env:
           SERVICE_URL: ${{ secrets.RENDER_SERVICE_URL }}
@@ -118,17 +149,31 @@ jobs:
           '
 
       - name: Trigger Render deploy
+        if: steps.check.outputs.deploy == 'true'
         env:
           HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           if [ -z "$HOOK" ]; then
             echo "RENDER_DEPLOY_HOOK_URL is not set."
             exit 1
           fi
-          # Fail the step on a non-2xx rather than reporting a deploy that was
-          # never accepted.
-          curl --fail --silent --show-error -X POST "$HOOK" > /dev/null
-          echo "Deploy triggered."
+          # Fails the step on a non-2xx rather than reporting a deploy that was
+          # never accepted. Only the message is printed: the hook URL is a secret.
+          node --input-type=module -e '
+            import { triggerDeploy } from "./scripts/manual-deploy.mjs";
+            try {
+              const { ok, status } = await triggerDeploy({
+                hookUrl: process.env.HOOK,
+                commit: process.env.COMMIT
+              });
+              if (!ok) throw new Error(`the deploy hook returned HTTP ${status}`);
+              console.log(`Deploy of ${process.env.COMMIT} triggered.`);
+            } catch (error) {
+              console.error(`Not triggered: ${error.message}`);
+              process.exit(1);
+            }
+          '
 
       # Render builds and health-checks asynchronously, so the hook returning
       # 200 means "accepted", not "live". This waits for the NEW instance --
@@ -136,6 +181,7 @@ jobs:
       # 15 s for ~15 minutes: a free instance cold-starts in 30-60 s, and a
       # Docker build takes longer still.
       - name: Wait for the new instance to report ready
+        if: steps.check.outputs.deploy == 'true'
         env:
           SERVICE_URL: ${{ secrets.RENDER_SERVICE_URL }}
           BASELINE: ${{ steps.baseline.outputs.baseline }}
