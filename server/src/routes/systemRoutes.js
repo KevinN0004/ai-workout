@@ -35,6 +35,7 @@ const tokenMatches = (provided, expected) => {
  * @property {() => boolean} errorTrackingEnabled
  * @property {string} [metricsToken]
  * @property {boolean} [isProduction]
+ * @property {string} [commit] The commit this build is, "" when none was named.
  */
 
 /**
@@ -66,7 +67,8 @@ export const registerSystemRoutes = (app, deps) => {
     errorTrackingConfigured,
     errorTrackingEnabled,
     metricsToken = "",
-    isProduction = false
+    isProduction = false,
+    commit = ""
   } = deps;
   /**
    * @param {number} totalMs
@@ -85,6 +87,7 @@ export const registerSystemRoutes = (app, deps) => {
     res.json({
       status: "ok",
       requestId: req.requestId || "",
+      commit,
       uptimeSec: Math.round((Date.now() - serverBootAtMs) / 1000)
     });
   });
@@ -126,6 +129,7 @@ export const registerSystemRoutes = (app, deps) => {
     const payload = {
       status: ready ? "ready" : "not_ready",
       requestId: req.requestId || "",
+      commit,
       dependencies: {
         postgres: {
           configured: Boolean(postgresStatus.configured),

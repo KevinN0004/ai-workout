@@ -540,6 +540,8 @@ registerApiRoutes(app, {
   // than opening it -- see the note on metricsGuard in systemRoutes.js.
   metricsToken: cleanText(process.env.METRICS_TOKEN || "", 200),
   isProduction: process.env.NODE_ENV === "production",
+  // The Docker image sets it; a release check reads it back from /api/health.
+  commit: cleanText(process.env.APP_COMMIT || "", 40),
   isUpstreamFailureStatus,
   toNullableNumber,
   toFiniteNumber,
