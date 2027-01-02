@@ -176,6 +176,18 @@ describe("the probe", () => {
     expect(/** @type {AbortSignal} */ (signal).aborted).toBe(true);
   });
 
+  test("runs again in the next outage", async () => {
+    const { markAnswered, markUnanswered, subscribeConnection } = await loadStore();
+    subscribeConnection(() => {});
+    markUnanswered();
+    markAnswered();
+
+    markUnanswered();
+    await vi.advanceTimersByTimeAsync(30000);
+
+    expect(healthChecks()).toBe(1);
+  });
+
   test("does not run while no one is watching", async () => {
     const { markUnanswered } = await loadStore();
     markUnanswered();

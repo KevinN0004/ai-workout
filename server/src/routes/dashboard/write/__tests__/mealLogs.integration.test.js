@@ -72,9 +72,12 @@ describe("POST /api/dashboard/meal-logs", () => {
       notes: "post-gym"
     });
 
+    // The response echoes the request's meal, so the row is what proves the
+    // type was kept.
     const rows = await prisma.mealLog.findMany();
     expect(rows).toHaveLength(1);
     expect(rows[0].name).toBe("Rice bowl");
+    expect(rows[0].mealType).toBe("lunch");
     expect(Number(rows[0].proteinG)).toBe(35);
   });
 

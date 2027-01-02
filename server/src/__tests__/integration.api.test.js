@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import request from "supertest";
 import { app } from "../index.js";
@@ -95,6 +96,33 @@ describe("api integration", () => {
     expect(listResponse.status).toBe(200);
     expect(Array.isArray(listResponse.body?.workoutSessions)).toBe(true);
     expect(listResponse.body?.pagination?.limit).toBe(1);
+  });
+
+  // Accounts made before argon2 hold a PBKDF2 hash and its salt, and sign-in
+  // reads both, and the format, from the row.
+  test("an account with a PBKDF2 password can still sign in", async () => {
+    const email = "pbkdf2-account@example.com";
+    await signedInAgent(email);
+    const salt = "0123456789abcdef0123456789abcdef";
+    await prisma.appUser.updateMany({
+      where: { email },
+      data: {
+        passwordAlgo: "pbkdf2",
+        passwordSalt: salt,
+        passwordHash: crypto
+          .pbkdf2Sync("StrongPass123!", salt, 120000, 64, "sha512")
+          .toString("hex")
+      }
+    });
+
+    const agent = request.agent(app);
+    const csrfToken = await getCsrf(agent);
+    const response = await agent
+      .post("/api/auth/login")
+      .set("X-CSRF-Token", csrfToken)
+      .send({ email, password: "StrongPass123!" });
+
+    expect(response.status).toBe(200);
   });
 
   test("query/path schema validation rejects invalid values", async () => {

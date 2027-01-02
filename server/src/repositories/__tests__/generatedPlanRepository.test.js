@@ -126,6 +126,28 @@ describe("the plan's structure", () => {
     }
   );
 
+  // Swaps and progression read these back: the injuries keep out exercises
+  // that would hurt.
+  test("keeps what the plan was asked for", async () => {
+    const user = await createUser("plan-fields@example.com");
+    const asked = {
+      goal: "Build muscle",
+      equipment: ["Dumbbells"],
+      duration: 45,
+      level: "Advanced",
+      injuries: "Knee",
+      days: 3,
+      environment: "Commercial gym",
+      focuses: ["Legs"]
+    };
+
+    const saved = /** @type {SavedPlan} */ (
+      await saveGeneratedPlan({ userId: user.id, entry: { plan: "x", ...asked } })
+    );
+
+    expect(await findPlanForUser({ userId: user.id, planId: saved.id })).toMatchObject(asked);
+  });
+
   test("reads a valid stored structure back, and anything else as null", () => {
     const payload = buildPlanPayload(realAnswer);
 

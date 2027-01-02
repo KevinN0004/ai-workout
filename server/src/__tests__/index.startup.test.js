@@ -1,11 +1,12 @@
 /**
- * Pins the startup preflight: a server handed one setting it cannot use names it
- * and exits, before it connects to anything. The preflight is skipped inside a
- * test run, so this starts the server as a process of its own.
+ * Pins what only a real start shows: the preflight names a setting it cannot use
+ * and exits, and a good start listens on PORT. Both are skipped inside a test
+ * run, so each test starts the server as a process of its own.
  */
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 const entry = fileURLToPath(new URL("../index.js", import.meta.url));
 
@@ -40,5 +41,43 @@ describe("the startup preflight", () => {
       "Environment validation failed:\n  - API_RATE_LIMIT_MAX must be >= 1 (received 0).\n"
     );
     expect(code).toBe(1);
+  }, 30_000);
+});
+
+// A port nothing is listening on: asked for, then let go.
+/** @returns {Promise<number>} */
+const freePort = () =>
+  new Promise((resolve) => {
+    const holder = createServer().listen(0, () => {
+      const { port } = /** @type {import("node:net").AddressInfo} */ (holder.address());
+      holder.close(() => resolve(port));
+    });
+  });
+
+describe("a server that starts", () => {
+  test("listens on the PORT it is given", async () => {
+    const port = await freePort();
+    // The database is not required, so the server starts without one.
+    const env = {
+      ...ENV,
+      POSTGRES_STARTUP_REQUIRED: "false",
+      API_RATE_LIMIT_MAX: "1000",
+      PORT: String(port)
+    };
+    const server = spawn(process.execPath, [entry], {
+      cwd: new URL(".", import.meta.url),
+      env,
+      stdio: "ignore"
+    });
+    const exited = new Promise((resolve) => server.once("exit", resolve));
+    try {
+      await vi.waitFor(
+        async () => expect((await fetch(`http://127.0.0.1:${port}/api/health`)).ok).toBe(true),
+        { timeout: 20_000, interval: 200 }
+      );
+    } finally {
+      server.kill();
+      await exited;
+    }
   }, 30_000);
 });

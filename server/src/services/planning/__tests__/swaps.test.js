@@ -510,6 +510,26 @@ describe("undoSwap", () => {
     expect(undone.planText).toBe(plan.plan);
   });
 
+  test("undoes only the named swap on a day with two", () => {
+    const plan = beginner();
+    const rules = rulesForPlan(plan, NO_AREA);
+    const squat = /** @type {SwapResult} */ (
+      applySwap(plan, { from: GOBLET, to: "Bodyweight squat", area: null }, rules)
+    );
+    const once = { ...plan, payload: squat.payload, plan: squat.planText };
+    const second = dayOf(once, "Monday").prescriptions[1].name;
+    const [alternative] = optionNames(swapOptions(once, second, rules));
+    const both = /** @type {SwapResult} */ (
+      applySwap(once, { from: second, to: alternative, area: null }, rules)
+    );
+    const twice = { ...plan, payload: both.payload, plan: both.planText };
+
+    const undone = /** @type {SwapResult} */ (undoSwap(twice, alternative));
+
+    expect(undone.payload).toEqual(once.payload);
+    expect(undone.planText).toBe(once.plan);
+  });
+
   test("is null when nothing by that name was swapped", () => {
     const plan = beginner();
     expect(undoSwap(plan, GOBLET)).toBeNull();
