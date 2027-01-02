@@ -10,9 +10,14 @@
  * Usage
  *
  *   1. Validate the inputs                (the workflow does NOT do this)
+ *      and the commit checked out         (the workflow judges its run instead)
  *   2. Apply migrations                   <- must precede the deploy
- *   3. Record the instance serving now, then POST the Render deploy hook
+ *   3. Record the instance serving now, then POST the Render deploy hook,
+ *      naming that commit
  *   4. Poll /api/ready until the NEW instance reports ready
+ *
+ * It deploys the commit checked out, whose migrations it applies, so that commit
+ * must be one origin/main holds: run `git fetch` and check out main first.
  *
  * The ordering is the reason the workflow exists rather than letting Render
  * deploy on push: 002_password_changed_at.sql adds a column userReadRepository
@@ -28,10 +33,11 @@
  *   node scripts/manual-deploy.mjs --dry-run   # check inputs, change nothing
  *   node scripts/manual-deploy.mjs             # migrate, deploy, wait
  *
- * The validation and the switch-over wait are exported and tested -- the Deploy
- * workflow imports the wait too, so the two cannot disagree about what "live"
- * means. The steps that change something run only when this file is invoked
- * directly, so importing it is inert.
+ * The checks, the hook call and the switch-over wait are exported and tested --
+ * the Deploy workflow imports the hook call and the wait too, so the two cannot
+ * disagree about what is deployed or what "live" means. The steps that change
+ * something run only when this file is invoked directly, so importing it is
+ * inert.
  */
 
 import { spawnSync } from "node:child_process";
@@ -266,6 +272,78 @@ export const waitForNewInstance = async ({
   return { ok: false };
 };
 
+/**
+ * POSTs the deploy hook naming the commit to build. With no `ref`, Render builds
+ * whatever is newest on the branch, so anything but a full commit hash is an
+ * error rather than a hook without one.
+ */
+export const triggerDeploy = async ({ hookUrl, commit, fetchImpl = fetch }) => {
+  if (!/^[0-9a-f]{40}$/.test(commit ?? "")) {
+    throw new Error(`A deploy needs a full commit hash, not "${commit ?? ""}".`);
+  }
+  const url = new URL(hookUrl);
+  url.searchParams.set("ref", commit);
+  const response = await fetchImpl(url.href, { method: "POST" });
+  return { ok: response.ok, status: response.status };
+};
+
+/**
+ * Whether a Deploy run may still change production. A run by hand must be on
+ * main, because it deploys the commit it runs on. An automatic run deploys only
+ * while its commit is main's newest: naming an older one would put old code
+ * back, and the newer commit has a run of its own.
+ */
+export const judgeRun = ({ eventName, ref, commit, mainHead }) => {
+  const go = (message) => ({ deploy: true, error: false, message });
+  const stop = (error, message) => ({ deploy: false, error, message });
+
+  if (eventName === "workflow_dispatch") {
+    return ref === "refs/heads/main"
+      ? go(`Deploying ${commit}, started by hand.`)
+      : stop(true, "Run this workflow from main: it deploys the commit it runs on.");
+  }
+  if (!mainHead) return stop(true, "Could not read main's newest commit.");
+  return commit === mainHead
+    ? go(`Deploying ${commit}, main's newest commit.`)
+    : stop(false, `main has moved on to ${mainHead}; its own run deploys it. Nothing is changed.`);
+};
+
+/**
+ * What a deploy by hand may do with the checked-out commit. It deploys that
+ * commit and applies its migrations, so main has to hold it; an older one is
+ * allowed, with a warning.
+ */
+export const judgeCheckout = ({ head, mainHead, onMain }) => {
+  if (!head || !mainHead) {
+    return { errors: ["git could not read the checked-out commit and origin/main."], warnings: [] };
+  }
+  if (!onMain) {
+    return {
+      errors: [`commit ${head} is not on origin/main -- run git fetch, then check out main.`],
+      warnings: []
+    };
+  }
+  const older = `origin/main is at ${mainHead}: this deploys the older ${head}.`;
+  return { errors: [], warnings: head === mainHead ? [] : [older] };
+};
+
+/** Runs git in `cwd` and returns its trimmed output, or null when git fails. */
+const git = (cwd, args) => {
+  const result = spawnSync("git", args, { cwd, encoding: "utf8" });
+  return result.status === 0 ? result.stdout.trim() : null;
+};
+
+/** main's newest commit as the remote has it now, or "" when it cannot be read. */
+export const readRemoteMain = (cwd) =>
+  (git(cwd, ["ls-remote", "origin", "refs/heads/main"]) ?? "").split(/\s/)[0];
+
+/** The commit checked out in `cwd`, origin/main as last fetched, and whether main holds the first. */
+export const readCommits = (cwd) => ({
+  head: git(cwd, ["rev-parse", "--verify", "HEAD"]) ?? "",
+  mainHead: git(cwd, ["rev-parse", "--verify", "origin/main"]) ?? "",
+  onMain: git(cwd, ["merge-base", "--is-ancestor", "HEAD", "origin/main"]) !== null
+});
+
 const main = async () => {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const dryRun = process.argv.includes("--dry-run");
@@ -278,8 +356,12 @@ const main = async () => {
     hookUrl,
     serviceUrl: process.env.RENDER_SERVICE_URL || ""
   });
+  const commits = readCommits(repoRoot);
+  const checkout = judgeCheckout(commits);
+  const failures = [...errors, ...checkout.errors];
 
   console.log("== preflight ==");
+  console.log(`  commit        : ${commits.head || "(unreadable)"}`);
   if (summary) {
     console.log(`  database host : ${summary.databaseHost}`);
     console.log(`  database name : ${summary.databaseName}`);
@@ -287,10 +369,10 @@ const main = async () => {
     console.log(`  service url   : ${summary.serviceUrl}`);
     console.log(`  deploy hook   : set (${summary.hookLength} chars, not shown)`);
   }
-  for (const warning of warnings) console.log(`  WARNING: ${warning}`);
-  for (const error of errors) console.error(`  ERROR: ${error}`);
+  for (const warning of [...warnings, ...checkout.warnings]) console.log(`  WARNING: ${warning}`);
+  for (const error of failures) console.error(`  ERROR: ${error}`);
 
-  if (errors.length) {
+  if (failures.length) {
     console.error("\n  FAILED preflight. Nothing was changed.");
     process.exitCode = 1;
     return;
@@ -331,7 +413,7 @@ const main = async () => {
   console.log("\n== triggering the Render deploy ==");
   let hookResponse;
   try {
-    hookResponse = await fetch(hookUrl, { method: "POST" });
+    hookResponse = await triggerDeploy({ hookUrl, commit: commits.head });
   } catch (err) {
     console.error(`\n  FAILED: could not reach the deploy hook: ${err?.message || String(err)}`);
     process.exitCode = 1;

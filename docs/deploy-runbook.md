@@ -219,6 +219,12 @@ app selects on _every_ user read, so a server started against an unmigrated
 database fails every authenticated request — not just the new routes. Migration
 failure stops the deploy.
 
+**Only the commit CI passed is deployed.** The hook names it, so Render builds
+that commit and not whatever is newest on `main`. An automatic run whose commit
+`main` has moved past changes nothing, because the newer commit has a run of its
+own; if that commit's CI fails, nothing deploys until `main` passes again. A run
+started by hand has to be from `main`.
+
 **Then turn on automatic deploys.** Once that manual run reports ready, add a
 repository variable (a variable, not a secret): Repository → **Settings →
 Secrets and variables → Actions → Variables → New repository variable**, named
@@ -254,6 +260,11 @@ Drop `--dry-run` to migrate, trigger the hook, and wait for the new instance to
 report ready — the same switch-over check the workflow makes, from the same
 code. It never prints the values it reads. Migration failure stops it before the hook is
 POSTed, which is the same ordering guarantee the workflow gives.
+
+It deploys the commit you have checked out, and applies that commit's
+migrations, so `origin/main` has to hold it: run `git fetch` and check out
+`main` first. It refuses a commit that was never merged, and warns when
+`origin/main` is ahead of the one checked out.
 
 It also checks the things the workflow does not, because a bad `DATABASE_URL`
 there fails after the point of no return: a localhost host is refused outright,
