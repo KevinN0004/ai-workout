@@ -1,8 +1,17 @@
-import { describe, expect, test } from "vitest";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import {
   isNewInstance,
+  judgeCheckout,
+  judgeRun,
   readBaseline,
+  readCommits,
+  readRemoteMain,
   readUptimeSec,
+  triggerDeploy,
   validateDeployInputs,
   waitForNewInstance
 } from "../manual-deploy.mjs";
@@ -354,5 +363,185 @@ describe("waitForNewInstance", () => {
     const service = fakeService(() => '{"status":"ready"}');
 
     expect((await run(service, BASELINE, 3)).ok).toBe(false);
+  });
+});
+
+const OLDER = "a".repeat(40);
+const NEWER = "b".repeat(40);
+
+describe("triggerDeploy", () => {
+  const post = (hookUrl, commit, answer = { ok: true, status: 201 }) => {
+    const calls = [];
+    const fetchImpl = async (url, options) => {
+      calls.push({ url: new URL(url), method: options.method });
+      return answer;
+    };
+    return { calls, result: triggerDeploy({ hookUrl, commit, fetchImpl }) };
+  };
+
+  test("posts to the hook naming the commit, keeping the hook's key", async () => {
+    const { calls, result } = post(VALID.hookUrl, OLDER);
+
+    expect(await result).toEqual({ ok: true, status: 201 });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].method).toBe("POST");
+    expect(calls[0].url.searchParams.get("key")).toBe("xyz");
+    expect(calls[0].url.searchParams.getAll("ref")).toEqual([OLDER]);
+  });
+
+  test("replaces a commit already written into the hook URL", async () => {
+    const { calls, result } = post(`${VALID.hookUrl}&ref=${OLDER}`, NEWER);
+    await result;
+
+    expect(calls[0].url.searchParams.getAll("ref")).toEqual([NEWER]);
+  });
+
+  test("reports a deploy Render refused", async () => {
+    const { result } = post(VALID.hookUrl, OLDER, { ok: false, status: 404 });
+
+    expect(await result).toEqual({ ok: false, status: 404 });
+  });
+
+  // With no ref, Render builds the newest commit on main, so a missing one must
+  // stop here rather than fall back to that.
+  test.each(["", undefined, "main", "abc1234"])(
+    "posts nothing when the commit is %j",
+    async (commit) => {
+      const { calls, result } = post(VALID.hookUrl, commit);
+
+      await expect(result).rejects.toThrow("full commit");
+      expect(calls).toEqual([]);
+    }
+  );
+});
+
+describe("judgeRun", () => {
+  const automatic = { eventName: "workflow_run", ref: "refs/heads/main" };
+  const byHand = { eventName: "workflow_dispatch", ref: "refs/heads/main" };
+
+  test("lets an automatic run deploy main's newest commit", () => {
+    const verdict = judgeRun({ ...automatic, commit: NEWER, mainHead: NEWER });
+
+    expect(verdict).toMatchObject({ deploy: true, error: false });
+  });
+
+  // Two merges can finish CI out of order, and naming the older commit would
+  // put its code back over the newer one.
+  test("stops an automatic run main has moved past, without failing it", () => {
+    const verdict = judgeRun({ ...automatic, commit: OLDER, mainHead: NEWER });
+
+    expect(verdict).toMatchObject({ deploy: false, error: false });
+    expect(verdict.message).toContain(NEWER);
+  });
+
+  test("fails an automatic run that cannot read main", () => {
+    const verdict = judgeRun({ ...automatic, commit: OLDER, mainHead: "" });
+
+    expect(verdict).toMatchObject({ deploy: false, error: true });
+  });
+
+  test("lets a run by hand from main deploy the commit it runs on", () => {
+    const verdict = judgeRun({ ...byHand, commit: OLDER, mainHead: NEWER });
+
+    expect(verdict).toMatchObject({ deploy: true, error: false });
+  });
+
+  test("fails a run by hand from any other branch", () => {
+    const verdict = judgeRun({
+      ...byHand,
+      ref: "refs/heads/feature",
+      commit: NEWER,
+      mainHead: NEWER
+    });
+
+    expect(verdict).toMatchObject({ deploy: false, error: true });
+  });
+});
+
+describe("judgeCheckout", () => {
+  test("accepts main's newest commit", () => {
+    const verdict = judgeCheckout({ head: NEWER, mainHead: NEWER, onMain: true });
+
+    expect(verdict).toEqual({ errors: [], warnings: [] });
+  });
+
+  test("refuses a commit that is not on origin/main", () => {
+    const { errors } = judgeCheckout({ head: OLDER, mainHead: NEWER, onMain: false });
+
+    expect(errors).toEqual([expect.stringContaining("is not on origin/main")]);
+  });
+
+  test("warns that an older commit of main puts older code live", () => {
+    const { errors, warnings } = judgeCheckout({ head: OLDER, mainHead: NEWER, onMain: true });
+
+    expect(errors).toEqual([]);
+    expect(warnings).toEqual([expect.stringContaining("older")]);
+  });
+
+  test.each([
+    ["the checked-out commit", { head: "", mainHead: NEWER }],
+    ["origin/main", { head: NEWER, mainHead: "" }]
+  ])("refuses when git cannot read %s", (_label, commits) => {
+    const { errors } = judgeCheckout({ ...commits, onMain: false });
+
+    expect(errors).toEqual([expect.stringContaining("git could not read")]);
+  });
+});
+
+// Real repositories, so the git commands themselves are what is tested.
+describe("reading commits from git", () => {
+  let root;
+  let clone;
+  let older;
+  let newer;
+
+  const git = (cwd, ...args) => {
+    const settings = [
+      "user.name=test",
+      "user.email=test@example.com",
+      "commit.gpgsign=false"
+    ].flatMap((setting) => ["-c", setting]);
+    const result = spawnSync("git", [...settings, ...args], { cwd, encoding: "utf8" });
+    if (result.status !== 0) throw new Error(`git ${args.join(" ")}: ${result.stderr}`);
+    return result.stdout.trim();
+  };
+
+  const commit = (message) => {
+    git(clone, "commit", "--allow-empty", "--no-verify", "--quiet", "-m", message);
+    return git(clone, "rev-parse", "HEAD");
+  };
+
+  beforeAll(() => {
+    root = mkdtempSync(path.join(tmpdir(), "deploy-commits-"));
+    const remote = path.join(root, "remote.git");
+    clone = path.join(root, "clone");
+    git(root, "init", "--bare", "--initial-branch=main", "--quiet", remote);
+    git(root, "clone", "--quiet", remote, clone);
+    older = commit("older");
+    newer = commit("newer");
+    git(clone, "push", "--quiet", "origin", "HEAD:main");
+  });
+
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  test("reads main's newest commit from the remote", () => {
+    expect(readRemoteMain(clone)).toBe(newer);
+  });
+
+  test("reads an empty string when the remote cannot be read", () => {
+    expect(readRemoteMain(root)).toBe("");
+  });
+
+  test("counts a commit main has moved past as on main", () => {
+    git(clone, "checkout", "--quiet", older);
+
+    expect(readCommits(clone)).toEqual({ head: older, mainHead: newer, onMain: true });
+  });
+
+  test("counts a commit that was never merged as not on main", () => {
+    git(clone, "checkout", "--quiet", newer);
+    const unmerged = commit("unmerged");
+
+    expect(readCommits(clone)).toEqual({ head: unmerged, mainHead: newer, onMain: false });
   });
 });

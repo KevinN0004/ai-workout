@@ -642,6 +642,38 @@ describe("the Deploy workflow deploys only this repository's own pushes", () => 
     expect(checkouts).toHaveLength(1);
     expect(checkouts[0]).toContain("ref: ${{ github.event.workflow_run.head_sha || github.sha }}");
   });
+
+  const steps = workflow.split(/^ {6}- name: /m).slice(1);
+  const stepAt = (name) => steps.findIndex((step) => step.startsWith(name));
+  const COMMIT = "COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}";
+
+  test("a waiting deploy is never cancelled by a newer one", () => {
+    // By default a group keeps one waiting run, so a slower run for an older
+    // commit could cancel the newer commit's and then stop itself.
+    expect(workflow).toMatch(/^concurrency:\r?\n(?: {2}[^\r\n]*\r?\n)*? {2}queue: max\r?$/m);
+  });
+
+  test("the deploy hook is told the commit CI passed", () => {
+    // With no ref, Render builds whatever is newest on main, which CI may not
+    // have passed and whose migrations this run did not apply.
+    const trigger = steps[stepAt("Trigger Render deploy")] ?? "";
+    expect(trigger).toContain(COMMIT);
+    expect(trigger).toContain("commit: process.env.COMMIT");
+  });
+
+  test("nothing changes production until the run is checked", () => {
+    const check = stepAt("Check this run may still deploy");
+    expect(steps.slice(0, check).map((step) => step.split(/\r?\n/)[0])).toEqual([
+      "Checkout",
+      "Setup Node"
+    ]);
+    expect(steps[check]).toContain(COMMIT);
+    expect(steps[check]).toContain("judgeRun(");
+    const later = steps.slice(check + 1);
+    expect(later.length).toBeGreaterThan(0);
+    const ungated = later.filter((s) => !s.includes("if: steps.check.outputs.deploy == 'true'"));
+    expect(ungated.map((step) => step.split(/\r?\n/)[0])).toEqual([]);
+  });
 });
 
 describe("every GitHub Action is pinned to a commit", () => {
