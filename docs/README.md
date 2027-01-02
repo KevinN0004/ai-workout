@@ -68,6 +68,7 @@
 - [2026-12-31 — Project organisation](plans/2026-12-31-project-organisation.md)
 - [2026-12-31 — Test overhaul, phase 2: upkeep](plans/2026-12-31-test-upkeep.md)
 - [2026-12-31 — Test overhaul, phase 3: speed](plans/2026-12-31-test-speed.md)
+- [2027-01-01 — Release pipeline](plans/2027-01-01-release-pipeline.md)
 
 ## Specs
 
@@ -115,3 +116,4 @@
 - [2026-12-31 — Project organisation](specs/2026-12-31-project-organisation-design.md)
 - [2026-12-31 — Test overhaul, phase 2: upkeep](specs/2026-12-31-test-upkeep-design.md)
 - [2026-12-31 — Test overhaul, phase 3: speed, design](specs/2026-12-31-test-speed-design.md)
+- [2027-01-01 — Promoting one tested image through staging to production](specs/2027-01-01-release-pipeline-design.md)
