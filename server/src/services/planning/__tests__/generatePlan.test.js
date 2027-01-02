@@ -710,17 +710,30 @@ describe("step 8: writing the day", () => {
   });
 
   // Seven days a week reaches the conditioning, mobility and strength days.
-  test.each([
+  const WEEK_GOALS = [
     "Build lean strength and energy",
     "Fat loss + conditioning",
     "Cardio",
     "Mobility",
     "Recovery"
-  ])("every training day of a %s week opens with its warm-up", (goal) => {
+  ];
+
+  test.each(WEEK_GOALS)("every training day of a %s week opens with its warm-up", (goal) => {
     const { days } = buildPlanPayload(generatePlan(input({ goal, days: 7 })).text);
 
     for (const day of days.filter((d) => !isRestDay(d.lines))) {
       expect(day.lines[0]).toMatch(/^Warmup: \d+ minutes - /);
+    }
+  });
+
+  // The week lists a day's exercises and the text writes them: one in the list
+  // alone is planned and never shown.
+  test.each(WEEK_GOALS)("every exercise of a %s week is written on its day", (goal) => {
+    const plan = generatePlan(input({ goal, days: 7 }));
+
+    for (const { weekday, exercises } of plan.week) {
+      const written = dayLines(plan.text, weekday).join("\n");
+      for (const { name } of exercises) expect(written).toContain(`${name}: `);
     }
   });
 

@@ -340,6 +340,14 @@ describe("WorkoutPage", () => {
     expect(readActiveSession(user)).not.toBeNull();
   });
 
+  test("gives no storage warning while the device keeps the session", async () => {
+    renderPage();
+
+    await done();
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   test("says so when the device will not keep the session", async () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("Quota exceeded", "QuotaExceededError");

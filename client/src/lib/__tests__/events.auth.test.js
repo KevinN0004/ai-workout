@@ -411,6 +411,17 @@ describe("openSignupWithPrefilledProfile", () => {
     expect(deps.setSignupWeightUnit).toHaveBeenCalledWith("lb");
   });
 
+  // Read as pounds, a 70 kg visitor would be signed up at 32 kg.
+  test("keeps a metric visitor's weight in kilograms", () => {
+    build({
+      personal: personal({ weight: "70" }),
+      weightUnit: "kg"
+    }).openSignupWithPrefilledProfile();
+
+    expect(profile()).toMatchObject({ weight: "70", weightKg: "70" });
+    expect(deps.setSignupWeightUnit).toHaveBeenCalledWith("kg");
+  });
+
   // Coming from a metric planner, the feet and inches still have to be filled
   // in so the signup form can offer either unit.
   test("derives feet and inches from a metric height", () => {

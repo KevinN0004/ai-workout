@@ -365,6 +365,16 @@ describe("sessions in Redis", () => {
     expect(user).toMatchObject({ id: "u-1" });
   });
 
+  // Only a stored value that is not a session is removed on a read.
+  test("a read leaves the session for the next request", async () => {
+    const { service } = await connected();
+    const token = await service.createSession("u-1");
+
+    await service.getSessionUser(req(token));
+
+    expect(await service.getSessionUser(req(token))).toMatchObject({ id: "u-1" });
+  });
+
   // The stored key cannot be sent back as a cookie: it is hashed again, and
   // that hash names nothing.
   test("resolves a stored key sent as a cookie to nobody", async () => {

@@ -23,6 +23,19 @@ describe("direct submissions", () => {
   /** @param {unknown} [dashboard] */
   const ok = (dashboard = { workouts: [] }) => jsonResponse({ dashboard });
 
+  // Left to the browser, the submit would reload the page with the form.
+  test.each(/** @type {const} */ (["submitGoals", "submitProgressMetric"]))(
+    "%s stops the browser submitting the form",
+    async (method) => {
+      deps.apiFetch.mockResolvedValue(ok());
+      const event = submitEvent();
+
+      await build()[method](event);
+
+      expect(event.preventDefault).toHaveBeenCalled();
+    }
+  );
+
   describe("submitGoals", () => {
     test("posts the goal form and stores the returned dashboard", async () => {
       const dashboard = { goals: { weeklyWorkouts: 4 } };
