@@ -63,6 +63,16 @@ RUN npm run prisma:generate -w server
 # The migration runner reads plain .sql from here; it is not part of server/src.
 COPY server/db ./server/db
 
+# Which commit this image is: /api/health reports it, the deploy waits for it,
+# and the labels carry it in the registry. Declared after the installs, so a new
+# commit does not rebuild them. VITE_SENTRY_DSN is set again for the server,
+# whose CSP must allow the host the bundle above was built to report to.
+ARG APP_COMMIT
+ARG VITE_SENTRY_DSN
+ENV APP_COMMIT=$APP_COMMIT VITE_SENTRY_DSN=$VITE_SENTRY_DSN
+LABEL org.opencontainers.image.source=https://github.com/KevinN0004/ai-workout \
+      org.opencontainers.image.revision=$APP_COMMIT
+
 # node:slim ships a non-root `node` user. Running as root would let a
 # path-traversal bug in static serving read the whole filesystem.
 USER node

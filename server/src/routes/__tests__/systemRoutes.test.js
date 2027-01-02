@@ -247,3 +247,21 @@ describe("registerSystemRoutes defaults", () => {
     expect((await request(app).get("/api/metrics")).status).toBe(200);
   });
 });
+
+// A release check asks the running instance which commit it is, so that it
+// cannot pass against the instance it was meant to replace.
+describe("the commit an instance was built from", () => {
+  const commit = "a".repeat(40);
+
+  test.each(["/api/health", "/api/ready"])("%s reports it", async (path) => {
+    const response = await request(buildApp({ commit })).get(path);
+
+    expect(response.body.commit).toBe(commit);
+  });
+
+  test("is empty when the build named none", async () => {
+    const response = await request(buildApp()).get("/api/health");
+
+    expect(response.body.commit).toBe("");
+  });
+});

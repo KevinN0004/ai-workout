@@ -1,7 +1,7 @@
 /**
  * Pins what only a real start shows: the preflight names a setting it cannot use
- * and exits, and a good start listens on PORT. Both are skipped inside a test
- * run, so each test starts the server as a process of its own.
+ * and exits, and a good start listens on PORT and reports APP_COMMIT. A test run
+ * skips the preflight and the listen, so each test starts its own process.
  */
 import { execFile, spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -54,30 +54,52 @@ const freePort = () =>
     });
   });
 
+/**
+ * Starts a server on a free port with `settings`, and stops it once its health
+ * check has answered.
+ *
+ * @param {Record<string, string>} [settings]
+ * @returns {Promise<unknown>} The health check's answer.
+ */
+const healthOfStartedServer = async (settings = {}) => {
+  const port = await freePort();
+  // The database is not required, so the server starts without one.
+  const env = {
+    ...ENV,
+    POSTGRES_STARTUP_REQUIRED: "false",
+    API_RATE_LIMIT_MAX: "1000",
+    PORT: String(port),
+    ...settings
+  };
+  const server = spawn(process.execPath, [entry], {
+    cwd: new URL(".", import.meta.url),
+    env,
+    stdio: "ignore"
+  });
+  const exited = new Promise((resolve) => server.once("exit", resolve));
+  try {
+    const response = await vi.waitFor(
+      async () => {
+        const answer = await fetch(`http://127.0.0.1:${port}/api/health`);
+        expect(answer.ok).toBe(true);
+        return answer;
+      },
+      { timeout: 20_000, interval: 200 }
+    );
+    return await response.json();
+  } finally {
+    server.kill();
+    await exited;
+  }
+};
+
 describe("a server that starts", () => {
   test("listens on the PORT it is given", async () => {
-    const port = await freePort();
-    // The database is not required, so the server starts without one.
-    const env = {
-      ...ENV,
-      POSTGRES_STARTUP_REQUIRED: "false",
-      API_RATE_LIMIT_MAX: "1000",
-      PORT: String(port)
-    };
-    const server = spawn(process.execPath, [entry], {
-      cwd: new URL(".", import.meta.url),
-      env,
-      stdio: "ignore"
-    });
-    const exited = new Promise((resolve) => server.once("exit", resolve));
-    try {
-      await vi.waitFor(
-        async () => expect((await fetch(`http://127.0.0.1:${port}/api/health`)).ok).toBe(true),
-        { timeout: 20_000, interval: 200 }
-      );
-    } finally {
-      server.kill();
-      await exited;
-    }
+    expect(await healthOfStartedServer()).toMatchObject({ status: "ok" });
+  }, 30_000);
+
+  test("reports the commit its image was built from", async () => {
+    const commit = "c".repeat(40);
+    expect(await healthOfStartedServer({ APP_COMMIT: commit })).toMatchObject({ commit });
   }, 30_000);
 });

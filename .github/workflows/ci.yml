@@ -188,10 +188,18 @@ jobs:
   # migrate, then start -- against a real database. 002_password_changed_at.sql
   # adds a column userReadRepository selects on every user read, so starting
   # the image against an unmigrated database fails every authenticated request.
+  #
+  # On a push to main, the image that passed is the one that is published, and
+  # so the one a deploy runs.
   container:
     name: Container image
     runs-on: ubuntu-latest
     timeout-minutes: 20
+
+    # Only this job writes packages: it pushes the image it has just checked.
+    permissions:
+      contents: read
+      packages: write
 
     services:
       postgres:
@@ -210,27 +218,33 @@ jobs:
 
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/ai_workout_test
+      IMAGE: ghcr.io/kevinn0004/ai-workout
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # For scripts/smoke-check.mjs, which imports only node builtins, so
+      # nothing is installed on the runner.
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ".nvmrc"
-          cache: "npm"
 
+      # The DSN is public by design (it ships to every browser), so it is a
+      # variable, not a secret. Unset, the client reports nothing. No
+      # provenance, so that what is pushed is the image itself: a release reads
+      # the commit from its label.
       - name: Build Image
-        run: docker build -t ai-workout:ci .
+        env:
+          APP_COMMIT: ${{ github.sha }}
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+        run: docker build --provenance=false --build-arg APP_COMMIT --build-arg VITE_SENTRY_DSN -t ai-workout:ci .
 
-      # From the runner, not the image: the release sequence runs migrations as
-      # a separate step precisely so the image never has to.
-      - name: Install Dependencies
-        run: npm ci
-
+      # With the runner inside the image, as a release does: a step of its own,
+      # before the start, with the code that is about to run.
       - name: Apply Postgres Migrations
-        run: npm -w server run migrate:postgres
+        run: docker run --rm --network host -e DATABASE_URL ai-workout:ci npm run migrate:postgres -w server
 
       # --network host so the container reaches the postgres service on
       # localhost:5432. Inside a bridged container, localhost is the container.
@@ -260,25 +274,25 @@ jobs:
       # image is only a valid deployable if it serves the client from its own
       # origin -- a bundle on another host cannot reach this API at all, since
       # every client call is a relative path and both cookies are SameSite=Lax.
+      # `readonly` is what a production release is checked with, `journey` what
+      # staging is.
       - name: Smoke The Deployable
         run: |
-          set -e
-          echo "--- client shell at / ---"
-          curl --silent --fail http://localhost:5000/ | grep -q 'id="root"'
+          node scripts/smoke-check.mjs readonly http://localhost:5000 "$GITHUB_SHA"
+          node scripts/smoke-check.mjs journey http://localhost:5000
 
-          echo "--- a client route falls back to the shell ---"
-          curl --silent --fail http://localhost:5000/dashboard/settings | grep -q 'id="root"'
-
-          echo "--- the API answers JSON, not the shell ---"
-          curl --silent --fail http://localhost:5000/api/health | grep -q '"status":"ok"'
-
-          echo "--- an unknown /api path 404s instead of returning the shell ---"
-          code=$(curl --silent --output /tmp/api404 --write-out '%{http_code}' http://localhost:5000/api/nope)
-          test "$code" = "404"
-          ! grep -q 'id="root"' /tmp/api404
-
-          echo "--- readiness reports postgres connected ---"
-          curl --silent http://localhost:5000/api/ready | grep -q '"postgres":{"configured":true,"connected":true'
+      # The image that has just passed, under the commit it was built from.
+      # `staging` is where the staging service points until the deploy moves it.
+      - name: Publish The Image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for tag in "$GITHUB_SHA" staging; do
+            docker tag ai-workout:ci "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done
 
       - name: Container Logs
         if: ${{ !cancelled() }}
