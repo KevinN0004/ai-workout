@@ -1,7 +1,7 @@
 /**
  * Pins what only a real start shows: the preflight names a setting it cannot use
- * and exits, and a good start listens on PORT. Both are skipped inside a test
- * run, so each test starts the server as a process of its own.
+ * and exits, and a good start listens on PORT and reports APP_COMMIT. A test run
+ * skips the preflight and the listen, so each test starts its own process.
  */
 import { execFile, spawn } from "node:child_process";
 import { createServer } from "node:net";
