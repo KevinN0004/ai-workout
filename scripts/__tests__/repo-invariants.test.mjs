@@ -694,6 +694,41 @@ describe("every GitHub Action is pinned to a commit", () => {
   });
 });
 
+describe("CI publishes the image it tested", () => {
+  // What deploys is the image the container job built and ran, so it is pushed
+  // only after those checks, only from main, and by the one job that may write
+  // packages.
+  const ci = readFileSync(path.join(repoRoot, ".github", "workflows", "ci.yml"), "utf8");
+  const job = ci.split(/^ {2}container:\r?$/m)[1]?.split(/^ {2}[\w-]+:\r?$/m)[0] ?? "";
+  const steps = job.split(/^ {6}- name: /m).slice(1);
+  const stepAt = (name) => steps.findIndex((step) => step.startsWith(name));
+
+  test("only the container job may write packages", () => {
+    expect(ci.match(/packages: write/g)).toHaveLength(1);
+    expect(job).toMatch(/^ {4}permissions:\r?\n(?: {6}[^\r\n]*\r?\n)*? {6}packages: write\r?$/m);
+  });
+
+  test("it publishes only a push to main, after the checks", () => {
+    const publish = stepAt("Publish The Image");
+    expect(publish).toBeGreaterThan(stepAt("Smoke The Deployable"));
+    expect(steps[publish]).toContain(
+      "if: github.event_name == 'push' && github.ref == 'refs/heads/main'"
+    );
+    expect(steps[publish]).toContain("docker push");
+  });
+
+  test("it migrates from the image, with nothing installed on the runner", () => {
+    expect(job).toContain("ai-workout:ci npm run migrate:postgres -w server");
+    expect(job).not.toContain("npm ci");
+  });
+
+  // With provenance attached, a newer Docker pushes an index rather than the
+  // image, and a release reads the commit from the image's own label.
+  test("it builds one plain image, so a release can read its commit", () => {
+    expect(steps[stepAt("Build Image")]).toContain("docker build --provenance=false ");
+  });
+});
+
 // npm test leaves the plan quality gate out, so CI is what makes it a gate.
 describe("the plan quality gate", () => {
   test("CI runs npm run test:plans", () => {
