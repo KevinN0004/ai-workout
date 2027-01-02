@@ -1,7 +1,9 @@
 # Promoting one tested image through staging to production, design
 
-Status: **proposed** 2027-01-01, nothing built. Facts about the repository were read on
-`1c8025b`; facts about Render were read in its documentation the same day.
+Status: **proposed** 2027-01-01, nothing built. Plan:
+[release pipeline](../plans/2027-01-01-release-pipeline.md). Facts about the repository were
+read on `1c8025b`; facts about Render were read in its documentation the same day and on
+2027-01-02.
 
 ## Where this comes from
 
@@ -31,6 +33,10 @@ Four things follow:
 - Rollback is a button in Render, and nothing checks that a migration is safe to roll back
   past.
 
+The second of these has since been fixed on `fix/deploy-tested-commit`, which the plan takes
+as merged: the hook names the tested commit, an automatic run releases it only while it is
+`main`'s newest, and a waiting run is queued rather than cancelled.
+
 ## Decisions
 
 | Question                           | Decided                                                                     |
@@ -49,8 +55,8 @@ The fallback in the last row keeps staging and the order of stages. Each deploy 
 ### The image
 
 - CI's container job builds the image, runs the migrations from it and checks it. On a push to
-  `main` it then pushes that same image to `ghcr.io/kevinn0004/ai-workout:<commit>`. Only that
-  job may write packages.
+  `main` it then pushes that same image to `ghcr.io/kevinn0004/ai-workout:<commit>`. In CI only
+  that job may write packages; the release jobs may too, to move the tags.
 - A published image is not a release: another job may still fail. An automatic deploy needs
   all of CI to have passed. A run started by hand is not gated, as today.
 - The image carries its commit, and `/api/health` and `/api/ready` report it.
@@ -75,14 +81,14 @@ passed there. A deploy names a digest through the hook's `imgURL`.
 
 ### A deploy run
 
-The logic is one script with tests, grown from `scripts/manual-deploy.mjs`; the workflows only
-call it. A run has a staging job and then a production job, each in its own GitHub
-environment. Each job does this:
+The logic is one script with tests, `scripts/release.mjs`, which reuses the hook call and the
+wait of `scripts/manual-deploy.mjs`; the workflows only call it. A run has a staging job and
+then a production job, each in its own GitHub environment. Each job does this:
 
-1. **Stop if production is ahead.** If the commit in the `production` image descends from this
-   run's commit, the run ends. Two quick merges can finish CI out of order, and an exact image
-   would then put old code back. The same commit is deployed again, so a run by hand still
-   works, and with no `production` image yet the run goes on.
+1. **Stop if `main` has moved on.** An automatic run releases its commit only while it is
+   `main`'s newest. Two quick merges can finish CI out of order, and an exact image would then
+   put old code back. The newer commit has a run of its own; if that one's CI fails, nothing
+   deploys until `main` passes again. A run started by hand has to be from `main`.
 2. Turn the commit's tag into a digest, and use the digest from here on.
 3. **Migrate** the environment's database with the runner inside the image. The job installs
    no packages.
@@ -105,8 +111,11 @@ conditions on an automatic run stay: a green CI run of a push to this repository
 | ------------------------------------------------ | -------------------------------------------------------------------------- |
 | Staging's migration, deploy or check             | The run stops; production is untouched; staging is redeployed from its tag |
 | Production's migration                           | Nothing is deployed; the old release keeps serving                         |
-| The new image never passes Render's health check | Render keeps the old one serving; the run fails                            |
+| The new image never passes Render's health check | Render keeps the old one serving; the run redeploys it and fails           |
 | A production check, once the new image is live   | The run redeploys `production`, still the previous release, and fails      |
+
+In short: when a deploy never becomes ready, or fails its check, the environment's last release
+is deployed again. The first release through the workflow has none to go back to.
 
 ### Rolling back by hand
 
@@ -117,9 +126,8 @@ migrations. It deploys that image, runs the production checks and moves `product
 It does not change `main`, so the next merge would ship the bad commit again. The runbook will
 say: set `AUTO_DEPLOY` to `false`, roll back, revert or fix on `main`, then turn it back on.
 
-Deploy and rollback share one concurrency group, so they never run at once. GitHub keeps only
-one waiting run in a group, so the plan must make sure a newer deploy cannot silently drop a
-waiting rollback.
+Deploy and rollback share one concurrency group with `queue: max`, so they never run at once,
+and a newer run waits behind an older one instead of cancelling it.
 
 ### Keeping rollback safe
 
@@ -127,8 +135,8 @@ Rollback restores code, never the schema. The runbook already says to add first 
 a later release, and nothing enforces it.
 
 **New check:** when a pull request changes `server/db/postgres`, CI takes the code of the live
-release (the commit in the `production` image), adds the pull request's migrations to it and
-runs that release's server tests. If the old code cannot work with the new schema, the pull
+release (the commit in the `production` image), adds the migration files that release lacks and
+runs its server tests, in databases of their own. If the old code cannot work with the new schema, the pull
 request fails, so a column can be dropped only after the live release has stopped using it. It
 runs inside an existing required job, so branch protection does not change, and should add
 about a minute to those pull requests.
@@ -152,12 +160,15 @@ What it does not cover:
   which holds people's health entries. It has no Redis (the server reports ready without one
   and keeps sessions in memory) and no Gemini, OpenAQ or Strava keys. Its browser errors reach
   the same Sentry project as production's, told apart by their URL.
+- Render's documentation says an existing service's runtime can be changed in the dashboard,
+  and that a deploy hook's `imgURL` must match the service's image apart from the tag or
+  digest. It does not say whether the address survives the change.
 - The two services share 750 free instance hours a month. Asleep they use none. If something
   keeps both awake, the hours run out around mid-month and Render suspends both.
 
 ### Deploying without Actions
 
-`manual-deploy.mjs` follows the same steps, migrating from the image. If Actions cannot run,
+`manual-deploy.mjs` checks its inputs and then runs the same release. If Actions cannot run,
 new code has to be built and pushed first, from a machine with Docker and a token that can
 write packages.
 
@@ -165,23 +176,22 @@ write packages.
 
 Each step is its own change and is safe to stop after.
 
-| #   | Who            | Step                                                                                                                                                                                                                                                                  |
-| --- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | PR             | The app reports its commit. CI migrates from the image and publishes it, also as `staging` for now. The `VITE_SENTRY_DSN` GitHub variable is set before the merge.                                                                                                    |
-| 2   | Owner          | Turn Auto Sync off. Create staging's database, and its service from the repository. Add staging's secrets to GitHub. Make the published package public.                                                                                                               |
-| 3   | Owner          | Rehearse: switch staging to the image at the `staging` tag and check that its address is unchanged. If it changed, stop and take the fallback.                                                                                                                        |
-| 4   | PR             | Add the staging job, which takes over moving `staging`. Production still builds from the repository and is waited for as today, now only after staging passes and with `ref=<commit>`. Each success tags that commit's image `production` and `release-<commit>`.     |
-| 5   | PR, then owner | Production image deploys, both kinds of rollback, the manual deploy script, the runbook and `render.yaml`. With `AUTO_DEPLOY` off: merge, switch production to the image at the `production` tag, delete its `VITE_SENTRY_DSN`, deploy by hand, then turn it back on. |
-| 6   | PR             | The migration check.                                                                                                                                                                                                                                                  |
+| #   | Who            | Step                                                                                                                                                                                                                                                                 |
+| --- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | PR             | The app reports its commit. CI migrates from the image and publishes it, also as `staging` for now. The `VITE_SENTRY_DSN` GitHub variable is set before the merge.                                                                                                   |
+| 2   | Owner          | Turn Auto Sync off. Create staging's database, and its service from the repository. Add staging's secrets to GitHub. Make the published package public.                                                                                                              |
+| 3   | Owner          | Rehearse: switch staging to the image at the `staging` tag and check that its address is unchanged. If it changed, stop and take the fallback.                                                                                                                       |
+| 4   | PR             | Add the staging job, which takes over moving `staging`. Production still builds from the repository, now only after staging passes. Each success tags that commit's image `production` and `release-<commit>`, and a failed release puts the last one back.          |
+| 5   | PR, then owner | Production image deploys, the Rollback workflow, the manual deploy script, the runbook and `render.yaml`. With `AUTO_DEPLOY` off: merge, switch production to the image at the `production` tag, delete its `VITE_SENTRY_DSN`, deploy by hand, then turn it back on. |
+| 6   | PR             | The migration check.                                                                                                                                                                                                                                                 |
 
 Since `production` already names what is live, step 5 changes how the code arrives, not which
-code runs. Step 4's `ref` closes the second gap under Today. It is a small change that can ship
-ahead of the rest.
+code runs.
 
 ## Testing
 
 - The script's decisions are unit tested with Render, the registry and git faked, as
-  `manual-deploy.mjs` is now: it skips a commit behind production, redeploys after a failed
+  `manual-deploy.mjs` is now: it skips a commit `main` has moved past, redeploys after a failed
   check, moves a tag only on success, and refuses to roll back to an unreleased commit.
 - Staging's check also runs in CI against the built image on every pull request.
 - Before this is called done: give staging a wrong database password and see production left
