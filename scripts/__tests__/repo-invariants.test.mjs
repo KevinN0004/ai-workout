@@ -647,6 +647,12 @@ describe("the Deploy workflow deploys only this repository's own pushes", () => 
   const stepAt = (name) => steps.findIndex((step) => step.startsWith(name));
   const COMMIT = "COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}";
 
+  test("a waiting deploy is never cancelled by a newer one", () => {
+    // By default a group keeps one waiting run, so a slower run for an older
+    // commit could cancel the newer commit's and then stop itself.
+    expect(workflow).toMatch(/^concurrency:\r?\n(?: {2}[^\r\n]*\r?\n)*? {2}queue: max\r?$/m);
+  });
+
   test("the deploy hook is told the commit CI passed", () => {
     // With no ref, Render builds whatever is newest on main, which CI may not
     // have passed and whose migrations this run did not apply.

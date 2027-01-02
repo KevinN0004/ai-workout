@@ -36,6 +36,9 @@ on:
 concurrency:
   group: deploy-production
   cancel-in-progress: false
+  # By default one run may wait and a newer one cancels it. A slower run for an
+  # older commit would then cancel the newer commit's, and stop itself.
+  queue: max
 
 permissions:
   contents: read
