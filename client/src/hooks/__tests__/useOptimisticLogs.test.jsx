@@ -267,6 +267,20 @@ describe("undo", () => {
     expect(setDashboard).not.toHaveBeenCalled();
   });
 
+  // Sign-out flushes every entry still held, and an undone one is not held.
+  test("is not sent by the sign-out flush either", async () => {
+    const { result } = render();
+    const options = queue({ dashboard: {} });
+
+    act(() => result.current.queueOptimisticLogCommit(options));
+    undoVia(result);
+    await act(async () => {
+      await result.current.flushOptimisticOperations();
+    });
+
+    expect(options.request).not.toHaveBeenCalled();
+  });
+
   test("confirms it to the user", () => {
     const { result } = render();
 

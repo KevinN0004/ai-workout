@@ -167,6 +167,37 @@ describe("useDashboardData", () => {
     expect(result.current.dashError).toBe("");
   });
 
+  // Kept, it would show to whoever signs in next in the same tab.
+  test("drops an answer that arrives after sign-out", async () => {
+    const answer = deferred();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => answer.promise)
+    );
+    /** @param {typeof user | null} signedIn */
+    const props = (signedIn) => ({
+      user: signedIn,
+      isDashboardRoute: true,
+      shouldLoadAmbientData: false,
+      dashboardCacheKey: signedIn ? CACHE_KEY : "",
+      weatherCacheKey: "",
+      airCacheKey: "",
+      setGoalForm
+    });
+    const { result, rerender } = renderHook((p) => useDashboardData(p), {
+      initialProps: props(user)
+    });
+    // Sign-out drops the user and clears the dashboard state.
+    rerender(props(null));
+    act(() => result.current.clearDashboardDataState());
+
+    await act(async () => {
+      answer.resolve(jsonResponse({ dashboard: { goals: {} } }));
+    });
+
+    expect(result.current.dashboard).toBeNull();
+  });
+
   describe("cache", () => {
     test("shows cached data before the network responds", async () => {
       const cached = { workouts: [{ id: "cached" }], goals: {} };

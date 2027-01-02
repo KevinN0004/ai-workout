@@ -287,6 +287,14 @@ describe("POST /api/auth/signup", () => {
     expect(cookieCalls.csrf).toHaveLength(1);
   });
 
+  // The client shows this profile, and a Settings save sends it back, so a
+  // blank one would overwrite what was stored.
+  test("answers with the profile it was given", async () => {
+    const response = await request(buildApp()).post("/api/auth/signup").send(signupBody());
+
+    expect(response.body.user.profile).toMatchObject(signupBody().profile);
+  });
+
   // As at login: the token this device held before the new account's session
   // stops working.
   test("ends the session the device held before", async () => {
@@ -597,6 +605,17 @@ describe("POST /api/auth/login", () => {
       .send({ email: "PERSON@example.com", password: "StrongPass123!" });
 
     expect(response.status).toBe(200);
+  });
+
+  test("answers with the account's stored profile", async () => {
+    const app = buildApp();
+    await registered(app);
+
+    const response = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "person@example.com", password: "StrongPass123!" });
+
+    expect(response.body.user.profile).toMatchObject(signupBody().profile);
   });
 
   // The reason the dummy-hash path exists. If a wrong password and an unknown

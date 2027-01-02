@@ -322,6 +322,23 @@ describe("step 4: the slots and the session's length", () => {
     expect(day.exercises).toHaveLength(3);
   });
 
+  // The cardio block's minutes come out of the lifting time: without it, a
+  // 60-minute lean session holds six.
+  test("a cardio-track strength day holds fewer lifts to fit its cardio block", () => {
+    expect(exercisesOn({ goal: "Cardio", duration: 60 })).toHaveLength(5);
+  });
+
+  test("a mobility day writes its first two exercises as main lifts", () => {
+    const plan = generatePlan(input({ goal: "Mobility", days: 3 }));
+    const [first, second] = plan.week[2].exercises;
+    const lines = dayLines(plan.text, "Wednesday");
+
+    expect(lines.slice(lines.indexOf("Main lifts:") + 1, lines.indexOf("Accessories:"))).toEqual([
+      expect.stringContaining(`${first.name}: `),
+      expect.stringContaining(`${second.name}: `)
+    ]);
+  });
+
   test("supersets are written in pairs", () => {
     const lines = dayLines(generatePlan(input({ duration: 30 })).text, "Monday");
     expect(lines.filter((line) => /^- A[12]\. /.test(line))).toHaveLength(2);
@@ -690,6 +707,21 @@ describe("step 8: writing the day", () => {
       "Finisher/conditioning:",
       "- Brisk walk: 5 minutes at a steady pace you can talk at"
     ]);
+  });
+
+  // Seven days a week reaches the conditioning, mobility and strength days.
+  test.each([
+    "Build lean strength and energy",
+    "Fat loss + conditioning",
+    "Cardio",
+    "Mobility",
+    "Recovery"
+  ])("every training day of a %s week opens with its warm-up", (goal) => {
+    const { days } = buildPlanPayload(generatePlan(input({ goal, days: 7 })).text);
+
+    for (const day of days.filter((d) => !isRestDay(d.lines))) {
+      expect(day.lines[0]).toMatch(/^Warmup: \d+ minutes - /);
+    }
   });
 
   test("headings name the weekday and the day type", () => {

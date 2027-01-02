@@ -32,6 +32,27 @@ const DAILY_LIMITERS = [
   ["writeIpLimiter", "WRITE_IP_RATE_LIMIT_MAX"]
 ];
 
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+// README's environment table documents these; the Strava webhook's is fixed.
+const DEFAULT_WINDOWS = {
+  api_global: 15 * MINUTE,
+  auth: 10 * MINUTE,
+  login_email: 15 * MINUTE,
+  signup_existing: HOUR,
+  credential: 10 * MINUTE,
+  credential_account: 15 * MINUTE,
+  write_ip: 24 * HOUR,
+  write_account: 24 * HOUR,
+  upstream_ip: HOUR,
+  generate: 10 * MINUTE,
+  generate_anonymous: 24 * HOUR,
+  generate_daily: 24 * HOUR,
+  strava_webhook: MINUTE,
+  spa_fallback: 15 * MINUTE
+};
+
 describe("createRateLimiters", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -73,6 +94,29 @@ describe("createRateLimiters", () => {
 
     expect(refused.body).toEqual({ error: "Too many requests. Please try again shortly." });
     expect(metrics.rateLimited).toBe(1);
+  });
+
+  test("with nothing set, each limiter counts over its documented window", () => {
+    /** @type {Record<string, number>} */
+    const windows = {};
+    const { shellRateLimit } = createRateLimiters({
+      env: {},
+      metrics: { rateLimited: 0 },
+      // Each limiter hands its store the resolved options as it is built.
+      makeStore: (scope) => {
+        const store = new MemoryStore();
+        const init = store.init.bind(store);
+        store.init = (options) => {
+          windows[scope] = options.windowMs;
+          init(options);
+        };
+        return store;
+      }
+    });
+    // staticClient.js builds the SPA fallback's limiter from these settings.
+    windows.spa_fallback = shellRateLimit.windowMs;
+
+    expect(windows).toEqual(DEFAULT_WINDOWS);
   });
 
   test("gives every limiter a store named for its scope", () => {

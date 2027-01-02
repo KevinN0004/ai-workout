@@ -148,6 +148,15 @@ describe("POST /api/generate", () => {
       expect(response.body.plan.startsWith(`${ruleText(body())}\n\nCoach Notes:\n`)).toBe(true);
     });
 
+    // Every other test here sends "Home", which is also the default.
+    test("is built for a commercial gym when the caller picks one", async () => {
+      const asked = body({ environment: "Commercial", equipment: ["Full gym access"] });
+
+      const response = await post(buildApp(), asked);
+
+      expect(response.body.plan.startsWith(`${ruleText(asked)}\n\nCoach Notes:\n`)).toBe(true);
+    });
+
     test("needs no key and no client", async () => {
       vi.stubEnv("GEMINI_API_KEY", "");
 
